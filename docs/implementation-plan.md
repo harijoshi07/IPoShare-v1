@@ -12,9 +12,10 @@ Follow `docs/architecture.md` for locked library and architecture choices.
 - Keep files focused; split UI theme, navigation, reusable components, and screen content before a file becomes hard to scan.
 - Add Compose previews for new reusable UI pieces and screen content whenever practical.
 - Record rationale in docs and commit messages; keep code comments reserved for non-obvious implementation choices.
-- Replace the default Material theme colors with the Warm Native palette from `docs/product-design-plan.md`.
-- Keep Material 3 as the UI system.
-- Add a Navigation 3 top-level shell with five destinations: Dashboard, Issues, Results, Portfolio, Accounts.
+- Replace the default Material theme colors with the Warm Native palette from `docs/product-design-plan.md`. Done.
+- Keep Material 3 as the UI system. Done.
+- Add a Navigation 3 top-level shell with five destinations: Dashboard, Issues, Results, Portfolio, Accounts. Done for the first shell slice with serializable top-level route keys, separate top-level stacks, and short placeholder screens.
+- Next foundation checkpoint: translate the static HTML boards into Compose screen shells with local fake data, starting from reusable compact Material 3 primitives.
 - Add Koin setup when the first ViewModel/repository dependency is introduced.
 - Create simple UI model types for each destination before wiring repositories.
 - Keep the first implementation local/fake-data driven so screen structure can be validated quickly.

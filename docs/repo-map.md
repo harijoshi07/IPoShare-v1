@@ -15,7 +15,13 @@
 
 - `app/build.gradle.kts`: Android application module config.
 - `app/src/main/AndroidManifest.xml`: app manifest.
-- `app/src/main/java/com/example/iposhare_v1/MainActivity.kt`: current Compose entry point. This is still the default starter implementation.
+- `app/src/main/java/com/example/iposhare_v1/MainActivity.kt`: Compose entry point that enables edge-to-edge and hosts `IpoShareApp`.
+- `app/src/main/java/com/example/iposhare_v1/ui/navigation/`: Navigation 3 top-level shell, serializable route keys, five-tab destination list, and top-level back stack state.
+- `app/src/main/java/com/example/iposhare_v1/ui/dashboard/`: Dashboard placeholder screen.
+- `app/src/main/java/com/example/iposhare_v1/ui/issues/`: Issues placeholder screen.
+- `app/src/main/java/com/example/iposhare_v1/ui/results/`: Results placeholder screen.
+- `app/src/main/java/com/example/iposhare_v1/ui/portfolio/`: Portfolio placeholder screen.
+- `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: Accounts placeholder screen.
 - `app/src/main/java/com/example/iposhare_v1/ui/theme/`: IPO Share Warm Native Material 3 theme tokens, typography, shapes, and theme preview.
 - `app/src/test/`: local unit test source set.
 - `app/src/androidTest/`: instrumented Android test source set.
@@ -56,6 +62,6 @@ The app remains Android-only in a single `:app` module for now, but domain model
 
 - Android Gradle Plugin version is declared in `gradle/libs.versions.toml`.
 - Compose is enabled in `app/build.gradle.kts`.
-- The app currently depends on Activity Compose, Compose UI, Material 3, Lifecycle runtime, and standard test dependencies.
-- No navigation, lifecycle ViewModel, persistence, networking, or dependency injection libraries are currently configured.
+- The app currently depends on Activity Compose, Compose UI, Material 3, Lifecycle runtime, Navigation 3 runtime/ui, Kotlinx Serialization core, and standard test dependencies.
+- No lifecycle ViewModel Navigation 3 add-on, persistence, networking, or dependency injection libraries are currently configured.
 - Architecture decisions for future dependencies are documented in `docs/architecture.md`; dependencies should be added only when implementation needs them.
