@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IPO Share Dashboard Screen</title>
+  <style>
+    :root {
+      --bg: #fbf8f1;
+      --surface: #fffbf5;
+      --surface-2: #f3eee4;
+      --primary: #006b5e;
+      --primary-container: #99c1c4;
+      --primary-on: #003731;
+      --outline: #d5cfc5;
+      --text: #211f1a;
+      --muted: #6e685f;
+      --warning: #8a5f00;
+      --warning-soft: #fff0c8;
+      --success: #0b6b3a;
+      --success-soft: #dff4e5;
+      --error: #b3261e;
+      --error-soft: #f9dedc;
+      --info: #2454a6;
+      --info-soft: #e2ebff;
+      --shadow: 0 18px 42px rgba(70, 55, 36, .14);
+      font-family: Roboto, "Roboto Flex", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px;
+      background:
+        linear-gradient(135deg, rgba(0, 107, 94, .09), transparent 34%),
+        linear-gradient(315deg, rgba(138, 95, 0, .10), transparent 32%),
+        #efe9df;
+      color: var(--text);
+    }
+
+    .board {
+      max-width: 2090px;
+      margin: 0 auto;
+    }
+
+    .board-header {
+      margin-bottom: 18px;
+    }
+
+    .board-header h1 {
+      margin: 0;
+      font-size: 26px;
+      line-height: 32px;
+      letter-spacing: 0;
+    }
+
+    .board-header p {
+      max-width: 980px;
+      margin: 4px 0 0;
+      color: #5f584e;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(390px, 1fr));
+      gap: 24px;
+      align-items: start;
+    }
+
+    .screen {
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+    }
+
+    .label {
+      width: 100%;
+      max-width: 390px;
+      min-height: 58px;
+    }
+
+    .label strong {
+      display: block;
+      color: #332e28;
+      font-size: 14px;
+      line-height: 19px;
+    }
+
+    .label span {
+      display: block;
+      margin-top: 2px;
+      color: #766f65;
+      font-size: 12px;
+      line-height: 17px;
+    }
+
+    .phone {
+      width: 100%;
+      max-width: 390px;
+      aspect-ratio: 390 / 844;
+      background: var(--bg);
+      border: 1px solid rgba(91, 81, 67, .22);
+      border-radius: 34px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .status-bar {
+      height: 28px;
+      padding: 8px 22px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #2d2923;
+      font-size: 12px;
+      line-height: 14px;
+      font-weight: 600;
+    }
+
+    .system-icons {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .signal {
+      display: flex;
+      align-items: end;
+      gap: 2px;
+      height: 11px;
+    }
+
+    .signal span {
+      width: 3px;
+      border-radius: 2px;
+      background: #2d2923;
+    }
+
+    .signal span:nth-child(1) { height: 4px; }
+    .signal span:nth-child(2) { height: 7px; }
+    .signal span:nth-child(3) { height: 10px; }
+
+    .battery {
+      width: 19px;
+      height: 10px;
+      border: 1.6px solid #2d2923;
+      border-radius: 3px;
+      position: relative;
+    }
+
+    .battery::before {
+      content: "";
+      position: absolute;
+      right: -4px;
+      top: 2px;
+      width: 2px;
+      height: 4px;
+      background: #2d2923;
+      border-radius: 1px;
+    }
+
+    .battery::after {
+      content: "";
+      position: absolute;
+      inset: 2px 5px 2px 2px;
+      background: #2d2923;
+      border-radius: 1px;
+    }
+
+    .topbar {
+      min-height: 64px;
+      padding: 4px 18px 8px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-block {
+      min-width: 0;
+    }
+
+    .title-block h2 {
+      margin: 0;
+      color: var(--text);
+      font-size: 22px;
+      line-height: 28px;
+      font-weight: 700;
+      letter-spacing: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .title-block p {
+      margin: 1px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 16px;
+    }
+
+    .top-icon {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--outline);
+      border-radius: 999px;
+      background: rgba(255, 251, 245, .78);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+
+    .top-icon.has-dot {
+      position: relative;
+    }
+
+    .top-icon.has-dot::after {
+      content: "";
+      position: absolute;
+      right: 8px;
+      top: 8px;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--warning);
+      border: 2px solid var(--surface);
+    }
+
+    .content {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 104px;
+      bottom: 96px;
+      overflow: hidden;
+      display: grid;
+      align-content: start;
+      gap: 10px;
+    }
+
+    .scroll {
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding-bottom: 8px;
+    }
+
+    .scroll::-webkit-scrollbar { display: none; }
+
+    .priority,
+    .panel,
+    .empty-card,
+    .alert-card {
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid rgba(213, 207, 197, .82);
+      box-shadow: 0 8px 20px rgba(82, 63, 35, .07);
+    }
+
+    .priority {
+      display: grid;
+      gap: 12px;
+      background: linear-gradient(145deg, #fffdf8, #f4eee3);
+    }
+
+    .priority.strong {
+      background: var(--primary);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 14px 24px rgba(0, 107, 94, .18);
+    }
+
+    .priority.warning {
+      background: var(--warning-soft);
+      border-color: rgba(138, 95, 0, .24);
+    }
+
+    .priority.error {
+      background: var(--error-soft);
+      border-color: rgba(179, 38, 30, .22);
+    }
+
+    .latest-hero {
+      min-height: 172px;
+      padding: 16px;
+      border-radius: 22px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      align-content: space-between;
+      gap: 14px;
+      box-shadow: 0 14px 28px rgba(0, 107, 94, .22);
+    }
+
+    .latest-hero h3 {
+      color: #fff;
+      font-size: 24px;
+      line-height: 30px;
+    }
+
+    .latest-hero p {
+      color: rgba(255, 255, 255, .80);
+    }
+
+    .latest-hero .eyebrow {
+      color: rgba(255, 255, 255, .72);
+    }
+
+    .priority-head,
+    .section-head,
+    .row,
+    .activity-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: start;
+      gap: 10px;
+    }
+
+    .eyebrow,
+    .section-title,
+    .fact span,
+    .mini span,
+    .status-line {
+      display: block;
+      margin: 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 13px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .priority.strong .eyebrow,
+    .priority.strong p,
+    .priority.strong .status-line {
+      color: rgba(255, 255, 255, .78);
+    }
+
+    h3,
+    .row-title {
+      margin: 0;
+      color: var(--text);
+      font-size: 17px;
+      line-height: 22px;
+      font-weight: 900;
+      letter-spacing: 0;
+    }
+
+    .priority.strong h3,
+    .priority.strong .row-title {
+      color: #fff;
+    }
+
+    p,
+    .meta {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 17px;
+    }
+
+    .pill {
+      min-height: 24px;
+      border-radius: 999px;
+      padding: 4px 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 900;
+      white-space: nowrap;
+      border: 1px solid currentColor;
+    }
+
+    .pill.ok { color: var(--success); }
+    .pill.warn { color: var(--warning); }
+    .pill.bad { color: var(--error); }
+    .pill.info { color: var(--info); }
+    .priority.strong .pill { color: #fff; }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .button,
+    .secondary-button,
+    .text-button {
+      min-height: 42px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 16px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 18px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .button {
+      border: 0;
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(0, 107, 94, .18);
+    }
+
+    .priority.strong .button {
+      background: #fff;
+      color: var(--primary-on);
+      box-shadow: none;
+    }
+
+    .secondary-button {
+      border: 1px solid var(--outline);
+      background: #fffdf8;
+      color: var(--primary);
+    }
+
+    .priority.strong .secondary-button {
+      border-color: rgba(255, 255, 255, .44);
+      background: rgba(255, 255, 255, .12);
+      color: #fff;
+    }
+
+    .latest-hero .button {
+      background: #fff;
+      color: var(--primary-on);
+      box-shadow: none;
+    }
+
+    .latest-hero .secondary-button {
+      border-color: rgba(255, 255, 255, .44);
+      background: rgba(255, 255, 255, .12);
+      color: #fff;
+    }
+
+    .text-button {
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      padding-inline: 4px;
+      min-height: 32px;
+    }
+
+    .quick-grid,
+    .fact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .quick-card,
+    .fact,
+    .mini {
+      min-height: 64px;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      display: grid;
+      align-content: space-between;
+      gap: 5px;
+    }
+
+    .quick-card {
+      background: var(--surface);
+      border: 1px solid rgba(213, 207, 197, .82);
+    }
+
+    .quick-card h3 {
+      font-size: 14px;
+      line-height: 18px;
+    }
+
+    .quick-card .icon,
+    .empty-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: var(--info-soft);
+      color: var(--info);
+    }
+
+    .quick-card .icon.success,
+    .empty-icon.success {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .quick-card .icon.warn,
+    .empty-icon.warn {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .summary-strip {
+      min-height: 74px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid rgba(213, 207, 197, .82);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      overflow: hidden;
+    }
+
+    .latest-hero + .summary-strip {
+      margin-top: 20px;
+    }
+
+    .metric {
+      padding: 11px 10px;
+      border-left: 1px solid rgba(213, 207, 197, .72);
+      display: grid;
+      align-content: center;
+      gap: 3px;
+    }
+
+    .metric:first-child {
+      border-left: 0;
+    }
+
+    .metric span {
+      display: block;
+      margin: 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 13px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .metric strong {
+      color: var(--text);
+      font-size: 16px;
+      line-height: 20px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .metric small {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 700;
+    }
+
+    .mini strong,
+    .fact strong {
+      display: block;
+      margin-top: 2px;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 17px;
+      font-weight: 900;
+    }
+
+    .mini small {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 700;
+    }
+
+    .panel {
+      display: grid;
+      gap: 10px;
+    }
+
+    .feature-list {
+      display: grid;
+      gap: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(213, 207, 197, .82);
+      background: var(--surface);
+    }
+
+    .feature {
+      min-height: 78px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 38px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      border-top: 1px solid rgba(213, 207, 197, .72);
+    }
+
+    .feature:first-child {
+      border-top: 0;
+    }
+
+    .feature h3 {
+      font-size: 15px;
+      line-height: 20px;
+    }
+
+    .feature .icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: var(--info-soft);
+      color: var(--info);
+    }
+
+    .feature .icon.success {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .feature .icon.warn {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .section-head .action {
+      color: var(--primary);
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .readiness {
+      display: grid;
+      gap: 8px;
+    }
+
+    .readiness-row {
+      min-height: 50px;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .readiness-row strong {
+      display: block;
+      font-size: 13px;
+      line-height: 17px;
+      font-weight: 900;
+    }
+
+    .portfolio-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .portfolio-grid .fact:first-child {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .portfolio-grid .fact:first-child span {
+      color: rgba(255, 255, 255, .76);
+    }
+
+    .portfolio-grid .fact:first-child strong {
+      color: #fff;
+    }
+
+    .trend-panel {
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid rgba(213, 207, 197, .82);
+      box-shadow: 0 8px 20px rgba(82, 63, 35, .07);
+      display: grid;
+      gap: 10px;
+    }
+
+    .trend-head {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .trend-value {
+      margin: 2px 0 0;
+      color: var(--text);
+      font-size: 24px;
+      line-height: 30px;
+      font-weight: 900;
+      letter-spacing: 0;
+    }
+
+    .trend-change {
+      color: var(--success);
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .trend-chart {
+      width: 100%;
+      height: 92px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(0, 107, 94, .08), rgba(0, 107, 94, 0));
+      overflow: hidden;
+    }
+
+    .trend-chart svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 0;
+      padding: 2px 0;
+    }
+
+    .timeline-row {
+      display: grid;
+      grid-template-columns: 54px 1fr auto;
+      gap: 10px;
+      min-height: 74px;
+      align-items: start;
+      position: relative;
+    }
+
+    .timeline-row::before {
+      content: "";
+      position: absolute;
+      left: 26px;
+      top: 28px;
+      bottom: -12px;
+      width: 2px;
+      background: rgba(213, 207, 197, .9);
+    }
+
+    .timeline-row:last-child::before {
+      display: none;
+    }
+
+    .rail-date {
+      margin: 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 13px;
+      font-weight: 900;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .dot {
+      width: 16px;
+      height: 16px;
+      margin: 4px auto 0;
+      border-radius: 999px;
+      background: var(--primary);
+      border: 3px solid var(--bg);
+      box-shadow: 0 0 0 1px rgba(0, 107, 94, .25);
+    }
+
+    .dot.warn {
+      background: var(--warning);
+      box-shadow: 0 0 0 1px rgba(138, 95, 0, .25);
+    }
+
+    .dot.info {
+      background: var(--info);
+      box-shadow: 0 0 0 1px rgba(36, 84, 166, .25);
+    }
+
+    .timeline-title {
+      margin: 0;
+      color: var(--text);
+      font-size: 15px;
+      line-height: 20px;
+      font-weight: 900;
+      letter-spacing: 0;
+    }
+
+    .activity {
+      display: grid;
+      gap: 2px;
+    }
+
+    .activity-row {
+      min-height: 50px;
+      padding: 8px 0;
+      border-top: 1px solid rgba(213, 207, 197, .78);
+      align-items: center;
+    }
+
+    .activity-row:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .activity-row strong {
+      display: block;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 17px;
+      font-weight: 900;
+    }
+
+    .source-alert {
+      min-height: 50px;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--warning-soft);
+      color: var(--warning);
+      display: grid;
+      grid-template-columns: 30px 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .source-alert p {
+      margin: 0;
+      color: #6e4d08;
+      font-weight: 700;
+    }
+
+    .empty-card {
+      display: grid;
+      justify-items: start;
+      gap: 10px;
+      min-height: 154px;
+      align-content: center;
+    }
+
+    .nav {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 86px;
+      padding: 8px 8px 10px;
+      background: rgba(255, 251, 245, .98);
+      border-top: 1px solid rgba(213, 207, 197, .86);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      backdrop-filter: blur(18px);
+    }
+
+    .nav-item {
+      border: 0;
+      background: transparent;
+      color: #6f685f;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 10px;
+      line-height: 13px;
+      font-weight: 800;
+      padding: 0;
+    }
+
+    .nav-icon {
+      width: 40px;
+      height: 30px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      color: currentColor;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+    }
+
+    .nav-item.active .nav-icon {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    button {
+      cursor: default;
+    }
+  </style>
+</head>
+<body>
+  <main class="board">
+    <header class="board-header">
+      <h1>Dashboard final static screens</h1>
+      <p>Dash is an action-ranked command center. It chooses the most urgent next step, then keeps today, readiness, portfolio, and recent activity compact enough to route into existing tabs.</p>
+    </header>
+
+    <section class="grid" aria-label="Dashboard final screens">
+      <article class="screen">
+        <div class="label">
+          <strong>State 1: First-run home</strong>
+          <span>First install still has Issues and Results, so Dash starts from the latest IPO/result event.</span>
+        </div>
+        <div class="phone">
+          <div class="status-bar">
+            <span>9:41</span>
+            <div class="system-icons" aria-hidden="true">
+              <div class="signal"><span></span><span></span><span></span></div>
+              <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+              <div class="battery"></div>
+            </div>
+          </div>
+          <header class="topbar">
+            <div class="title-block"><h2>Dash</h2><p>Start with an issue or result</p></div>
+            <button class="top-icon" aria-label="Refresh dashboard"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5"></path><path d="M4 18v-5h5"></path><path d="M18.6 9A7 7 0 0 0 6.7 6.7L4 9"></path><path d="M5.4 15A7 7 0 0 0 17.3 17.3L20 15"></path></svg></button>
+          </header>
+          <section class="content">
+            <article class="latest-hero">
+              <div>
+                <p class="eyebrow">Latest event</p>
+                <h3>Mabilung Energy result published</h3>
+                <p>Check result now or browse two applications still open.</p>
+              </div>
+              <div class="actions"><button class="button">Check result</button><button class="secondary-button">Open issues</button></div>
+            </article>
+            <div class="summary-strip">
+              <div class="metric"><span>Open</span><strong>2</strong><small>applications</small></div>
+              <div class="metric"><span>Results</span><strong>1 new</strong><small>published</small></div>
+              <div class="metric"><span>Applicants</span><strong>0</strong><small>not set</small></div>
+            </div>
+            <div class="feature-list">
+              <div class="feature">
+                <div class="icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></div>
+                <div><h3>Issues</h3><p>Apply to open IPOs and review upcoming issues.</p></div>
+                <span class="pill warn">2 open</span>
+              </div>
+              <div class="feature">
+                <div class="icon success"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></div>
+                <div><h3>Results</h3><p>Check published results by BOID.</p></div>
+                <span class="pill ok">1 new</span>
+              </div>
+              <div class="feature">
+                <div class="icon warn"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></div>
+                <div><h3>Add MeroShare</h3><p>Save credentials for faster apply and checks.</p></div>
+                <span class="pill info">Setup</span>
+              </div>
+            </div>
+          </section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="screen">
+        <div class="label">
+          <strong>State 2: Full daily home</strong>
+          <span>MeroShare connected. The top card changes with the latest result, application, or issue event.</span>
+        </div>
+        <div class="phone">
+          <div class="status-bar">
+            <span>9:41</span>
+            <div class="system-icons" aria-hidden="true">
+              <div class="signal"><span></span><span></span><span></span></div>
+              <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+              <div class="battery"></div>
+            </div>
+          </div>
+          <header class="topbar">
+            <div class="title-block"><h2>Dash</h2><p>Synced today</p></div>
+            <button class="top-icon has-dot" aria-label="Refresh dashboard"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5"></path><path d="M4 18v-5h5"></path><path d="M18.6 9A7 7 0 0 0 6.7 6.7L4 9"></path><path d="M5.4 15A7 7 0 0 0 17.3 17.3L20 15"></path></svg></button>
+          </header>
+          <section class="content scroll">
+            <article class="latest-hero">
+              <div>
+                <p class="eyebrow">Latest event</p>
+                <h3>Himal Power result published</h3>
+                <p>Allotted in 1 of 2 applicants.</p>
+              </div>
+              <div class="actions"><button class="button">View result</button><button class="secondary-button">Applications</button></div>
+            </article>
+            <div class="summary-strip">
+              <div class="metric"><span>Open</span><strong>2</strong><small>applications</small></div>
+              <div class="metric"><span>Results</span><strong>1 new</strong><small>published</small></div>
+              <div class="metric"><span>Applicants</span><strong>2</strong><small>ready</small></div>
+            </div>
+            <article class="trend-panel">
+              <div class="trend-head">
+                <div>
+                  <p class="section-title">Portfolio trend</p>
+                  <div class="trend-value">Rs 4.82L</div>
+                  <p class="meta">Previous close value across 18 holdings</p>
+                </div>
+                <span class="trend-change">+ Rs 11.1k</span>
+              </div>
+              <div class="trend-chart" aria-label="Portfolio value trend from stored sync snapshots">
+                <svg viewBox="0 0 330 92" role="img">
+                  <defs>
+                    <linearGradient id="trendFill" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0" stop-color="#006b5e" stop-opacity=".24"></stop>
+                      <stop offset="1" stop-color="#006b5e" stop-opacity="0"></stop>
+                    </linearGradient>
+                  </defs>
+                  <path d="M12 72H318M12 48H318M12 24H318" stroke="rgba(110, 104, 95, .18)" stroke-width="1"></path>
+                  <path d="M12 68 C 42 62, 55 65, 80 56 S 124 30, 154 38 S 203 69, 236 49 S 286 25, 318 22 L 318 86 L 12 86 Z" fill="url(#trendFill)"></path>
+                  <path d="M12 68 C 42 62, 55 65, 80 56 S 124 30, 154 38 S 203 69, 236 49 S 286 25, 318 22" stroke="#99c1c4" stroke-width="8" stroke-opacity=".18" fill="none"></path>
+                  <path d="M12 68 C 42 62, 55 65, 80 56 S 124 30, 154 38 S 203 69, 236 49 S 286 25, 318 22" stroke="#006b5e" stroke-width="4" fill="none"></path>
+                  <circle cx="12" cy="68" r="4" fill="#fffbf5" stroke="#006b5e" stroke-width="3"></circle>
+                  <circle cx="154" cy="38" r="4" fill="#fffbf5" stroke="#006b5e" stroke-width="3"></circle>
+                  <circle cx="236" cy="49" r="4" fill="#fffbf5" stroke="#006b5e" stroke-width="3"></circle>
+                  <circle cx="318" cy="22" r="5" fill="#006b5e" stroke="#fffbf5" stroke-width="3"></circle>
+                </svg>
+              </div>
+              <div class="portfolio-grid">
+                <div class="fact"><span>Last sync</span><strong>Today</strong></div>
+                <div class="fact"><span>Holdings</span><strong>18</strong></div>
+                <div class="fact"><span>Apps</span><strong>11</strong></div>
+              </div>
+            </article>
+            <article class="panel">
+              <div class="section-head"><p class="section-title">Event timeline</p><span class="action">May</span></div>
+              <section class="timeline" aria-label="Dashboard event timeline">
+                <div class="timeline-row"><div><p class="rail-date">Now</p><div class="dot"></div></div><div><h3 class="timeline-title">Himal Power result published</h3><p>1 allotted, 1 not allotted.</p></div><span class="pill ok">Result</span></div>
+                <div class="timeline-row"><div><p class="rail-date">Today</p><div class="dot warn"></div></div><div><h3 class="timeline-title">Green Valley application submitted</h3><p>2 applicants, bank verification pending.</p></div><span class="pill warn">Pending</span></div>
+                <div class="timeline-row"><div><p class="rail-date">Sync</p><div class="dot info"></div></div><div><h3 class="timeline-title">Portfolio refreshed</h3><p>18 holdings and 11 applications updated.</p></div><span class="pill info">Synced</span></div>
+              </section>
+            </article>
+          </section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

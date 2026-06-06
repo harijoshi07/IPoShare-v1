@@ -1,0 +1,2164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IPO Share Issues Final States</title>
+  <style>
+    :root {
+      --bg: #fbf8f1;
+      --surface: #fffbf5;
+      --surface-2: #f3eee4;
+      --primary: #006b5e;
+      --primary-container: #99c1c4;
+      --primary-on: #003731;
+      --outline: #d5cfc5;
+      --text: #211f1a;
+      --muted: #6e685f;
+      --warning: #8a5f00;
+      --warning-soft: #fff0c8;
+      --success: #0b6b3a;
+      --success-soft: #dff4e5;
+      --error: #b3261e;
+      --error-soft: #f9dedc;
+      --neutral: #5f5b53;
+      --neutral-soft: #ece6dc;
+      --shadow: 0 18px 42px rgba(70, 55, 36, .14);
+      font-family: Roboto, "Roboto Flex", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px;
+      background:
+        linear-gradient(135deg, rgba(0, 107, 94, .08), transparent 34%),
+        linear-gradient(315deg, rgba(138, 95, 0, .10), transparent 32%),
+        #efe9df;
+      color: var(--text);
+    }
+
+    .stage {
+      max-width: 2090px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 390px));
+      gap: 28px;
+      align-items: start;
+    }
+
+    .state {
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+      min-width: 0;
+    }
+
+    .state-label {
+      width: 100%;
+      max-width: 390px;
+      min-height: 52px;
+    }
+
+    .state-label strong {
+      display: block;
+      color: #332e28;
+      font-size: 14px;
+      line-height: 19px;
+    }
+
+    .state-label span {
+      display: block;
+      margin-top: 2px;
+      color: #766f65;
+      font-size: 12px;
+      line-height: 17px;
+    }
+
+    .phone {
+      width: 100%;
+      max-width: 390px;
+      aspect-ratio: 390 / 844;
+      background: var(--bg);
+      border: 1px solid rgba(91, 81, 67, .22);
+      border-radius: 34px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .status-bar {
+      height: 28px;
+      padding: 8px 22px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #2d2923;
+      font-size: 12px;
+      line-height: 14px;
+      font-weight: 600;
+    }
+
+    .system-icons {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .signal {
+      display: flex;
+      align-items: end;
+      gap: 2px;
+      height: 11px;
+    }
+
+    .signal span {
+      width: 3px;
+      border-radius: 2px;
+      background: #2d2923;
+    }
+
+    .signal span:nth-child(1) { height: 4px; }
+    .signal span:nth-child(2) { height: 7px; }
+    .signal span:nth-child(3) { height: 10px; }
+
+    .battery {
+      width: 19px;
+      height: 10px;
+      border: 1.6px solid #2d2923;
+      border-radius: 3px;
+      position: relative;
+    }
+
+    .battery::before {
+      content: "";
+      position: absolute;
+      right: -4px;
+      top: 2px;
+      width: 2px;
+      height: 4px;
+      background: #2d2923;
+      border-radius: 1px;
+    }
+
+    .battery::after {
+      content: "";
+      position: absolute;
+      inset: 2px 5px 2px 2px;
+      background: #2d2923;
+      border-radius: 1px;
+    }
+
+    .topbar {
+      min-height: 64px;
+      padding: 4px 18px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .topbar.form-topbar {
+      display: grid;
+      grid-template-columns: 40px 1fr 40px;
+      align-items: center;
+    }
+
+    .title-block h1,
+    .title-block h2,
+    .detail-title h1,
+    .detail-title h2 {
+      margin: 0;
+      color: var(--text);
+      font-size: 22px;
+      line-height: 28px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .title-block p,
+    .detail-title p,
+    .sheet p {
+      margin: 1px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 16px;
+    }
+
+    .icon-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .top-icon {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--outline);
+      border-radius: 999px;
+      background: rgba(255, 251, 245, .78);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+
+    .filters {
+      padding: 6px 16px 0;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .filters::-webkit-scrollbar { display: none; }
+
+    .chip {
+      min-height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--outline);
+      background: rgba(255, 251, 245, .72);
+      color: #4e4942;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 13px;
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .chip.active {
+      background: var(--primary-container);
+      border-color: transparent;
+      color: var(--primary-on);
+    }
+
+    .list {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 148px;
+      bottom: 96px;
+      padding-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .list::-webkit-scrollbar { display: none; }
+
+    .card {
+      flex: 0 0 auto;
+      padding: 14px;
+      background: var(--surface);
+      border: 1px solid rgba(213, 207, 197, .82);
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(82, 63, 35, .07);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--success);
+    }
+
+    .card.upcoming::before,
+    .card.closing::before { background: var(--warning); }
+
+    .status-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .company {
+      margin: 0;
+      color: var(--text);
+      font-size: 15px;
+      line-height: 20px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .meta {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 17px;
+    }
+
+    .status {
+      min-height: 24px;
+      border-radius: 999px;
+      padding: 4px 9px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      border: 1px solid currentColor;
+      background: transparent;
+    }
+
+    .open { color: var(--success); }
+    .closing-status { color: var(--warning); }
+    .upcoming-status { color: var(--neutral); }
+
+    .fact-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .fact {
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--surface-2);
+    }
+
+    .fact span,
+    .mini-label {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .fact strong {
+      display: block;
+      margin-top: 1px;
+      color: var(--text);
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 800;
+    }
+
+    .action-row {
+      margin-top: 12px;
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+    }
+
+    .units {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 15px;
+      text-align: center;
+    }
+
+    .text-action {
+      width: min(100%, 176px);
+      min-height: 44px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      line-height: 18px;
+      font-weight: 800;
+      padding: 0 18px;
+      box-shadow: 0 8px 18px rgba(0, 107, 94, .18);
+    }
+
+    .text-action.details {
+      width: min(100%, 176px);
+      margin-inline: auto;
+    }
+
+    .card.upcoming .text-action {
+      border: 1px solid var(--outline);
+      background: #fffdf8;
+      color: var(--primary);
+      box-shadow: none;
+    }
+
+    .nav {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 86px;
+      padding: 8px 8px 10px;
+      background: rgba(255, 251, 245, .98);
+      border-top: 1px solid rgba(213, 207, 197, .86);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      backdrop-filter: blur(18px);
+    }
+
+    .nav-item {
+      border: 0;
+      background: transparent;
+      color: #6f685f;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 4px;
+      font-size: 10px;
+      line-height: 13px;
+      font-weight: 800;
+      padding: 0;
+    }
+
+    .nav-icon {
+      width: 40px;
+      height: 30px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      color: currentColor;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+    }
+
+    .nav-item.active .nav-icon {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .detail-topbar {
+      min-height: 64px;
+      padding: 4px 18px 8px;
+      display: grid;
+      grid-template-columns: 40px 1fr 40px;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .detail-title {
+      min-width: 0;
+    }
+
+    .detail-title h1 {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .detail-content {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 104px;
+      bottom: 96px;
+      overflow: hidden;
+      display: grid;
+      align-content: start;
+      gap: 12px;
+    }
+
+    .hero-card {
+      padding: 15px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid rgba(213, 207, 197, .82);
+      box-shadow: 0 8px 20px rgba(82, 63, 35, .07);
+    }
+
+    .hero-card h2 {
+      margin: 8px 0 0;
+      font-size: 18px;
+      line-height: 23px;
+      letter-spacing: 0;
+    }
+
+    .detail-section {
+      padding: 13px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid rgba(213, 207, 197, .82);
+    }
+
+    .section-card {
+      padding: 13px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid rgba(213, 207, 197, .82);
+      box-shadow: 0 8px 20px rgba(82, 63, 35, .07);
+    }
+
+    .detail-section h3 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      line-height: 18px;
+      letter-spacing: 0;
+    }
+
+    .section-card h3 {
+      margin: 0 0 9px;
+      color: var(--text);
+      font-size: 15px;
+      line-height: 20px;
+      letter-spacing: 0;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .detail-fact {
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--surface-2);
+    }
+
+    .detail-fact strong {
+      display: block;
+      margin-top: 2px;
+      font-size: 13px;
+      line-height: 17px;
+    }
+
+    .bottom-action {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      min-height: 86px;
+      padding: 12px 16px 16px;
+      background: rgba(255, 251, 245, .98);
+      border-top: 1px solid rgba(213, 207, 197, .86);
+      backdrop-filter: blur(18px);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .bottom-action p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 15px;
+    }
+
+    .primary-button {
+      min-height: 44px;
+      border: 0;
+      border-radius: 999px;
+      padding: 0 18px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 13px;
+      line-height: 18px;
+      font-weight: 800;
+    }
+
+    .button,
+    .secondary-button {
+      min-height: 44px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 18px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 18px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .button {
+      border: 0;
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(0, 107, 94, .18);
+    }
+
+    .secondary-button {
+      border: 1px solid var(--outline);
+      background: #fffdf8;
+      color: var(--primary);
+    }
+
+    .scrim {
+      position: absolute;
+      inset: 0;
+      background: rgba(33, 31, 26, .32);
+      z-index: 3;
+    }
+
+    .sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 4;
+      padding: 10px 16px 16px;
+      border-radius: 28px 28px 0 0;
+      background: var(--surface);
+      border-top: 1px solid rgba(213, 207, 197, .9);
+      box-shadow: 0 -18px 34px rgba(50, 38, 22, .18);
+    }
+
+    .sheet.tall {
+      top: 74px;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .sheet.success-sheet {
+      padding-bottom: 18px;
+    }
+
+    .handle {
+      width: 42px;
+      height: 4px;
+      margin: 0 auto 14px;
+      border-radius: 999px;
+      background: #c8c1b6;
+    }
+
+    .sheet h3 {
+      margin: 0;
+      color: var(--text);
+      font-size: 18px;
+      line-height: 24px;
+      letter-spacing: 0;
+    }
+
+    .sheet p {
+      margin: 6px 0 0;
+      font-size: 13px;
+      line-height: 19px;
+    }
+
+    .requirement-list {
+      display: grid;
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+
+    .requirement {
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 10px;
+      align-items: center;
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: var(--surface-2);
+    }
+
+    .requirement svg {
+      width: 18px;
+      height: 18px;
+      color: var(--primary);
+      justify-self: center;
+    }
+
+    .requirement strong {
+      display: block;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 17px;
+    }
+
+    .requirement span {
+      display: block;
+      margin-top: 1px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 15px;
+    }
+
+    .sheet-actions {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .success-head {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .outcome-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      background: var(--success-soft);
+      color: var(--success);
+      display: grid;
+      place-items: center;
+    }
+
+    .progress-track {
+      height: 8px;
+      margin-top: 16px;
+      border-radius: 999px;
+      background: #e3dbd0;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--primary);
+    }
+
+    .summary-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .summary-row {
+      min-height: 58px;
+      padding: 10px 12px;
+      border: 1px solid rgba(213, 207, 197, .86);
+      border-radius: 16px;
+      background: #fffdf8;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 11px;
+      align-items: center;
+    }
+
+    .summary-row strong {
+      display: block;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 18px;
+    }
+
+    .summary-row span {
+      display: block;
+      margin-top: 1px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 17px;
+    }
+
+    .content {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 104px;
+      bottom: 96px;
+      overflow: hidden;
+      display: grid;
+      align-content: start;
+      gap: 12px;
+    }
+
+    .scroll-content {
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding-bottom: 8px;
+    }
+
+    .scroll-content::-webkit-scrollbar { display: none; }
+
+    .form-section {
+      display: grid;
+      gap: 10px;
+    }
+
+    .form-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 2px;
+    }
+
+    .form-section-title {
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .form-section-caption {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .form {
+      display: grid;
+      gap: 10px;
+    }
+
+    .field,
+    .search-field {
+      min-height: 56px;
+      padding: 8px 12px;
+      border: 1px solid var(--outline);
+      border-radius: 14px;
+      background: #fffdf8;
+    }
+
+    .field.focused,
+    .search-field {
+      border-color: rgba(0, 107, 94, .72);
+      background: #f7fffc;
+    }
+
+    .field-label {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .field strong,
+    .search-field strong {
+      display: block;
+      margin-top: 3px;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 18px;
+      font-weight: 700;
+    }
+
+    .search-field {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .search-field strong {
+      margin: 0;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .sheet-body {
+      overflow: hidden;
+      display: grid;
+      align-content: start;
+      gap: 11px;
+      padding-top: 12px;
+    }
+
+    .dp-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .dp-row {
+      min-height: 58px;
+      padding: 10px 12px;
+      border: 1px solid rgba(213, 207, 197, .86);
+      border-radius: 16px;
+      background: #fffdf8;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 11px;
+      align-items: center;
+    }
+
+    .dp-row.selected {
+      border-color: rgba(0, 107, 94, .42);
+      background: #f2fffb;
+    }
+
+    .dp-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: var(--surface-2);
+      color: var(--neutral);
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 800;
+    }
+
+    .selected .dp-mark {
+      background: var(--primary-container);
+      color: var(--primary-on);
+    }
+
+    .dp-row strong {
+      display: block;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 18px;
+    }
+
+    .dp-row span {
+      display: block;
+      margin-top: 1px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 17px;
+    }
+
+    .check {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1.5px solid #bfb6aa;
+      display: grid;
+      place-items: center;
+      color: transparent;
+      flex: 0 0 auto;
+    }
+
+    .selected .check {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .account-list,
+    .unit-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .account-row {
+      min-height: 58px;
+      padding: 10px 12px;
+      border: 1px solid rgba(213, 207, 197, .86);
+      border-radius: 16px;
+      background: #fffdf8;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 11px;
+      align-items: center;
+    }
+
+    .account-row.selected {
+      border-color: rgba(0, 107, 94, .42);
+      background: #f2fffb;
+    }
+
+    .account-row.warning {
+      border-color: rgba(138, 95, 0, .42);
+      background: #fff9e9;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: var(--surface-2);
+      color: var(--neutral);
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 800;
+    }
+
+    .selected .avatar {
+      background: var(--primary-container);
+      color: var(--primary-on);
+    }
+
+    .warning .avatar {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .account-row strong,
+    .unit-row strong {
+      display: block;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 18px;
+    }
+
+    .account-row span,
+    .unit-row span {
+      display: block;
+      margin-top: 1px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 17px;
+    }
+
+    .badge {
+      min-height: 26px;
+      border-radius: 999px;
+      padding: 5px 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .badge.ready { background: var(--success-soft); color: var(--success); }
+    .badge.warning { background: var(--warning-soft); color: var(--warning); }
+    .badge.neutral { background: var(--neutral-soft); color: var(--neutral); }
+    .badge.ok { background: transparent; color: var(--success); border: 1px solid currentColor; }
+    .badge.warn { background: transparent; color: var(--warning); border: 1px solid currentColor; }
+    .badge.bad { background: transparent; color: var(--error); border: 1px solid currentColor; }
+
+    .phone.no-nav .content {
+      bottom: 16px;
+    }
+
+    .scroll {
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding-bottom: 8px;
+    }
+
+    .scroll::-webkit-scrollbar { display: none; }
+
+    .applications-screen .card::before {
+      content: none;
+    }
+
+    .applications-screen .card {
+      flex: initial;
+      position: static;
+      overflow: visible;
+    }
+
+    .applications-screen .content {
+      gap: 10px;
+    }
+
+    .applications-screen .topbar {
+      display: grid;
+      grid-template-columns: 40px 1fr auto;
+      gap: 10px;
+    }
+
+    .applications-screen .title-block {
+      min-width: 0;
+    }
+
+    .applications-screen .title-block h2 {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .applications-screen .meta {
+      margin: 3px 0 0;
+    }
+
+    .applications-screen .badge {
+      min-height: 24px;
+      padding: 4px 9px;
+      font-weight: 900;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--surface-2);
+    }
+
+    .tab {
+      border: 0;
+      min-height: 32px;
+      border-radius: 999px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 900;
+    }
+
+    .tab.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 4px 12px rgba(82, 63, 35, .08);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .row-title {
+      margin: 0;
+      color: var(--text);
+      font-size: 15px;
+      line-height: 20px;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .detail-table {
+      display: grid;
+      gap: 8px;
+    }
+
+    .detail-row {
+      min-height: 44px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: var(--surface-2);
+    }
+
+    .detail-row span {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 15px;
+      font-weight: 800;
+    }
+
+    .detail-row strong {
+      color: var(--text);
+      font-size: 13px;
+      line-height: 17px;
+      font-weight: 900;
+      text-align: right;
+    }
+
+    .unit-row {
+      min-height: 52px;
+      padding: 9px 12px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .stepper {
+      min-width: 88px;
+      min-height: 34px;
+      border-radius: 999px;
+      background: #fffdf8;
+      border: 1px solid var(--outline);
+      display: grid;
+      place-items: center;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 17px;
+      font-weight: 800;
+    }
+
+    .review-screen .content {
+      gap: 14px;
+    }
+
+    .review-screen .card {
+      flex: initial;
+    }
+
+    .review-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 9px;
+    }
+
+    .review-section-head h3 {
+      margin: 0;
+    }
+
+    .select-all {
+      width: 34px;
+      height: 34px;
+    }
+
+    .review-applicant {
+      min-height: 58px;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      gap: 9px;
+    }
+
+    .review-applicant strong,
+    .review-applicant span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .unit-stepper {
+      min-width: 106px;
+      min-height: 34px;
+      border: 1px solid var(--outline);
+      border-radius: 999px;
+      background: #fffdf8;
+      display: grid;
+      grid-template-columns: 34px 1fr 34px;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .unit-stepper button {
+      width: 34px;
+      height: 32px;
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font: inherit;
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 900;
+      padding: 0;
+    }
+
+    .unit-stepper strong {
+      display: block;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 17px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .check {
+      background: transparent;
+      padding: 0;
+      font: inherit;
+    }
+
+    svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    @media (max-width: 860px) {
+      body {
+        display: block;
+        padding: 24px 0;
+      }
+
+      .stage {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+    }
+
+    @media (max-width: 430px) {
+      body {
+        padding: 0;
+        background: var(--bg);
+      }
+
+      .stage {
+        display: block;
+      }
+
+      .phone {
+        width: 100vw;
+        height: 100vh;
+        max-width: none;
+        aspect-ratio: auto;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .state + .state {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <article class="state">
+      <div class="state-label">
+        <strong>State 1: Issues list</strong>
+        <span>Open, closing, and upcoming issues expose application timing directly on each card.</span>
+      </div>
+      <section class="phone" aria-label="IPO Share issues list">
+        <div class="status-bar">
+          <span>9:41</span>
+          <div class="system-icons" aria-hidden="true">
+            <div class="signal"><span></span><span></span><span></span></div>
+            <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+            <div class="battery"></div>
+          </div>
+        </div>
+
+        <header class="topbar">
+          <div class="title-block">
+            <h1>Issues</h1>
+            <p>2 open &bull; 4 upcoming</p>
+          </div>
+          <div class="icon-group">
+            <button class="top-icon" aria-label="Search company or symbol">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            </button>
+            <button class="top-icon" aria-label="Filter issues">
+              <svg viewBox="0 0 24 24"><path d="M4 6h16"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="filters" aria-label="Issue status filters">
+          <span class="chip active">All</span>
+          <span class="chip">Open</span>
+          <span class="chip">Upcoming</span>
+        </div>
+
+        <section class="list" aria-label="Active and upcoming issues">
+          <article class="card closing">
+            <div class="status-row">
+              <h2 class="company">Mabilung Energy Limited</h2>
+              <span class="status closing-status">Closing soon</span>
+            </div>
+            <p class="meta">MEL &bull; General public</p>
+            <div class="fact-row">
+              <div class="fact"><span>Price</span><strong>Rs. 100</strong></div>
+              <div class="fact"><span>Closes</span><strong>Jun 2</strong></div>
+              <div class="fact"><span>Units</span><strong>1.2M</strong></div>
+              <div class="fact"><span>Type</span><strong>IPO</strong></div>
+            </div>
+            <div class="action-row">
+              <button class="text-action" aria-label="Apply now for Mabilung Energy Limited">Apply now</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="status-row">
+              <h2 class="company">Himalayan Reinsurance Limited</h2>
+              <span class="status open">Open</span>
+            </div>
+            <p class="meta">HRL &bull; General public</p>
+            <div class="fact-row">
+              <div class="fact"><span>Price</span><strong>Rs. 206</strong></div>
+              <div class="fact"><span>Closes</span><strong>Jun 9</strong></div>
+              <div class="fact"><span>Units</span><strong>3.0M</strong></div>
+              <div class="fact"><span>Type</span><strong>FPO</strong></div>
+            </div>
+            <div class="action-row">
+              <button class="text-action" aria-label="Apply for Himalayan Reinsurance Limited">Apply</button>
+            </div>
+          </article>
+
+          <article class="card upcoming">
+            <div class="status-row">
+              <h2 class="company">Upper Syange Hydropower Limited</h2>
+              <span class="status upcoming-status">Upcoming</span>
+            </div>
+            <p class="meta">USHL &bull; General public</p>
+            <div class="fact-row">
+              <div class="fact"><span>Price</span><strong>Rs. 100</strong></div>
+              <div class="fact"><span>Opens</span><strong>Jun 12</strong></div>
+              <div class="fact"><span>Units</span><strong>1.8M</strong></div>
+              <div class="fact"><span>Type</span><strong>IPO</strong></div>
+            </div>
+            <div class="action-row">
+              <button class="text-action" aria-label="Apply for Upper Syange Hydropower Limited in 14 days">Apply in 14 days</button>
+            </div>
+          </article>
+
+          <article class="card upcoming">
+            <div class="status-row">
+              <h2 class="company">Nabil Bank FPO</h2>
+              <span class="status upcoming-status">Upcoming</span>
+            </div>
+            <p class="meta">NABIL &bull; General public</p>
+            <div class="fact-row">
+              <div class="fact"><span>Price</span><strong>Rs. 142</strong></div>
+              <div class="fact"><span>Opens</span><strong>Jun 21</strong></div>
+              <div class="fact"><span>Units</span><strong>600K</strong></div>
+              <div class="fact"><span>Type</span><strong>FPO</strong></div>
+            </div>
+            <div class="action-row">
+              <button class="text-action" aria-label="Apply for Nabil Bank FPO in 23 days">Apply in 23 days</button>
+            </div>
+          </article>
+        </section>
+
+        <nav class="nav" aria-label="Primary navigation">
+          <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+          <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+          <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+          <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+          <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+        </nav>
+      </section>
+    </article>
+
+    <article class="state">
+      <div class="state-label">
+        <strong>State 2: Apply requirement sheet</strong>
+        <span>Apply opens the MeroShare requirement sheet over the Issues list.</span>
+      </div>
+      <section class="phone" aria-label="Apply requirements over issues list">
+        <div class="status-bar">
+          <span>9:41</span>
+          <div class="system-icons" aria-hidden="true">
+            <div class="signal"><span></span><span></span><span></span></div>
+            <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+            <div class="battery"></div>
+          </div>
+        </div>
+
+        <header class="topbar">
+          <div class="title-block">
+            <h1>Issues</h1>
+            <p>2 open &bull; 4 upcoming</p>
+          </div>
+          <div class="icon-group">
+            <button class="top-icon" aria-label="Search company or symbol">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            </button>
+            <button class="top-icon" aria-label="Filter issues">
+              <svg viewBox="0 0 24 24"><path d="M4 6h16"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="filters" aria-label="Issue status filters">
+          <span class="chip active">All</span>
+          <span class="chip">Open</span>
+          <span class="chip">Upcoming</span>
+        </div>
+
+        <section class="list" aria-label="Dimmed active and upcoming issues">
+          <article class="card closing">
+            <div class="status-row">
+              <h2 class="company">Mabilung Energy Limited</h2>
+              <span class="status closing-status">Closing soon</span>
+            </div>
+            <p class="meta">MEL &bull; General public</p>
+            <div class="fact-row">
+              <div class="fact"><span>Price</span><strong>Rs. 100</strong></div>
+              <div class="fact"><span>Closes</span><strong>Jun 2</strong></div>
+              <div class="fact"><span>Units</span><strong>1.2M</strong></div>
+              <div class="fact"><span>Type</span><strong>IPO</strong></div>
+            </div>
+            <div class="action-row">
+              <button class="text-action" aria-label="Apply now for Mabilung Energy Limited">Apply now</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="status-row">
+              <h2 class="company">Himalayan Reinsurance Limited</h2>
+              <span class="status open">Open</span>
+            </div>
+            <p class="meta">HRL &bull; General public</p>
+            <div class="fact-row">
+              <div class="fact"><span>Price</span><strong>Rs. 206</strong></div>
+              <div class="fact"><span>Closes</span><strong>Jun 9</strong></div>
+              <div class="fact"><span>Units</span><strong>3.0M</strong></div>
+              <div class="fact"><span>Type</span><strong>FPO</strong></div>
+            </div>
+            <div class="action-row">
+              <button class="text-action" aria-label="Apply for Himalayan Reinsurance Limited">Apply</button>
+            </div>
+          </article>
+
+          <article class="card upcoming">
+            <div class="status-row">
+              <h2 class="company">Upper Syange Hydropower Limited</h2>
+              <span class="status upcoming-status">Upcoming</span>
+            </div>
+            <p class="meta">USHL &bull; General public</p>
+            <div class="fact-row">
+              <div class="fact"><span>Price</span><strong>Rs. 100</strong></div>
+              <div class="fact"><span>Opens</span><strong>Jun 12</strong></div>
+              <div class="fact"><span>Units</span><strong>1.8M</strong></div>
+              <div class="fact"><span>Type</span><strong>IPO</strong></div>
+            </div>
+            <div class="action-row">
+              <button class="text-action" aria-label="Apply for Upper Syange Hydropower Limited in 14 days">Apply in 14 days</button>
+            </div>
+          </article>
+
+          <article class="card upcoming">
+            <div class="status-row">
+              <h2 class="company">Nabil Bank FPO</h2>
+              <span class="status upcoming-status">Upcoming</span>
+            </div>
+            <p class="meta">NABIL &bull; General public</p>
+            <div class="fact-row">
+              <div class="fact"><span>Price</span><strong>Rs. 142</strong></div>
+              <div class="fact"><span>Opens</span><strong>Jun 21</strong></div>
+              <div class="fact"><span>Units</span><strong>600K</strong></div>
+              <div class="fact"><span>Type</span><strong>FPO</strong></div>
+            </div>
+            <div class="action-row">
+              <button class="text-action" aria-label="Apply for Nabil Bank FPO in 23 days">Apply in 23 days</button>
+            </div>
+          </article>
+        </section>
+
+        <nav class="nav" aria-label="Primary navigation">
+          <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+          <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+          <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+          <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+          <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+        </nav>
+
+        <div class="scrim" aria-hidden="true"></div>
+        <section class="sheet" aria-label="Apply requirements">
+          <div class="handle"></div>
+          <h3>Apply through MeroShare</h3>
+          <p>You will need the applicant account details before submitting an application.</p>
+
+          <div class="requirement-list">
+            <div class="requirement">
+              <svg viewBox="0 0 24 24"><path d="M12 2v20"></path><path d="M5 7h14"></path><path d="M5 17h14"></path></svg>
+              <div><strong>MeroShare login</strong><span>Username, password, and captcha if required.</span></div>
+            </div>
+            <div class="requirement">
+              <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg>
+              <div><strong>Bank and CRN</strong><span>Used for the application payment instruction.</span></div>
+            </div>
+            <div class="requirement">
+              <svg viewBox="0 0 24 24"><path d="M12 17h.01"></path><path d="M8 11V8a4 4 0 0 1 8 0v3"></path><rect x="5" y="11" width="14" height="10" rx="2"></rect></svg>
+              <div><strong>Transaction PIN</strong><span>Entered only when the final submit step exists.</span></div>
+            </div>
+          </div>
+
+          <div class="sheet-actions">
+            <button class="button">Continue</button>
+            <button class="secondary-button">Close</button>
+          </div>
+        </section>
+      </section>
+    </article>
+
+    <article class="state">
+      <div class="state-label">
+        <strong>State 3: Add applicant</strong>
+        <span>The setup screen copied from the multi-account apply flow.</span>
+      </div>
+      <section class="phone" aria-label="Applicant setup screen">
+        <div class="status-bar">
+          <span>9:41</span>
+          <div class="system-icons" aria-hidden="true">
+            <div class="signal"><span></span><span></span><span></span></div>
+            <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+            <div class="battery"></div>
+          </div>
+        </div>
+
+        <header class="topbar form-topbar">
+          <button class="top-icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"></path></svg></button>
+          <div class="detail-title">
+            <h2>Add applicant</h2>
+            <p>Save details for IPO applications.</p>
+          </div>
+          <span></span>
+        </header>
+
+        <section class="content scroll-content" aria-label="Applicant setup form">
+          <section class="form-section">
+            <div class="form-section-head"><p class="form-section-title">Login</p><span class="form-section-caption">MeroShare</span></div>
+            <div class="form">
+              <div class="field focused">
+                <span class="field-label">Depository participant</span>
+                <strong>Select DP</strong>
+              </div>
+              <div class="field">
+                <span class="field-label">MeroShare ID</span>
+                <strong>Enter username</strong>
+              </div>
+              <div class="field">
+                <span class="field-label">Password</span>
+                <strong>Enter password</strong>
+              </div>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <div class="form-section-head"><p class="form-section-title">Apply</p><span class="form-section-caption">ASBA</span></div>
+            <div class="form">
+              <div class="field">
+                <span class="field-label">CRN</span>
+                <strong>Enter CRN number</strong>
+              </div>
+              <div class="field">
+                <span class="field-label">4-digit MPIN</span>
+                <strong>Enter 4-digit MPIN</strong>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <div class="bottom-action">
+          <p>All 5 fields are required.</p>
+          <button class="button">Save applicant</button>
+        </div>
+      </section>
+    </article>
+
+    <article class="state">
+      <div class="state-label">
+        <strong>State 4: Choose DP</strong>
+        <span>The DP picker copied from the multi-account apply flow.</span>
+      </div>
+      <section class="phone" aria-label="Applicant setup with DP picker">
+        <div class="status-bar">
+          <span>9:41</span>
+          <div class="system-icons" aria-hidden="true">
+            <div class="signal"><span></span><span></span><span></span></div>
+            <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+            <div class="battery"></div>
+          </div>
+        </div>
+
+        <header class="topbar form-topbar">
+          <button class="top-icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"></path></svg></button>
+          <div class="detail-title">
+            <h2>Add applicant</h2>
+            <p>Save details for IPO applications.</p>
+          </div>
+          <span></span>
+        </header>
+
+        <section class="content scroll-content" aria-label="Applicant setup form behind DP picker">
+          <section class="form-section">
+            <div class="form-section-head"><p class="form-section-title">Login</p><span class="form-section-caption">MeroShare</span></div>
+            <div class="form">
+              <div class="field focused">
+                <span class="field-label">Depository participant</span>
+                <strong>Select DP</strong>
+              </div>
+              <div class="field">
+                <span class="field-label">MeroShare ID</span>
+                <strong>Enter username</strong>
+              </div>
+              <div class="field">
+                <span class="field-label">Password</span>
+                <strong>Enter password</strong>
+              </div>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <div class="form-section-head"><p class="form-section-title">Apply</p><span class="form-section-caption">ASBA</span></div>
+            <div class="form">
+              <div class="field">
+                <span class="field-label">CRN</span>
+                <strong>Enter CRN number</strong>
+              </div>
+              <div class="field">
+                <span class="field-label">4-digit MPIN</span>
+                <strong>Enter 4-digit MPIN</strong>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <div class="bottom-action">
+          <p>All 5 fields are required.</p>
+          <button class="button">Save applicant</button>
+        </div>
+
+        <div class="scrim" aria-hidden="true"></div>
+        <section class="sheet tall" aria-label="Search depository participant">
+          <div>
+            <div class="handle"></div>
+            <div class="sheet-head">
+              <div>
+                <h3>Choose DP</h3>
+                <p>Search hundreds of depository participants.</p>
+              </div>
+            </div>
+          </div>
+          <div class="sheet-body">
+            <div class="search-field">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+              <strong>nimb</strong>
+            </div>
+            <div class="dp-list">
+              <div class="dp-row selected"><div class="dp-mark">N</div><div><strong>NIMB Ace Capital Limited</strong><span>DP ID 13014500</span></div><div class="check"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></div></div>
+              <div class="dp-row"><div class="dp-mark">N</div><div><strong>NIMB Securities Limited</strong><span>DP ID 13013800</span></div><div class="check"></div></div>
+              <div class="dp-row"><div class="dp-mark">M</div><div><strong>Machhapuchchhre Capital</strong><span>DP ID 13012200</span></div><div class="check"></div></div>
+            </div>
+          </div>
+          <div class="sheet-actions">
+            <button class="button">Use selected DP</button>
+          </div>
+        </section>
+      </section>
+    </article>
+
+    <article class="state">
+      <div class="state-label">
+        <strong>State 5a: Review application</strong>
+        <span>One selected applicant reviews issue details and units before submission.</span>
+      </div>
+      <section class="phone review-screen" aria-label="Review application for one applicant">
+        <div class="status-bar">
+          <span>9:41</span>
+          <div class="system-icons" aria-hidden="true">
+            <div class="signal"><span></span><span></span><span></span></div>
+            <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+            <div class="battery"></div>
+          </div>
+        </div>
+
+        <header class="topbar form-topbar">
+          <button class="top-icon" aria-label="Back to issues"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"></path></svg></button>
+          <div class="detail-title">
+            <h2>Review application</h2>
+          </div>
+          <span></span>
+        </header>
+
+        <section class="content scroll-content" aria-label="Application review">
+          <article class="card closing">
+            <div class="status-row">
+              <h2 class="company">Mabilung Energy Limited</h2>
+              <span class="status closing-status">Closing soon</span>
+            </div>
+            <p class="meta">MEL &bull; General public</p>
+            <div class="fact-row">
+              <div class="fact"><span>Price</span><strong>Rs. 100</strong></div>
+              <div class="fact"><span>Closes</span><strong>Jun 2</strong></div>
+              <div class="fact"><span>Units</span><strong>1.2M</strong></div>
+              <div class="fact"><span>Type</span><strong>IPO</strong></div>
+            </div>
+          </article>
+
+          <article class="section-card">
+            <div class="review-section-head">
+              <h3>Applicants</h3>
+              <button class="top-icon select-all" aria-label="Select all applicants"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></button>
+            </div>
+            <div class="account-list">
+              <div class="account-row review-applicant selected">
+                <div class="avatar">DI</div>
+                <div><strong>Dipesh</strong><span>NIMB Bank</span></div>
+                <div class="unit-stepper" aria-label="Dipesh units">
+                  <button aria-label="Decrease Dipesh units by 10">-</button>
+                  <strong>10</strong>
+                  <button aria-label="Increase Dipesh units by 10">+</button>
+                </div>
+                <button class="check" aria-label="Dipesh selected"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></button>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <div class="bottom-action">
+          <p>1 applicant selected.</p>
+          <button class="button">Submit application</button>
+        </div>
+      </section>
+    </article>
+
+    <article class="state">
+      <div class="state-label">
+        <strong>State 5b: Review applications</strong>
+        <span>Six selected applicants each keep their own unit quantity.</span>
+      </div>
+      <section class="phone review-screen" aria-label="Review applications for six applicants">
+        <div class="status-bar">
+          <span>9:41</span>
+          <div class="system-icons" aria-hidden="true">
+            <div class="signal"><span></span><span></span><span></span></div>
+            <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+            <div class="battery"></div>
+          </div>
+        </div>
+
+        <header class="topbar form-topbar">
+          <button class="top-icon" aria-label="Back to issues"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"></path></svg></button>
+          <div class="detail-title">
+            <h2>Review applications</h2>
+          </div>
+          <span></span>
+        </header>
+
+        <section class="content scroll-content" aria-label="Applications review">
+          <article class="card closing">
+            <div class="status-row">
+              <h2 class="company">Mabilung Energy Limited</h2>
+              <span class="status closing-status">Closing soon</span>
+            </div>
+            <p class="meta">MEL &bull; General public</p>
+            <div class="fact-row">
+              <div class="fact"><span>Price</span><strong>Rs. 100</strong></div>
+              <div class="fact"><span>Closes</span><strong>Jun 2</strong></div>
+              <div class="fact"><span>Units</span><strong>1.2M</strong></div>
+              <div class="fact"><span>Type</span><strong>IPO</strong></div>
+            </div>
+          </article>
+
+          <article class="section-card">
+            <div class="review-section-head">
+              <h3>Applicants</h3>
+              <button class="top-icon select-all" aria-label="Select all applicants"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></button>
+            </div>
+            <div class="account-list">
+              <div class="account-row review-applicant selected">
+                <div class="avatar">DI</div>
+                <div><strong>Dipesh</strong><span>NIMB Bank</span></div>
+                <div class="unit-stepper" aria-label="Dipesh units"><button aria-label="Decrease Dipesh units by 10">-</button><strong>10</strong><button aria-label="Increase Dipesh units by 10">+</button></div>
+                <button class="check" aria-label="Dipesh selected"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></button>
+              </div>
+              <div class="account-row review-applicant selected">
+                <div class="avatar">SA</div>
+                <div><strong>Sarita</strong><span>Prabhu Bank</span></div>
+                <div class="unit-stepper" aria-label="Sarita units"><button aria-label="Decrease Sarita units by 10">-</button><strong>10</strong><button aria-label="Increase Sarita units by 10">+</button></div>
+                <button class="check" aria-label="Sarita selected"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></button>
+              </div>
+              <div class="account-row review-applicant selected">
+                <div class="avatar">AM</div>
+                <div><strong>Ama</strong><span>Machhapuchchhre Bank</span></div>
+                <div class="unit-stepper" aria-label="Ama units"><button aria-label="Decrease Ama units by 10">-</button><strong>10</strong><button aria-label="Increase Ama units by 10">+</button></div>
+                <button class="check" aria-label="Ama selected"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></button>
+              </div>
+              <div class="account-row review-applicant selected">
+                <div class="avatar">RA</div>
+                <div><strong>Rabin</strong><span>NIC Asia Bank</span></div>
+                <div class="unit-stepper" aria-label="Rabin units"><button aria-label="Decrease Rabin units by 10">-</button><strong>10</strong><button aria-label="Increase Rabin units by 10">+</button></div>
+                <button class="check" aria-label="Rabin selected"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></button>
+              </div>
+              <div class="account-row review-applicant selected">
+                <div class="avatar">PR</div>
+                <div><strong>Prisha</strong><span>Nabil Bank</span></div>
+                <div class="unit-stepper" aria-label="Prisha units"><button aria-label="Decrease Prisha units by 10">-</button><strong>10</strong><button aria-label="Increase Prisha units by 10">+</button></div>
+                <button class="check" aria-label="Prisha selected"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></button>
+              </div>
+              <div class="account-row review-applicant selected">
+                <div class="avatar">NI</div>
+                <div><strong>Nisha</strong><span>Global IME Bank</span></div>
+                <div class="unit-stepper" aria-label="Nisha units"><button aria-label="Decrease Nisha units by 10">-</button><strong>10</strong><button aria-label="Increase Nisha units by 10">+</button></div>
+                <button class="check" aria-label="Nisha selected"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></button>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <div class="bottom-action">
+          <p>6 applicants selected.</p>
+          <button class="button">Submit 6 applications</button>
+        </div>
+      </section>
+    </article>
+
+    <article class="state">
+      <div class="state-label">
+        <strong>State 6: Submitted</strong>
+        <span>Done returns to the issues list with the issue marked applied; View applications opens Portfolio Applications.</span>
+      </div>
+      <section class="phone" aria-label="Application submitted success sheet">
+        <div class="status-bar">
+          <span>9:41</span>
+          <div class="system-icons" aria-hidden="true">
+            <div class="signal"><span></span><span></span><span></span></div>
+            <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+            <div class="battery"></div>
+          </div>
+        </div>
+
+        <header class="topbar form-topbar">
+          <button class="top-icon" aria-label="Back to review"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"></path></svg></button>
+          <div class="detail-title">
+            <h2>Review application</h2>
+            <p>Mabilung Energy selected</p>
+          </div>
+          <button class="top-icon" aria-label="Add applicant"><svg viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+        </header>
+
+        <section class="content scroll-content" aria-label="Dimmed submitted application review">
+          <article class="hero-card">
+            <span class="status closing-status">Closing soon</span>
+            <h2>Mabilung Energy Limited</h2>
+            <p class="meta">IPO &bull; General public &bull; Rs. 100/unit</p>
+            <div class="fact-row">
+              <div class="fact"><span>Minimum</span><strong>10 units</strong></div>
+              <div class="fact"><span>Closes</span><strong>Jun 2</strong></div>
+            </div>
+          </article>
+
+          <article class="section-card">
+            <h3>Applicants</h3>
+            <div class="account-list">
+              <div class="account-row selected">
+                <div class="avatar">DI</div>
+                <div><strong>Dipesh</strong><span>NIMB Ace &bull; CRN saved &bull; MPIN saved</span></div>
+                <div class="check"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></div>
+              </div>
+              <div class="account-row selected">
+                <div class="avatar">SA</div>
+                <div><strong>Sarita</strong><span>Prabhu Capital &bull; CRN saved &bull; MPIN saved</span></div>
+                <div class="check"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <div class="bottom-action">
+          <p>2 ready applicants selected.</p>
+          <button class="button">Submit 2 applications</button>
+        </div>
+
+        <div class="scrim" aria-hidden="true"></div>
+        <section class="sheet success-sheet" aria-label="Submission success">
+          <div class="handle"></div>
+          <div class="success-head">
+            <div class="outcome-icon"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></div>
+            <div>
+              <h3>Applications submitted</h3>
+              <p>2 of 2 applications were sent through MeroShare.</p>
+            </div>
+          </div>
+          <div class="progress-track"><div class="progress-bar"></div></div>
+
+          <div class="summary-list">
+            <div class="summary-row"><div><strong>Dipesh &bull; 10 units</strong><span>Reference no. MEL-24062-DI</span></div><span class="badge ready">Done</span></div>
+            <div class="summary-row"><div><strong>Sarita &bull; 10 units</strong><span>Reference no. MEL-24062-SA</span></div><span class="badge ready">Done</span></div>
+          </div>
+
+          <div class="sheet-actions">
+            <button class="button">Done</button>
+            <button class="secondary-button">View applications</button>
+          </div>
+        </section>
+      </section>
+    </article>
+
+    <article class="state">
+      <div class="state-label">
+        <strong>State 7: Issues list after apply</strong>
+        <span>The list returns unchanged, with Mabilung Energy marked as already applied.</span>
+      </div>
+      <section class="phone" aria-label="IPO Share issues list after application">
+        <div class="status-bar">
+          <span>9:41</span>
+          <div class="system-icons" aria-hidden="true">
+            <div class="signal"><span></span><span></span><span></span></div>
+            <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+            <div class="battery"></div>
+          </div>
+        </div>
+
+        <header class="topbar">
+          <div class="title-block">
+            <h1>Issues</h1>
+            <p>2 open &bull; 4 upcoming</p>
+          </div>
+          <div class="icon-group">
+            <button class="top-icon" aria-label="Search company or symbol">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            </button>
+            <button class="top-icon" aria-label="Filter issues">
+              <svg viewBox="0 0 24 24"><path d="M4 6h16"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="filters" aria-label="Issue status filters">
+          <span class="chip active">All</span>
+          <span class="chip">Open</span>
+          <span class="chip">Upcoming</span>
+        </div>
+
+        <section class="list" aria-label="Active and upcoming issues">
+          <article class="card closing">
+            <div class="status-row">
+              <h2 class="company">Mabilung Energy Limited</h2>
+              <span class="status closing-status">Closing soon</span>
+            </div>
+            <p class="meta">MEL &bull; General public</p>
+            <div class="fact-row">
+              <div class="fact"><span>Price</span><strong>Rs. 100</strong></div>
+              <div class="fact"><span>Closes</span><strong>Jun 2</strong></div>
+              <div class="fact"><span>Units</span><strong>1.2M</strong></div>
+              <div class="fact"><span>Type</span><strong>IPO</strong></div>
+            </div>
+            <div class="action-row">
+              <button class="text-action" aria-label="Mabilung Energy Limited already applied">Applied</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="status-row">
+              <h2 class="company">Himalayan Reinsurance Limited</h2>
+              <span class="status open">Open</span>
+            </div>
+            <p class="meta">HRL &bull; General public</p>
+            <div class="fact-row">
+              <div class="fact"><span>Price</span><strong>Rs. 206</strong></div>
+              <div class="fact"><span>Closes</span><strong>Jun 9</strong></div>
+              <div class="fact"><span>Units</span><strong>3.0M</strong></div>
+              <div class="fact"><span>Type</span><strong>FPO</strong></div>
+            </div>
+            <div class="action-row">
+              <button class="text-action" aria-label="Apply for Himalayan Reinsurance Limited">Apply</button>
+            </div>
+          </article>
+
+          <article class="card upcoming">
+            <div class="status-row">
+              <h2 class="company">Upper Syange Hydropower Limited</h2>
+              <span class="status upcoming-status">Upcoming</span>
+            </div>
+            <p class="meta">USHL &bull; General public</p>
+            <div class="fact-row">
+              <div class="fact"><span>Price</span><strong>Rs. 100</strong></div>
+              <div class="fact"><span>Opens</span><strong>Jun 12</strong></div>
+              <div class="fact"><span>Units</span><strong>1.8M</strong></div>
+              <div class="fact"><span>Type</span><strong>IPO</strong></div>
+            </div>
+            <div class="action-row">
+              <button class="text-action" aria-label="Apply for Upper Syange Hydropower Limited in 14 days">Apply in 14 days</button>
+            </div>
+          </article>
+
+          <article class="card upcoming">
+            <div class="status-row">
+              <h2 class="company">Nabil Bank FPO</h2>
+              <span class="status upcoming-status">Upcoming</span>
+            </div>
+            <p class="meta">NABIL &bull; General public</p>
+            <div class="fact-row">
+              <div class="fact"><span>Price</span><strong>Rs. 142</strong></div>
+              <div class="fact"><span>Opens</span><strong>Jun 21</strong></div>
+              <div class="fact"><span>Units</span><strong>600K</strong></div>
+              <div class="fact"><span>Type</span><strong>FPO</strong></div>
+            </div>
+            <div class="action-row">
+              <button class="text-action" aria-label="Apply for Nabil Bank FPO in 23 days">Apply in 23 days</button>
+            </div>
+          </article>
+        </section>
+
+        <nav class="nav" aria-label="Primary navigation">
+          <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+          <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+          <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+          <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+          <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+        </nav>
+      </section>
+    </article>
+
+    <article class="state">
+      <div class="state-label">
+        <strong>State 8: Applications</strong>
+        <span>Nested Portfolio screen opened from Portfolio home. Bottom nav is hidden; back returns to state 2.</span>
+      </div>
+      <section class="phone no-nav applications-screen" aria-label="Portfolio applications">
+        <div class="status-bar">
+          <span>9:41</span>
+          <div class="system-icons" aria-hidden="true">
+            <div class="signal"><span></span><span></span><span></span></div>
+            <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+            <div class="battery"></div>
+          </div>
+        </div>
+        <header class="topbar">
+          <button class="top-icon" aria-label="Back to portfolio">
+            <svg viewBox="0 0 24 24"><path d="M15 18 9 12l6-6"></path></svg>
+          </button>
+          <div class="title-block">
+            <h2>Applications</h2>
+            <p>All accounts</p>
+          </div>
+          <button class="top-icon" aria-label="Filter applications">
+            <svg viewBox="0 0 24 24"><path d="M4 6h16"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg>
+          </button>
+        </header>
+        <section class="content scroll">
+          <div class="tabs" aria-label="Portfolio sections">
+            <span class="tab">Holdings</span>
+            <span class="tab active">Apps</span>
+          </div>
+          <article class="card">
+            <div class="row">
+              <div><h3 class="row-title">Mailung Energy Limited</h3><p class="meta">GVFPO &bull; General Public</p></div>
+              <span class="badge warn">Pending</span>
+            </div>
+            <div class="detail-table" style="margin-top:10px">
+              <div class="detail-row"><span>Applied units</span><strong>10</strong></div>
+              <div class="detail-row"><span>Allotted units</span><strong>-</strong></div>
+              <div class="detail-row"><span>Status</span><strong>Bank verified</strong></div>
+            </div>
+          </article>
+          <article class="card">
+            <div class="row">
+              <div><h3 class="row-title">Himal Power IPO</h3><p class="meta">HPO &bull; Local</p></div>
+              <span class="badge ok">Allotted</span>
+            </div>
+            <div class="detail-table" style="margin-top:10px">
+              <div class="detail-row"><span>Applied units</span><strong>10</strong></div>
+              <div class="detail-row"><span>Allotted units</span><strong>10</strong></div>
+              <div class="detail-row"><span>Status</span><strong>Completed</strong></div>
+            </div>
+          </article>
+          <article class="card">
+            <div class="row">
+              <div><h3 class="row-title">Naya Laghubitta IPO</h3><p class="meta">NLIPO &bull; General Public</p></div>
+              <span class="badge bad">Rejected</span>
+            </div>
+            <div class="detail-table" style="margin-top:10px">
+              <div class="detail-row"><span>Applied units</span><strong>10</strong></div>
+              <div class="detail-row"><span>Allotted units</span><strong>0</strong></div>
+              <div class="detail-row"><span>Status</span><strong>Insufficient balance</strong></div>
+            </div>
+          </article>
+        </section>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

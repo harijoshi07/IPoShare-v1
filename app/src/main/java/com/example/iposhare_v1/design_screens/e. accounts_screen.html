@@ -1,0 +1,1269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IPO Share Accounts First Account Flow</title>
+  <style>
+    :root {
+      --bg: #fbf8f1;
+      --surface: #fffbf5;
+      --surface-2: #f3eee4;
+      --primary: #006b5e;
+      --primary-container: #99c1c4;
+      --primary-soft: #e4f5f1;
+      --primary-on: #003731;
+      --outline: #d5cfc5;
+      --text: #211f1a;
+      --muted: #6e685f;
+      --warning: #8a5f00;
+      --warning-soft: #fff0c8;
+      --success: #0b6b3a;
+      --success-soft: #dff4e5;
+      --error: #b3261e;
+      --error-soft: #f9dedc;
+      --neutral: #5f5b53;
+      --neutral-soft: #ece6dc;
+      --shadow: 0 18px 42px rgba(70, 55, 36, .14);
+      font-family: Roboto, "Roboto Flex", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px;
+      background:
+        linear-gradient(135deg, rgba(0, 107, 94, .09), transparent 34%),
+        linear-gradient(315deg, rgba(138, 95, 0, .10), transparent 32%),
+        #efe9df;
+      color: var(--text);
+    }
+
+    .board {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    .board-header {
+      margin-bottom: 18px;
+    }
+
+    .board-header h1 {
+      margin: 0;
+      font-size: 26px;
+      line-height: 32px;
+      letter-spacing: 0;
+    }
+
+    .board-header p {
+      max-width: 930px;
+      margin: 4px 0 0;
+      color: #5f584e;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(390px, 1fr));
+      gap: 24px;
+      align-items: start;
+    }
+
+    .option {
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+      min-width: 0;
+    }
+
+    .label {
+      width: 100%;
+      max-width: 390px;
+      min-height: 58px;
+    }
+
+    .label strong {
+      display: block;
+      color: #332e28;
+      font-size: 14px;
+      line-height: 19px;
+    }
+
+    .label span {
+      display: block;
+      margin-top: 2px;
+      color: #766f65;
+      font-size: 12px;
+      line-height: 17px;
+    }
+
+    .phone {
+      width: 100%;
+      max-width: 390px;
+      aspect-ratio: 390 / 844;
+      background: var(--bg);
+      border: 1px solid rgba(91, 81, 67, .22);
+      border-radius: 34px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .status-bar {
+      height: 28px;
+      padding: 8px 22px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #2d2923;
+      font-size: 12px;
+      line-height: 14px;
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+
+    .system-icons {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .signal {
+      display: flex;
+      align-items: end;
+      gap: 2px;
+      height: 11px;
+    }
+
+    .signal span {
+      width: 3px;
+      border-radius: 2px;
+      background: #2d2923;
+    }
+
+    .signal span:nth-child(1) { height: 4px; }
+    .signal span:nth-child(2) { height: 7px; }
+    .signal span:nth-child(3) { height: 10px; }
+
+    .battery {
+      width: 19px;
+      height: 10px;
+      border: 1.6px solid #2d2923;
+      border-radius: 3px;
+      position: relative;
+    }
+
+    .battery::before {
+      content: "";
+      position: absolute;
+      right: -4px;
+      top: 2px;
+      width: 2px;
+      height: 4px;
+      background: #2d2923;
+      border-radius: 1px;
+    }
+
+    .battery::after {
+      content: "";
+      position: absolute;
+      inset: 2px 5px 2px 2px;
+      background: #2d2923;
+      border-radius: 1px;
+    }
+
+    .topbar {
+      min-height: 64px;
+      padding: 4px 18px 8px;
+      display: grid;
+      grid-template-columns: 40px 1fr 40px;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .topbar.list-topbar {
+      grid-template-columns: 1fr auto;
+    }
+
+    .top-icon {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--outline);
+      border-radius: 999px;
+      background: rgba(255, 251, 245, .78);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+
+    .icon-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .title-block,
+    .detail-title {
+      min-width: 0;
+    }
+
+    .title-block h2,
+    .detail-title h2 {
+      margin: 0;
+      color: var(--text);
+      font-size: 22px;
+      line-height: 28px;
+      font-weight: 700;
+      letter-spacing: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .title-block p,
+    .detail-title p {
+      margin: 1px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 16px;
+    }
+
+    .content {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 104px;
+      bottom: 96px;
+      overflow: hidden;
+      display: grid;
+      align-content: start;
+      gap: 12px;
+    }
+
+    .content.bottomless {
+      bottom: 18px;
+    }
+
+    .scroll-content {
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding-bottom: 8px;
+    }
+
+    .scroll-content::-webkit-scrollbar { display: none; }
+
+    .hero-card,
+    .section-card,
+    .empty-card {
+      padding: 15px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid rgba(213, 207, 197, .82);
+      box-shadow: 0 8px 20px rgba(82, 63, 35, .07);
+    }
+
+    .hero-card h3,
+    .section-card h3,
+    .empty-card h3,
+    .sheet h3 {
+      margin: 0;
+      color: var(--text);
+      font-size: 18px;
+      line-height: 24px;
+      letter-spacing: 0;
+    }
+
+    .hero-card h3 {
+      margin-top: 8px;
+    }
+
+    .meta,
+    .note,
+    .field-label,
+    .caption,
+    .sheet p {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 17px;
+    }
+
+    .meta,
+    .sheet p {
+      margin: 5px 0 0;
+    }
+
+    .status {
+      min-height: 24px;
+      border-radius: 999px;
+      padding: 4px 9px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+      border: 1px solid currentColor;
+      background: transparent;
+    }
+
+    .ready-status,
+    .success-status { color: var(--success); }
+    .warning-status { color: var(--warning); }
+    .neutral-status { color: var(--neutral); }
+
+    .fact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .fact {
+      min-height: 48px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: var(--surface-2);
+    }
+
+    .fact span,
+    .field-label {
+      display: block;
+      font-size: 10px;
+      line-height: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .fact strong {
+      display: block;
+      margin-top: 2px;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 17px;
+      font-weight: 800;
+    }
+
+    .bottom-action {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      min-height: 86px;
+      padding: 12px 16px 16px;
+      background: rgba(255, 251, 245, .98);
+      border-top: 1px solid rgba(213, 207, 197, .86);
+      backdrop-filter: blur(18px);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .bottom-action p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 15px;
+    }
+
+    .button,
+    .secondary-button,
+    .text-button {
+      min-height: 44px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 18px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 18px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .button {
+      border: 0;
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(0, 107, 94, .18);
+    }
+
+    .secondary-button {
+      border: 1px solid var(--outline);
+      background: #fffdf8;
+      color: var(--primary);
+    }
+
+    .text-button {
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      padding-inline: 10px;
+    }
+
+    .danger-button {
+      min-height: 44px;
+      border-radius: 999px;
+      border: 1px solid rgba(179, 38, 30, .42);
+      background: var(--error-soft);
+      color: var(--error);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 18px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 18px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .scrim {
+      position: absolute;
+      inset: 0;
+      background: rgba(33, 31, 26, .32);
+      z-index: 3;
+    }
+
+    .sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 4;
+      padding: 10px 16px 16px;
+      border-radius: 28px 28px 0 0;
+      background: var(--surface);
+      border-top: 1px solid rgba(213, 207, 197, .9);
+      box-shadow: 0 -18px 34px rgba(50, 38, 22, .18);
+    }
+
+    .sheet.tall {
+      top: 74px;
+      border-radius: 28px 28px 0 0;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .handle {
+      width: 42px;
+      height: 4px;
+      margin: 0 auto 14px;
+      border-radius: 999px;
+      background: #c8c1b6;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .sheet-body {
+      overflow: hidden;
+      display: grid;
+      align-content: start;
+      gap: 11px;
+      padding-top: 12px;
+    }
+
+    .sheet-actions {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .sheet-actions.two {
+      grid-template-columns: auto 1fr;
+    }
+
+    .form {
+      display: grid;
+      gap: 10px;
+    }
+
+    .form-section {
+      display: grid;
+      gap: 10px;
+    }
+
+    .form-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 2px;
+    }
+
+    .form-section-title {
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .form-section-caption {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .field,
+    .search-field {
+      min-height: 56px;
+      padding: 8px 12px;
+      border: 1px solid var(--outline);
+      border-radius: 14px;
+      background: #fffdf8;
+    }
+
+    .field.focused,
+    .search-field {
+      border-color: rgba(0, 107, 94, .72);
+      background: #f7fffc;
+    }
+
+    .field strong,
+    .search-field strong {
+      display: block;
+      margin-top: 3px;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 18px;
+      font-weight: 700;
+    }
+
+    .search-field {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .search-field strong {
+      margin: 0;
+    }
+
+    .empty-card {
+      min-height: 250px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .empty-cta {
+      margin-top: 16px;
+      min-width: 156px;
+    }
+
+    .empty-icon {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 12px;
+      border-radius: 999px;
+      background: rgba(0, 107, 94, .12);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+    }
+
+    .account-list,
+    .dp-list {
+      display: grid;
+    }
+
+    .account-list {
+      gap: 1px;
+      overflow: hidden;
+      border: 1px solid rgba(213, 207, 197, .86);
+      border-radius: 16px;
+      background: rgba(213, 207, 197, .86);
+    }
+
+    .dp-list {
+      gap: 8px;
+    }
+
+    .account-row {
+      min-height: 62px;
+      padding: 10px 12px;
+      border: 0;
+      background: #fffdf8;
+      color: inherit;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 11px;
+      align-items: center;
+      font-family: inherit;
+      text-align: left;
+    }
+
+    .dp-row {
+      min-height: 58px;
+      padding: 10px 12px;
+      border: 1px solid rgba(213, 207, 197, .86);
+      border-radius: 16px;
+      background: #fffdf8;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 11px;
+      align-items: center;
+    }
+
+    .dp-row.selected {
+      border-color: rgba(0, 107, 94, .42);
+      background: #f2fffb;
+    }
+
+    .avatar,
+    .dp-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: var(--surface-2);
+      color: var(--neutral);
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 800;
+    }
+
+    .selected .dp-mark {
+      background: var(--primary-container);
+      color: var(--primary-on);
+    }
+
+    .account-row strong,
+    .dp-row strong {
+      display: block;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 18px;
+    }
+
+    .account-row span,
+    .dp-row span {
+      display: block;
+      margin-top: 1px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 17px;
+    }
+
+    .check {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1.5px solid #bfb6aa;
+      display: grid;
+      place-items: center;
+      color: transparent;
+      flex: 0 0 auto;
+    }
+
+    .selected .check {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .badge {
+      min-height: 26px;
+      border-radius: 999px;
+      padding: 5px 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .badge.ready { background: var(--success-soft); color: var(--success); }
+    .badge.warn { background: var(--warning-soft); color: var(--warning); }
+    .badge.neutral { background: var(--neutral-soft); color: var(--neutral); }
+
+    .nav {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 86px;
+      padding: 8px 8px 10px;
+      background: rgba(255, 251, 245, .98);
+      border-top: 1px solid rgba(213, 207, 197, .86);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      backdrop-filter: blur(18px);
+    }
+
+    .nav-item {
+      border: 0;
+      background: transparent;
+      color: #6f685f;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 10px;
+      line-height: 13px;
+      font-weight: 800;
+      padding: 0;
+    }
+
+    .nav-icon {
+      width: 40px;
+      height: 30px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      color: currentColor;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+    }
+
+    .nav-item.active .nav-icon {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    @media (max-width: 860px) {
+      body {
+        padding: 24px 0;
+      }
+
+      .board-header {
+        padding: 0 18px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="board">
+    <header class="board-header">
+      <h1>Accounts applicant list flow</h1>
+      <p>Accounts is applicant-first: the home state is a compact saved MeroShare applicant list, Add goes directly to applicant setup, and Edit opens a bottom sheet for credential, CRN, MPIN, or delete changes.</p>
+    </header>
+
+    <section class="grid" aria-label="Accounts first account states">
+      <article class="option">
+        <div class="label">
+          <strong>State 1: Empty accounts</strong>
+          <span>The Accounts tab is empty until the user adds a MeroShare applicant.</span>
+        </div>
+        <section class="phone" aria-label="Empty accounts screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <div class="system-icons" aria-hidden="true">
+              <div class="signal"><span></span><span></span><span></span></div>
+              <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+              <div class="battery"></div>
+            </div>
+          </div>
+
+          <header class="topbar list-topbar">
+            <div class="title-block">
+              <h2>Accounts</h2>
+              <p>Set up once</p>
+            </div>
+            <button class="top-icon" aria-label="Add applicant"><svg viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+          </header>
+
+          <section class="content" aria-label="Empty accounts state">
+            <article class="empty-card">
+              <div>
+                <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-8 0v2"></path><circle cx="12" cy="7" r="4"></circle><path d="M19 8v6"></path><path d="M22 11h-6"></path></svg></div>
+                <h3>Add an applicant</h3>
+                <p class="meta">Save MeroShare details once, then use the applicant when applying to open IPOs.</p>
+                <button class="button empty-cta">Add applicant</button>
+              </div>
+            </article>
+          </section>
+
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </section>
+      </article>
+
+      <article class="option">
+        <div class="label">
+          <strong>State 2: Add applicant screen</strong>
+          <span>Copied from `issues_screen/final/flows/multi-account-apply-flow.html` state 2.</span>
+        </div>
+        <section class="phone" aria-label="Applicant setup screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <div class="system-icons" aria-hidden="true">
+              <div class="signal"><span></span><span></span><span></span></div>
+              <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+              <div class="battery"></div>
+            </div>
+          </div>
+
+          <header class="topbar">
+            <button class="top-icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"></path></svg></button>
+            <div class="detail-title">
+              <h2>Add applicant</h2>
+              <p>Save details for IPO applications.</p>
+            </div>
+            <span></span>
+          </header>
+
+          <section class="content scroll-content" aria-label="Applicant setup form">
+            <section class="form-section">
+              <div class="form-section-head"><p class="form-section-title">Login</p><span class="form-section-caption">MeroShare</span></div>
+              <div class="form">
+                <div class="field focused">
+                  <span class="field-label">Depository participant</span>
+                  <strong>Select DP</strong>
+                </div>
+                <div class="field">
+                  <span class="field-label">MeroShare ID</span>
+                  <strong>Enter username</strong>
+                </div>
+                <div class="field">
+                  <span class="field-label">Password</span>
+                  <strong>Enter password</strong>
+                </div>
+              </div>
+            </section>
+
+            <section class="form-section">
+              <div class="form-section-head"><p class="form-section-title">Apply</p><span class="form-section-caption">ASBA</span></div>
+              <div class="form">
+                <div class="field">
+                  <span class="field-label">CRN</span>
+                  <strong>Enter CRN number</strong>
+                </div>
+                <div class="field">
+                  <span class="field-label">4-digit MPIN</span>
+                  <strong>Enter 4-digit MPIN</strong>
+                </div>
+              </div>
+            </section>
+          </section>
+
+          <div class="bottom-action">
+            <p>All 5 fields are required.</p>
+            <button class="button">Save applicant</button>
+          </div>
+        </section>
+      </article>
+
+      <article class="option">
+        <div class="label">
+          <strong>State 3: Choose DP bottom sheet</strong>
+          <span>Copied from `issues_screen/final/flows/multi-account-apply-flow.html` state 3.</span>
+        </div>
+        <section class="phone" aria-label="Applicant setup with DP picker">
+          <div class="status-bar">
+            <span>9:41</span>
+            <div class="system-icons" aria-hidden="true">
+              <div class="signal"><span></span><span></span><span></span></div>
+              <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+              <div class="battery"></div>
+            </div>
+          </div>
+
+          <header class="topbar">
+            <button class="top-icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"></path></svg></button>
+            <div class="detail-title">
+              <h2>Add applicant</h2>
+              <p>Save details for IPO applications.</p>
+            </div>
+            <span></span>
+          </header>
+
+          <section class="content scroll-content" aria-label="Applicant setup form behind DP picker">
+            <section class="form-section">
+              <div class="form-section-head"><p class="form-section-title">Login</p><span class="form-section-caption">MeroShare</span></div>
+              <div class="form">
+                <div class="field focused">
+                  <span class="field-label">Depository participant</span>
+                  <strong>Select DP</strong>
+                </div>
+                <div class="field">
+                  <span class="field-label">MeroShare ID</span>
+                  <strong>Enter username</strong>
+                </div>
+                <div class="field">
+                  <span class="field-label">Password</span>
+                  <strong>Enter password</strong>
+                </div>
+              </div>
+            </section>
+
+            <section class="form-section">
+              <div class="form-section-head"><p class="form-section-title">Apply</p><span class="form-section-caption">ASBA</span></div>
+              <div class="form">
+                <div class="field">
+                  <span class="field-label">CRN</span>
+                  <strong>Enter CRN number</strong>
+                </div>
+                <div class="field">
+                  <span class="field-label">4-digit MPIN</span>
+                  <strong>Enter 4-digit MPIN</strong>
+                </div>
+              </div>
+            </section>
+          </section>
+
+          <div class="bottom-action">
+            <p>All 5 fields are required.</p>
+            <button class="button">Save applicant</button>
+          </div>
+
+          <div class="scrim" aria-hidden="true"></div>
+          <section class="sheet tall" aria-label="Search depository participant">
+            <div>
+              <div class="handle"></div>
+              <div class="sheet-head">
+                <div>
+                  <h3>Choose DP</h3>
+                  <p>Search hundreds of depository participants.</p>
+                </div>
+              </div>
+            </div>
+            <div class="sheet-body">
+              <div class="search-field">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+                <strong>nimb</strong>
+              </div>
+              <div class="dp-list">
+                <div class="dp-row selected"><div class="dp-mark">N</div><div><strong>NIMB Ace Capital Limited</strong><span>DP ID 13014500</span></div><div class="check"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></div></div>
+                <div class="dp-row"><div class="dp-mark">N</div><div><strong>NIMB Securities Limited</strong><span>DP ID 13013800</span></div><div class="check"></div></div>
+                <div class="dp-row"><div class="dp-mark">M</div><div><strong>Machhapuchchhre Capital</strong><span>DP ID 13012200</span></div><div class="check"></div></div>
+              </div>
+            </div>
+            <div class="sheet-actions">
+              <button class="button">Use selected DP</button>
+            </div>
+          </section>
+        </section>
+      </article>
+
+      <article class="option">
+        <div class="label">
+          <strong>State 4: One applicant list</strong>
+          <span>The resting Accounts home is a saved applicant row, not a BOID section.</span>
+        </div>
+        <section class="phone" aria-label="One saved applicant accounts screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <div class="system-icons" aria-hidden="true">
+              <div class="signal"><span></span><span></span><span></span></div>
+              <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+              <div class="battery"></div>
+            </div>
+          </div>
+
+          <header class="topbar list-topbar">
+            <div class="title-block">
+              <h2>Accounts</h2>
+              <p>1 saved applicant</p>
+            </div>
+            <button class="top-icon" aria-label="Add applicant"><svg viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+          </header>
+
+          <section class="content" aria-label="Saved applicants list">
+            <section class="account-list" aria-label="Applicants">
+              <div class="account-row">
+                <div class="avatar">SA</div>
+                <div>
+                  <strong>Sarita Adhikari</strong>
+                  <span>NIMB Ace Capital Limited - sa****45</span>
+                </div>
+                <button class="text-button">Edit</button>
+              </div>
+            </section>
+          </section>
+
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </section>
+      </article>
+
+      <article class="option">
+        <div class="label">
+          <strong>State 5: One applicant edit sheet</strong>
+          <span>Edit opens a bottom sheet with masked MeroShare ID and protected apply fields.</span>
+        </div>
+        <section class="phone" aria-label="One saved applicant edit sheet">
+          <div class="status-bar">
+            <span>9:41</span>
+            <div class="system-icons" aria-hidden="true">
+              <div class="signal"><span></span><span></span><span></span></div>
+              <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+              <div class="battery"></div>
+            </div>
+          </div>
+
+          <header class="topbar list-topbar">
+            <div class="title-block">
+              <h2>Accounts</h2>
+              <p>1 saved applicant</p>
+            </div>
+            <button class="top-icon" aria-label="Add applicant"><svg viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+          </header>
+
+          <section class="content" aria-label="Saved applicants list behind edit sheet">
+            <section class="account-list" aria-label="Applicants">
+              <div class="account-row">
+                <div class="avatar">SA</div>
+                <div>
+                  <strong>Sarita Adhikari</strong>
+                  <span>NIMB Ace Capital Limited - sa****45</span>
+                </div>
+                <button class="text-button">Edit</button>
+              </div>
+            </section>
+          </section>
+
+          <div class="scrim" aria-hidden="true"></div>
+          <section class="sheet" aria-label="Edit applicant">
+            <div class="handle"></div>
+            <div class="sheet-head">
+              <div>
+                <h3>Edit applicant</h3>
+                <p>Sarita Adhikari - NIMB Ace Capital Limited</p>
+              </div>
+              <span class="badge ready">Ready</span>
+            </div>
+            <div class="sheet-body">
+              <div class="field">
+                <span class="field-label">MeroShare ID</span>
+                <strong>sa****45</strong>
+              </div>
+              <div class="field">
+                <span class="field-label">Password</span>
+                <strong>Update password</strong>
+              </div>
+              <div class="field">
+                <span class="field-label">CRN</span>
+                <strong>CRN saved</strong>
+              </div>
+              <div class="field">
+                <span class="field-label">4-digit MPIN</span>
+                <strong>MPIN protected</strong>
+              </div>
+            </div>
+            <div class="sheet-actions two">
+              <button class="danger-button">Delete</button>
+              <button class="button">Save changes</button>
+            </div>
+          </section>
+
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </section>
+      </article>
+
+      <article class="option">
+        <div class="label">
+          <strong>State 6: Multiple applicants list</strong>
+          <span>The same compact list scales without card stacks.</span>
+        </div>
+        <section class="phone" aria-label="Multiple saved applicants accounts screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <div class="system-icons" aria-hidden="true">
+              <div class="signal"><span></span><span></span><span></span></div>
+              <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+              <div class="battery"></div>
+            </div>
+          </div>
+
+          <header class="topbar list-topbar">
+            <div class="title-block">
+              <h2>Accounts</h2>
+              <p>3 saved applicants</p>
+            </div>
+            <button class="top-icon" aria-label="Add applicant"><svg viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+          </header>
+
+          <section class="content" aria-label="Saved applicants list">
+            <section class="account-list" aria-label="Applicants">
+              <div class="account-row">
+                <div class="avatar">SA</div>
+                <div>
+                  <strong>Sarita Adhikari</strong>
+                  <span>NIMB Ace Capital Limited - sa****45</span>
+                </div>
+                <button class="text-button">Edit</button>
+              </div>
+              <div class="account-row">
+                <div class="avatar">RK</div>
+                <div>
+                  <strong>Rabin Karki</strong>
+                  <span>NIC Asia Capital - rk****21</span>
+                </div>
+                <button class="text-button">Edit</button>
+              </div>
+              <div class="account-row">
+                <div class="avatar">PM</div>
+                <div>
+                  <strong>Prisha Maharjan</strong>
+                  <span>Nabil Invest - pm****08</span>
+                </div>
+                <button class="text-button">Edit</button>
+              </div>
+            </section>
+          </section>
+
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </section>
+      </article>
+
+      <article class="option">
+        <div class="label">
+          <strong>State 7: Multiple applicants edit sheet</strong>
+          <span>The selected row opens the same edit sheet with update states.</span>
+        </div>
+        <section class="phone" aria-label="Multiple saved applicants edit sheet">
+          <div class="status-bar">
+            <span>9:41</span>
+            <div class="system-icons" aria-hidden="true">
+              <div class="signal"><span></span><span></span><span></span></div>
+              <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>
+              <div class="battery"></div>
+            </div>
+          </div>
+
+          <header class="topbar list-topbar">
+            <div class="title-block">
+              <h2>Accounts</h2>
+              <p>3 saved applicants</p>
+            </div>
+            <button class="top-icon" aria-label="Add applicant"><svg viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+          </header>
+
+          <section class="content" aria-label="Saved applicants list behind edit sheet">
+            <section class="account-list" aria-label="Applicants">
+              <div class="account-row">
+                <div class="avatar">SA</div>
+                <div>
+                  <strong>Sarita Adhikari</strong>
+                  <span>NIMB Ace Capital Limited - sa****45</span>
+                </div>
+                <button class="text-button">Edit</button>
+              </div>
+              <div class="account-row">
+                <div class="avatar">RK</div>
+                <div>
+                  <strong>Rabin Karki</strong>
+                  <span>NIC Asia Capital - rk****21</span>
+                </div>
+                <button class="text-button">Edit</button>
+              </div>
+              <div class="account-row">
+                <div class="avatar">PM</div>
+                <div>
+                  <strong>Prisha Maharjan</strong>
+                  <span>Nabil Invest - pm****08</span>
+                </div>
+                <button class="text-button">Edit</button>
+              </div>
+            </section>
+          </section>
+
+          <div class="scrim" aria-hidden="true"></div>
+          <section class="sheet" aria-label="Edit applicant">
+            <div class="handle"></div>
+            <div class="sheet-head">
+              <div>
+                <h3>Edit applicant</h3>
+                <p>Rabin Karki - NIC Asia Capital</p>
+              </div>
+              <span class="badge warn">Update</span>
+            </div>
+            <div class="sheet-body">
+              <div class="field">
+                <span class="field-label">MeroShare ID</span>
+                <strong>rk****21</strong>
+              </div>
+              <div class="field">
+                <span class="field-label">Password</span>
+                <strong>Update password</strong>
+              </div>
+              <div class="field">
+                <span class="field-label">CRN</span>
+                <strong>CRN saved</strong>
+              </div>
+              <div class="field">
+                <span class="field-label">4-digit MPIN</span>
+                <strong>Update MPIN</strong>
+              </div>
+            </div>
+            <div class="sheet-actions two">
+              <button class="danger-button">Delete</button>
+              <button class="button">Save changes</button>
+            </div>
+          </section>
+
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </section>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

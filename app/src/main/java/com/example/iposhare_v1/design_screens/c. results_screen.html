@@ -1,0 +1,1396 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Results Interaction Flow Map</title>
+  <style>
+    :root {
+      --bg: #fbf8f1;
+      --surface: #fffbf5;
+      --surface-2: #f3eee4;
+      --primary: #006b5e;
+      --primary-container: #99c1c4;
+      --primary-on: #003731;
+      --outline: #d5cfc5;
+      --text: #211f1a;
+      --muted: #6e685f;
+      --warning: #8a5f00;
+      --warning-container: #ffdf98;
+      --success: #0b6b3a;
+      --success-container: #b9f2ca;
+      --error: #b3261e;
+      --error-container: #f9dedc;
+      --neutral: #5f5b53;
+      --neutral-container: #ece6dc;
+      --shadow: 0 18px 42px rgba(70, 55, 36, .14);
+      font-family: Roboto, "Roboto Flex", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px;
+      background:
+        linear-gradient(135deg, rgba(0, 107, 94, .08), transparent 34%),
+        linear-gradient(315deg, rgba(138, 95, 0, .10), transparent 32%),
+        #efe9df;
+      color: var(--text);
+    }
+
+    .board {
+      max-width: 1540px;
+      margin: 0 auto;
+    }
+
+    .board-header {
+      margin-bottom: 20px;
+    }
+
+    .board-header h1 {
+      margin: 0;
+      font-size: 26px;
+      line-height: 32px;
+      letter-spacing: 0;
+    }
+
+    .board-header p {
+      max-width: 920px;
+      margin: 4px 0 0;
+      color: #5f584e;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .map {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(260px, 1fr));
+      gap: 34px 42px;
+      align-items: start;
+    }
+
+    .node {
+      position: relative;
+      min-width: 0;
+    }
+
+    .node::after {
+      content: "";
+      position: absolute;
+      right: -31px;
+      top: 188px;
+      width: 24px;
+      height: 2px;
+      background: rgba(95, 88, 78, .58);
+    }
+
+    .node::before {
+      content: "";
+      position: absolute;
+      right: -34px;
+      top: 183px;
+      width: 0;
+      height: 0;
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-left: 8px solid rgba(95, 88, 78, .70);
+    }
+
+    .node.end::after,
+    .node.end::before,
+    .node.no-arrow::after,
+    .node.no-arrow::before {
+      display: none;
+    }
+
+    .label {
+      min-height: 58px;
+    }
+
+    .label strong {
+      display: block;
+      color: #332e28;
+      font-size: 14px;
+      line-height: 19px;
+    }
+
+    .label span {
+      display: block;
+      margin-top: 2px;
+      color: #766f65;
+      font-size: 12px;
+      line-height: 17px;
+    }
+
+    .phone {
+      width: 100%;
+      max-width: 270px;
+      aspect-ratio: 390 / 844;
+      background: var(--bg);
+      border: 1px solid rgba(91, 81, 67, .22);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .status-bar {
+      height: 22px;
+      padding: 6px 16px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #2d2923;
+      font-size: 9px;
+      line-height: 12px;
+      font-weight: 700;
+    }
+
+    .system-icons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .signal {
+      display: flex;
+      align-items: end;
+      gap: 1.5px;
+      height: 8px;
+    }
+
+    .signal span {
+      width: 2px;
+      border-radius: 2px;
+      background: #2d2923;
+    }
+
+    .signal span:nth-child(1) { height: 3px; }
+    .signal span:nth-child(2) { height: 5px; }
+    .signal span:nth-child(3) { height: 8px; }
+
+    .battery {
+      width: 15px;
+      height: 8px;
+      border: 1.2px solid #2d2923;
+      border-radius: 3px;
+      position: relative;
+    }
+
+    .battery::before {
+      content: "";
+      position: absolute;
+      right: -3px;
+      top: 2px;
+      width: 2px;
+      height: 3px;
+      background: #2d2923;
+      border-radius: 1px;
+    }
+
+    .battery::after {
+      content: "";
+      position: absolute;
+      inset: 2px 4px 2px 2px;
+      background: #2d2923;
+      border-radius: 1px;
+    }
+
+    .topbar {
+      min-height: 48px;
+      padding: 4px 12px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-block h2 {
+      margin: 0;
+      color: var(--text);
+      font-size: 17px;
+      line-height: 22px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .title-block p {
+      margin: 1px 0 0;
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 13px;
+    }
+
+    .icon-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .top-icon,
+    .search-icon {
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--outline);
+      border-radius: 999px;
+      background: rgba(255, 251, 245, .78);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      position: relative;
+    }
+
+    .top-icon.has-dot::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--warning);
+      border: 1.5px solid var(--surface);
+      position: absolute;
+      right: 6px;
+      top: 6px;
+    }
+
+    .searchbar {
+      min-height: 36px;
+      flex: 1;
+      border: 1.4px solid var(--primary);
+      border-radius: 20px;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 10px;
+      min-width: 0;
+      box-shadow: 0 5px 16px rgba(82, 63, 35, .07);
+    }
+
+    .searchbar span {
+      color: var(--text);
+      font-size: 11px;
+      line-height: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .filters {
+      padding: 4px 11px 0;
+      display: flex;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .chip {
+      min-height: 25px;
+      border-radius: 999px;
+      border: 1px solid var(--outline);
+      background: rgba(255, 251, 245, .72);
+      color: #4e4942;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 9px;
+      font-size: 9px;
+      line-height: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .chip.active {
+      background: var(--primary-container);
+      border-color: transparent;
+      color: var(--primary-on);
+    }
+
+    .list {
+      position: absolute;
+      left: 11px;
+      right: 11px;
+      top: 106px;
+      bottom: 96px;
+      display: grid;
+      align-content: start;
+      gap: 7px;
+      overflow: hidden;
+    }
+
+    .card {
+      min-height: 66px;
+      padding: 9px 10px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid rgba(213, 207, 197, .82);
+      border-radius: 12px;
+      box-shadow: 0 7px 16px rgba(82, 63, 35, .07);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: #8d867d;
+    }
+
+    .card.published-card::before { background: var(--success); }
+    .card.soon-card::before { background: var(--warning); }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 7px;
+    }
+
+    .company {
+      margin: 0;
+      color: var(--text);
+      font-size: 10.5px;
+      line-height: 14px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .meta {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 8.5px;
+      line-height: 12px;
+    }
+
+    .status {
+      min-height: 19px;
+      border-radius: 999px;
+      padding: 3px 6px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 8px;
+      line-height: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      background: transparent;
+      border: 1px solid currentColor;
+    }
+
+    .published { color: var(--success); }
+    .soon { color: var(--warning); }
+    .pending { color: var(--neutral); }
+
+    .row-action {
+      width: 30px;
+      height: 30px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+
+    .row-action.soft {
+      border: 1px solid var(--outline);
+      background: #fffdf8;
+      color: var(--primary);
+    }
+
+    .empty-result {
+      min-height: 66px;
+      padding: 12px;
+      border: 1px solid rgba(213, 207, 197, .82);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: 0 7px 16px rgba(82, 63, 35, .07);
+    }
+
+    .empty-result strong {
+      display: block;
+      font-size: 11px;
+      line-height: 15px;
+      color: var(--text);
+    }
+
+    .empty-result span {
+      display: block;
+      margin-top: 3px;
+      font-size: 9px;
+      line-height: 13px;
+      color: var(--muted);
+    }
+
+    .scrim {
+      position: absolute;
+      inset: 0;
+      background: rgba(31, 28, 24, .34);
+      z-index: 4;
+    }
+
+    .sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 5;
+      padding: 8px 13px 13px;
+      background: var(--surface);
+      border-radius: 22px 22px 0 0;
+      box-shadow: 0 -16px 34px rgba(42, 33, 22, .18);
+    }
+
+    .handle {
+      width: 28px;
+      height: 3px;
+      margin: 0 auto 11px;
+      border-radius: 999px;
+      background: #c9c2b7;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .sheet h3 {
+      margin: 0;
+      font-size: 16px;
+      line-height: 21px;
+      letter-spacing: 0;
+    }
+
+    .sheet .sub {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 13px;
+    }
+
+    .close {
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--outline);
+      border-radius: 999px;
+      background: #fffdf8;
+      color: #4f4941;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+
+    .filter-group {
+      display: grid;
+      gap: 6px;
+      margin-top: 9px;
+    }
+
+    .filter-label {
+      color: #5c554c;
+      font-size: 9px;
+      line-height: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .filter-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-chip {
+      min-height: 29px;
+      border-radius: 999px;
+      border: 1px solid var(--outline);
+      background: #fffdf8;
+      color: #4e4942;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 9px;
+      font-size: 9.5px;
+      line-height: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .filter-chip.selected {
+      background: var(--primary-container);
+      color: var(--primary-on);
+      border-color: transparent;
+    }
+
+    .sheet-actions {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .text-button,
+    .primary-button {
+      min-height: 34px;
+      border-radius: 999px;
+      padding: 0 12px;
+      font-size: 10px;
+      line-height: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .text-button {
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+    }
+
+    .primary-button {
+      border: 0;
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .field {
+      margin-top: 10px;
+      min-height: 42px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      border: 1.4px solid var(--primary);
+      background: #fffdf8;
+    }
+
+    .field label {
+      display: block;
+      color: var(--primary);
+      font-size: 8px;
+      line-height: 11px;
+      font-weight: 800;
+    }
+
+    .field .value {
+      display: block;
+      margin-top: 3px;
+      color: var(--text);
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 600;
+      letter-spacing: .2px;
+    }
+
+    .helper {
+      margin: 5px 2px 0;
+      color: var(--muted);
+      font-size: 8.5px;
+      line-height: 12px;
+    }
+
+    .save-row,
+    .source-row,
+    .result-row,
+    .captcha-row {
+      margin-top: 9px;
+      padding: 9px;
+      border: 1px solid rgba(213, 207, 197, .78);
+      border-radius: 12px;
+      background: var(--surface-2);
+    }
+
+    .save-row,
+    .source-row {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toggle {
+      width: 32px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--primary);
+      position: relative;
+    }
+
+    .toggle::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #fff;
+    }
+
+    .source-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--primary-container);
+      color: var(--primary-on);
+      display: grid;
+      place-items: center;
+    }
+
+    .source-dot.warning {
+      background: var(--warning-container);
+      color: var(--warning);
+    }
+
+    .save-row strong,
+    .source-row strong,
+    .result-row strong,
+    .captcha-row strong,
+    .account-row strong {
+      display: block;
+      color: var(--text);
+      font-size: 9.5px;
+      line-height: 13px;
+    }
+
+    .save-row span,
+    .source-row span,
+    .result-row span,
+    .captcha-row span,
+    .account-row span {
+      display: block;
+      margin-top: 1px;
+      color: var(--muted);
+      font-size: 8.5px;
+      line-height: 12px;
+    }
+
+    .actions {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .primary-btn,
+    .secondary-btn {
+      min-height: 34px;
+      border-radius: 999px;
+      padding: 0 12px;
+      border: 0;
+      font-size: 10px;
+      line-height: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .primary-btn {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .secondary-btn {
+      background: transparent;
+      color: var(--primary);
+    }
+
+    .captcha-box {
+      margin-top: 7px;
+      display: grid;
+      grid-template-columns: 1fr 68px;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .captcha-code {
+      min-height: 32px;
+      border-radius: 9px;
+      border: 1px solid #cabfae;
+      background: repeating-linear-gradient(-18deg, #fff9ed, #fff9ed 8px, #efe4d0 9px, #efe4d0 10px);
+      display: grid;
+      place-items: center;
+      color: #4b4135;
+      font-size: 13px;
+      line-height: 17px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+
+    .captcha-input {
+      min-height: 32px;
+      border-radius: 9px;
+      border: 1.4px solid var(--outline);
+      background: #fffdf8;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 13px;
+      font-weight: 700;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      margin: 14px auto 9px;
+      border-radius: 999px;
+      border: 4px solid #d8d0c5;
+      border-top-color: var(--primary);
+    }
+
+    .checking-copy {
+      text-align: center;
+    }
+
+    .checking-copy h3 {
+      margin: 0;
+      font-size: 16px;
+      line-height: 21px;
+    }
+
+    .checking-copy p {
+      max-width: 196px;
+      margin: 4px auto 0;
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 13px;
+    }
+
+    .outcome {
+      width: 42px;
+      height: 42px;
+      margin: 3px 0 10px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+    }
+
+    .outcome.success {
+      background: var(--success-container);
+      color: var(--success);
+    }
+
+    .outcome.neutral {
+      background: var(--surface-2);
+      color: var(--neutral);
+    }
+
+    .outcome.warning {
+      background: var(--warning-container);
+      color: var(--warning);
+    }
+
+    .metric-grid {
+      margin-top: 11px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .metric {
+      min-height: 52px;
+      padding: 9px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid rgba(213, 207, 197, .78);
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 8px;
+      line-height: 11px;
+      font-weight: 800;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 2px;
+      color: var(--text);
+      font-size: 12px;
+      line-height: 16px;
+    }
+
+    .full-actions {
+      margin-top: 12px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .full-actions .secondary-btn {
+      background: transparent;
+      border: 0;
+    }
+
+    .account-list {
+      margin-top: 9px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .account-row {
+      min-height: 44px;
+      padding: 7px 9px;
+      border: 1px solid rgba(213, 207, 197, .86);
+      border-radius: 12px;
+      background: #fffdf8;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .account-row.selected {
+      border-color: rgba(0, 107, 94, .42);
+      background: #f2fffb;
+    }
+
+    .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: var(--surface-2);
+      color: var(--neutral);
+      font-size: 9px;
+      line-height: 12px;
+      font-weight: 800;
+    }
+
+    .selected .avatar {
+      background: var(--primary-container);
+      color: var(--primary-on);
+    }
+
+    .check {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: 1.4px solid #bfb6aa;
+      display: grid;
+      place-items: center;
+      color: transparent;
+    }
+
+    .selected .check {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .count-preview {
+      margin-top: 6px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .mini-cta {
+      min-height: 24px;
+      border: 1px solid rgba(0, 107, 94, .35);
+      border-radius: 999px;
+      background: #f2fffb;
+      color: var(--primary);
+      padding: 0 9px;
+      display: inline-flex;
+      align-items: center;
+      font-family: inherit;
+      font-size: 9px;
+      line-height: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      height: 6px;
+      margin: 12px 0 0;
+      border-radius: 999px;
+      background: #e3dbd0;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      width: 66%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--primary);
+    }
+
+    .summary-list {
+      margin-top: 11px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .summary-row {
+      min-height: 44px;
+      padding: 7px 9px;
+      border: 1px solid rgba(213, 207, 197, .78);
+      border-radius: 12px;
+      background: #fffdf8;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .summary-row strong {
+      display: block;
+      color: var(--text);
+      font-size: 9.5px;
+      line-height: 13px;
+    }
+
+    .summary-row span {
+      display: block;
+      margin-top: 1px;
+      color: var(--muted);
+      font-size: 8.5px;
+      line-height: 12px;
+    }
+
+    .pill {
+      min-height: 22px;
+      border-radius: 999px;
+      padding: 4px 7px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 8px;
+      line-height: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .pill.success {
+      background: var(--success-container);
+      color: var(--success);
+    }
+
+    .pill.neutral {
+      background: var(--neutral-container);
+      color: var(--neutral);
+    }
+
+    .pill.warning {
+      background: var(--warning-container);
+      color: var(--warning);
+    }
+
+    .nav {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 86px;
+      padding: 8px 8px 10px;
+      background: rgba(255, 251, 245, .98);
+      border-top: 1px solid rgba(213, 207, 197, .86);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      backdrop-filter: blur(18px);
+    }
+
+    .nav-item {
+      border: 0;
+      background: transparent;
+      color: #6f685f;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 4px;
+      font-size: 10px;
+      line-height: 13px;
+      font-weight: 800;
+      padding: 0;
+    }
+
+    .nav-icon {
+      width: 40px;
+      height: 30px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      color: currentColor;
+    }
+
+    .nav-item.active { color: var(--primary); }
+    .nav-item.active .nav-icon { background: var(--primary); color: #fff; }
+
+    svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    @media (max-width: 1100px) {
+      .map { grid-template-columns: repeat(2, minmax(260px, 1fr)); }
+      .node::after,
+      .node::before { display: none; }
+    }
+
+    @media (max-width: 620px) {
+      body { padding: 14px; }
+      .map { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="board">
+    <header class="board-header">
+      <h1>Results Interaction Flow Map</h1>
+      <p>One-screen prototype map for the Results page. Start at the validated Results screen, then follow the search, filter, status, result-check, and saved-account interaction branches.</p>
+    </header>
+
+    <section class="map" aria-label="Results screen interaction flow">
+      <article class="node">
+        <div class="label"><strong>1. Results home</strong><span>Validated static screen from screens.html.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><div class="title-block"><h2>Results</h2><p>4 closed issues</p></div><div class="icon-group"><button class="top-icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button><button class="top-icon has-dot" aria-label="Filters"><svg viewBox="0 0 24 24"><path d="M4 6h16"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg></button></div></header>
+          <div class="filters"><span class="chip active">All</span><span class="chip">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list">
+            <article class="card published-card"><div><div class="status-row"><h2 class="company">Mabilung Energy Limited</h2><span class="status published">Published</span></div><p class="meta">IPO • Hydropower • Closed May 22</p></div><button class="row-action" aria-label="Check"><svg viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button></article>
+            <article class="card soon-card"><div><div class="status-row"><h2 class="company">Him Star Urja Company Limited</h2><span class="status soon">Soon</span></div><p class="meta">IPO • Manufacturing • Closed May 20</p></div><button class="row-action soft" aria-label="Notify"><svg viewBox="0 0 24 24"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"></path><path d="M10 21h4"></path></svg></button></article>
+            <article class="card"><div><div class="status-row"><h2 class="company">Siddhartha Systematic Investment Scheme</h2><span class="status pending">Pending</span></div><p class="meta">Mutual fund • Closed May 19</p></div><button class="row-action soft" aria-label="Notify"><svg viewBox="0 0 24 24"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"></path><path d="M10 21h4"></path></svg></button></article>
+          </section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node">
+        <div class="label"><strong>2. Search active</strong><span>Search icon opens the selected Option E pattern.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><button class="search-icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg></button><div class="searchbar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><span>hydro</span></div></header>
+          <div class="filters"><span class="chip active">All</span><span class="chip">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list">
+            <article class="card published-card"><div><div class="status-row"><h2 class="company">Mabilung Energy Limited</h2><span class="status published">Published</span></div><p class="meta">IPO • Hydropower • Closed May 22</p></div><button class="row-action" aria-label="Check"><svg viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button></article>
+            <article class="card"><div><div class="status-row"><h2 class="company">Upper Syange Hydropower Limited</h2><span class="status pending">Pending</span></div><p class="meta">IPO • Hydropower • Closed May 18</p></div><button class="row-action soft" aria-label="Notify"><svg viewBox="0 0 24 24"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"></path><path d="M10 21h4"></path></svg></button></article>
+          </section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node">
+        <div class="label"><strong>3. Search + status filter</strong><span>Status chips refine the active query.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><button class="search-icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg></button><div class="searchbar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><span>hydro</span></div></header>
+          <div class="filters"><span class="chip">All</span><span class="chip active">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list"><article class="card published-card"><div><div class="status-row"><h2 class="company">Mabilung Energy Limited</h2><span class="status published">Published</span></div><p class="meta">IPO • Hydropower • Closed May 22</p></div><button class="row-action" aria-label="Check"><svg viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button></article></section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node end">
+        <div class="label"><strong>4. No search match</strong><span>List-level empty state, not a full empty Results screen.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><button class="search-icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg></button><div class="searchbar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><span>everest</span></div></header>
+          <div class="filters"><span class="chip active">All</span><span class="chip">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list"><div class="empty-result"><strong>No matching closed issues</strong><span>Try another company or issue manager.</span></div></section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node">
+        <div class="label"><strong>5. Filter sheet</strong><span>Filter icon opens the approved bottom sheet.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><div class="title-block"><h2>Results</h2><p>4 closed issues</p></div><div class="icon-group"><button class="top-icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button><button class="top-icon has-dot" aria-label="Filters"><svg viewBox="0 0 24 24"><path d="M4 6h16"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg></button></div></header>
+          <div class="filters"><span class="chip active">All</span><span class="chip">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list"><article class="card published-card"><div><div class="status-row"><h2 class="company">Mabilung Energy Limited</h2><span class="status published">Published</span></div><p class="meta">IPO • Hydropower • Closed May 22</p></div><button class="row-action" aria-label="Check"><svg viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button></article><article class="card soon-card"><div><div class="status-row"><h2 class="company">Him Star Urja Company Limited</h2><span class="status soon">Soon</span></div><p class="meta">IPO • Manufacturing • Closed May 20</p></div><button class="row-action soft" aria-label="Notify"><svg viewBox="0 0 24 24"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"></path><path d="M10 21h4"></path></svg></button></article></section>
+          <div class="scrim"></div>
+          <section class="sheet"><div class="handle"></div><div class="sheet-head"><h3>Filter results</h3><button class="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><div class="filter-group"><div class="filter-label">Status</div><div class="filter-options"><span class="filter-chip selected">All</span><span class="filter-chip">Published</span><span class="filter-chip">Expected soon</span><span class="filter-chip">Pending</span></div></div><div class="filter-group"><div class="filter-label">Issue type</div><div class="filter-options"><span class="filter-chip selected">All types</span><span class="filter-chip">IPO</span><span class="filter-chip">Mutual fund</span><span class="filter-chip">Debenture</span></div></div><div class="sheet-actions"><button class="text-button">Reset</button><button class="primary-button">Apply</button></div></section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node">
+        <div class="label"><strong>6. Status filter result</strong><span>Applied filter returns to the normal single-card list.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><div class="title-block"><h2>Results</h2><p>2 expected soon</p></div><div class="icon-group"><button class="top-icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button><button class="top-icon has-dot" aria-label="Filters"><svg viewBox="0 0 24 24"><path d="M4 6h16"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg></button></div></header>
+          <div class="filters"><span class="chip">All</span><span class="chip">Published</span><span class="chip active">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list"><article class="card soon-card"><div><div class="status-row"><h2 class="company">Him Star Urja Company Limited</h2><span class="status soon">Soon</span></div><p class="meta">IPO • Manufacturing • Closed May 20</p></div><button class="row-action soft" aria-label="Notify"><svg viewBox="0 0 24 24"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"></path><path d="M10 21h4"></path></svg></button></article><article class="card soon-card"><div><div class="status-row"><h2 class="company">Nabil Bank Debenture 2091</h2><span class="status soon">Soon</span></div><p class="meta">Debenture • Banking • Closed May 21</p></div><button class="row-action soft" aria-label="Notify"><svg viewBox="0 0 24 24"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"></path><path d="M10 21h4"></path></svg></button></article></section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node">
+        <div class="label"><strong>7. BOID input sheet</strong><span>Default after tapping Check result. One field, optional local save, strong primary CTA.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><div class="title-block"><h2>Results</h2><p>4 closed issues</p></div><button class="top-icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button></header>
+          <div class="filters"><span class="chip active">All</span><span class="chip">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list"><article class="card published-card"><div><div class="status-row"><h2 class="company">Mabilung Energy Limited</h2><span class="status published">Published</span></div><p class="meta">IPO • Hydropower • Closed May 22</p></div><button class="row-action" aria-label="Check"><svg viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button></article></section>
+          <div class="scrim"></div>
+          <section class="sheet">
+            <div class="handle"></div>
+            <div class="sheet-head"><div><h3>Check result</h3><p class="sub">Mabilung Energy Limited</p></div><button class="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+            <div class="field"><label>BOID or demat number</label><span class="value">1301450000123456</span></div>
+            <p class="helper">Use the BOID from the application you submitted for this issue.</p>
+            <div class="save-row"><div class="toggle"></div><div><strong>Save locally for next time</strong><span>Stored on this device for faster checks.</span></div></div>
+            <div class="actions"><button class="primary-btn">Check result</button><button class="secondary-btn">Cancel</button></div>
+          </section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node">
+        <div class="label"><strong>8. Captcha required</strong><span>Only appears after source selection requires it, keeping the first input uncluttered.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><div class="title-block"><h2>Results</h2><p>4 closed issues</p></div><button class="top-icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button></header>
+          <div class="filters"><span class="chip active">All</span><span class="chip">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list"><article class="card published-card"><div><div class="status-row"><h2 class="company">Mabilung Energy Limited</h2><span class="status published">Published</span></div><p class="meta">IPO • Hydropower • Closed May 22</p></div><button class="row-action" aria-label="Check"><svg viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button></article></section>
+          <div class="scrim"></div>
+          <section class="sheet">
+            <div class="handle"></div>
+            <div class="sheet-head"><div><h3>Confirm captcha</h3><p class="sub">Required by the result source</p></div><button class="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+            <div class="field"><label>BOID</label><span class="value">1301450000123456</span></div>
+            <div class="captcha-row"><strong>Security check</strong><span>Enter the characters shown by the result source.</span><div class="captcha-box"><div class="captcha-code">7KQ4</div><div class="captcha-input">Captcha</div></div></div>
+            <div class="actions"><button class="primary-btn">Continue</button><button class="secondary-btn">Refresh</button></div>
+          </section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node">
+        <div class="label"><strong>9. Checking result</strong><span>Submission state blocks duplicate taps and confirms what is being checked.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><div class="title-block"><h2>Results</h2><p>4 closed issues</p></div><button class="top-icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button></header>
+          <div class="filters"><span class="chip active">All</span><span class="chip">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list"><article class="card published-card"><div><div class="status-row"><h2 class="company">Mabilung Energy Limited</h2><span class="status published">Published</span></div><p class="meta">IPO • Hydropower • Closed May 22</p></div><button class="row-action" aria-label="Check"><svg viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button></article></section>
+          <div class="scrim"></div>
+          <section class="sheet"><div class="handle"></div><div class="spinner"></div><div class="checking-copy"><h3>Checking result</h3><p>Looking up Mabilung Energy Limited for BOID ending 3456.</p></div><div class="full-actions"><button class="secondary-btn">Cancel</button></div></section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node">
+        <div class="label"><strong>10. Allotted outcome</strong><span>Success state is clear and useful before adding more personality later.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><div class="title-block"><h2>Results</h2><p>4 closed issues</p></div><button class="top-icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button></header>
+          <div class="filters"><span class="chip active">All</span><span class="chip">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list"><article class="card published-card"><div><div class="status-row"><h2 class="company">Mabilung Energy Limited</h2><span class="status published">Published</span></div><p class="meta">IPO • Hydropower • Closed May 22</p></div><button class="row-action" aria-label="Check"><svg viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button></article></section>
+          <div class="scrim"></div>
+          <section class="sheet"><div class="handle"></div><div class="outcome success"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></div><h3>Allotted</h3><p class="sub">Your application was selected for Mabilung Energy Limited.</p><div class="metric-grid"><div class="metric"><span>Quantity</span><strong>10 units</strong></div><div class="metric"><span>Price</span><strong>Rs. 100</strong></div></div><div class="result-row"><strong>BOID ending 3456</strong><span>Checked from issue manager result source.</span></div><div class="full-actions"><button class="primary-btn">Done</button><button class="secondary-btn">Check another BOID</button></div></section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node">
+        <div class="label"><strong>11. Not allotted outcome</strong><span>Successful lookup with neutral styling and practical next action.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><div class="title-block"><h2>Results</h2><p>4 closed issues</p></div><button class="top-icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button></header>
+          <div class="filters"><span class="chip active">All</span><span class="chip">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list"><article class="card published-card"><div><div class="status-row"><h2 class="company">Mabilung Energy Limited</h2><span class="status published">Published</span></div><p class="meta">IPO • Hydropower • Closed May 22</p></div><button class="row-action" aria-label="Check"><svg viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button></article></section>
+          <div class="scrim"></div>
+          <section class="sheet"><div class="handle"></div><div class="outcome neutral"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M8 12h8"></path></svg></div><h3>Not allotted</h3><p class="sub">No allotment was found for this BOID in Mabilung Energy Limited.</p><div class="result-row"><strong>BOID ending 3456</strong><span>Application record was found, but no units were allotted.</span></div><div class="full-actions"><button class="primary-btn">Done</button><button class="secondary-btn">Check another BOID</button></div></section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node">
+        <div class="label"><strong>12. Source unavailable</strong><span>Recoverable source problem, with retry and notify paths.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><div class="title-block"><h2>Results</h2><p>4 closed issues</p></div><button class="top-icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button></header>
+          <div class="filters"><span class="chip active">All</span><span class="chip">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list"><article class="card published-card"><div><div class="status-row"><h2 class="company">Mabilung Energy Limited</h2><span class="status published">Published</span></div><p class="meta">IPO • Hydropower • Closed May 22</p></div><button class="row-action" aria-label="Check"><svg viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button></article></section>
+          <div class="scrim"></div>
+          <section class="sheet"><div class="handle"></div><div class="outcome warning"><svg viewBox="0 0 24 24"><path d="M12 9v4"></path><path d="M12 17h.01"></path><path d="M10.3 3.9 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path></svg></div><h3>Result source unavailable</h3><p class="sub">The issue manager result service is not responding right now. Your BOID was not changed.</p><div class="result-row"><strong>Mabilung Energy Limited</strong><span>Try again, or get notified when checking works.</span></div><div class="full-actions"><button class="primary-btn">Retry</button><button class="secondary-btn">Notify me</button></div></section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node">
+        <div class="label"><strong>13. One saved BOID</strong><span>Saved account is preselected, while another BOID can still be entered.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><div class="title-block"><h2>Results</h2><p>4 closed issues</p></div><button class="top-icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button></header>
+          <div class="filters"><span class="chip active">All</span><span class="chip">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list"><article class="card published-card"><div><div class="status-row"><h2 class="company">Mabilung Energy Limited</h2><span class="status published">Published</span></div><p class="meta">IPO • Hydropower • Closed May 22</p></div><button class="row-action" aria-label="Check"><svg viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button></article></section>
+          <div class="scrim"></div>
+          <section class="sheet"><div class="handle"></div><div class="sheet-head"><div><h3>Check result</h3><p class="sub">Mabilung Energy Limited</p></div><button class="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><div class="account-list"><div class="account-row selected"><div class="avatar">56</div><div><strong>BOID ending 3456</strong><span>Saved on this device</span></div><div class="check"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></div></div></div><div class="source-row"><div class="source-dot"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></div><div><strong>Issue manager • No captcha</strong><span>Default source for saved-account checking.</span></div></div><div class="actions"><button class="primary-btn">Check result</button><button class="secondary-btn">Enter another BOID</button></div></section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node">
+        <div class="label"><strong>14. Multiple saved BOIDs</strong><span>All accounts start selected, with clear count-based CTAs.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><div class="title-block"><h2>Results</h2><p>4 closed issues</p></div><button class="top-icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button></header>
+          <div class="filters"><span class="chip active">All</span><span class="chip">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list"><article class="card published-card"><div><div class="status-row"><h2 class="company">Mabilung Energy Limited</h2><span class="status published">Published</span></div><p class="meta">IPO • Hydropower • Closed May 22</p></div><button class="row-action" aria-label="Check"><svg viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button></article></section>
+          <div class="scrim"></div>
+          <section class="sheet"><div class="handle"></div><div class="sheet-head"><div><h3>Check saved accounts</h3><p class="sub">Mabilung Energy Limited</p></div><button class="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><div class="account-list"><div class="account-row selected"><div class="avatar">56</div><div><strong>BOID ending 3456</strong><span>Selected for this issue</span></div><div class="check"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></div></div><div class="account-row selected"><div class="avatar">88</div><div><strong>BOID ending 7788</strong><span>Selected for this issue</span></div><div class="check"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></div></div><div class="account-row selected"><div class="avatar">12</div><div><strong>BOID ending 9012</strong><span>Selected for this issue</span></div><div class="check"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></div></div></div><div class="count-preview"><button class="mini-cta">Check 2 accounts</button></div><div class="actions"><button class="primary-btn">Check 3 accounts</button><button class="secondary-btn">Enter another BOID</button></div></section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node">
+        <div class="label"><strong>15. Checking multiple accounts</strong><span>Batch progress confirms selected count, current step, and no-captcha source.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><div class="title-block"><h2>Results</h2><p>4 closed issues</p></div><button class="top-icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button></header>
+          <div class="filters"><span class="chip active">All</span><span class="chip">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list"><article class="card published-card"><div><div class="status-row"><h2 class="company">Mabilung Energy Limited</h2><span class="status published">Published</span></div><p class="meta">IPO • Hydropower • Closed May 22</p></div><button class="row-action" aria-label="Check"><svg viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button></article></section>
+          <div class="scrim"></div>
+          <section class="sheet"><div class="handle"></div><div class="spinner"></div><div class="checking-copy"><h3>Checking 2 of 3</h3><p>Looking up Mabilung Energy Limited for 3 selected accounts.</p></div><div class="progress-track"><div class="progress-bar"></div></div><div class="source-row"><div class="source-dot"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></div><div><strong>Issue manager • No captcha</strong><span>Current account: BOID ending 7788</span></div></div><div class="full-actions"><button class="secondary-btn">Cancel</button></div></section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node">
+        <div class="label"><strong>16. Batch result summary</strong><span>Each saved BOID gets a compact outcome, including retry for failed checks.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><div class="title-block"><h2>Results</h2><p>4 closed issues</p></div><button class="top-icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button></header>
+          <div class="filters"><span class="chip active">All</span><span class="chip">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list"><article class="card published-card"><div><div class="status-row"><h2 class="company">Mabilung Energy Limited</h2><span class="status published">Published</span></div><p class="meta">IPO • Hydropower • Closed May 22</p></div><button class="row-action" aria-label="Check"><svg viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button></article></section>
+          <div class="scrim"></div>
+          <section class="sheet"><div class="handle"></div><div class="outcome success"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></div><h3>3 accounts checked</h3><p class="sub">Mabilung Energy Limited results from issue manager.</p><div class="summary-list"><div class="summary-row"><div><strong>BOID ending 3456</strong><span>10 units allotted</span></div><span class="pill success">Allotted</span></div><div class="summary-row"><div><strong>BOID ending 7788</strong><span>Application found, no units allotted</span></div><span class="pill neutral">Not allotted</span></div><div class="summary-row"><div><strong>BOID ending 9012</strong><span>Result source timed out</span></div><span class="pill warning">Could not check</span></div></div><div class="full-actions"><button class="primary-btn">Done</button><button class="secondary-btn">Retry failed</button></div></section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+
+      <article class="node end">
+        <div class="label"><strong>17. CDSC fallback for saved accounts</strong><span>Captcha appears only when CDSC is needed and applies to the current account.</span></div>
+        <div class="phone">
+          <div class="status-bar"><span>9:41</span><div class="system-icons" aria-hidden="true"><div class="signal"><span></span><span></span><span></span></div><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><div class="battery"></div></div></div>
+          <header class="topbar"><div class="title-block"><h2>Results</h2><p>4 closed issues</p></div><button class="top-icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button></header>
+          <div class="filters"><span class="chip active">All</span><span class="chip">Published</span><span class="chip">Expected soon</span><span class="chip">Pending</span></div>
+          <section class="list"><article class="card published-card"><div><div class="status-row"><h2 class="company">Mabilung Energy Limited</h2><span class="status published">Published</span></div><p class="meta">IPO • Hydropower • Closed May 22</p></div><button class="row-action" aria-label="Check"><svg viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button></article></section>
+          <div class="scrim"></div>
+          <section class="sheet"><div class="handle"></div><div class="sheet-head"><div><h3>CDSC needs captcha</h3><p class="sub">Captcha required for BOID ending 3456</p></div><button class="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><div class="source-row"><div class="source-dot warning"><svg viewBox="0 0 24 24"><path d="M12 9v4"></path><path d="M12 17h.01"></path><path d="M10.3 3.9 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path></svg></div><div><strong>CDSC fallback</strong><span>Saved-account batch checks are smooth only through issue manager.</span></div></div><div class="captcha-row"><strong>Security check for current account</strong><span>Complete this captcha before moving to the next saved BOID.</span><div class="captcha-box"><div class="captcha-code">7KQ4</div><div class="captcha-input">Captcha</div></div></div><div class="actions"><button class="primary-btn">Continue</button><button class="secondary-btn">Cancel</button></div></section>
+          <nav class="nav" aria-label="Primary navigation">
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"></path><path d="M6 10v10h12V10"></path></svg></span><span>Dash</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8"></path><path d="M8 13h8"></path></svg></span><span>Issues</span></button>
+            <button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"></path><circle cx="12" cy="12" r="9"></circle></svg></span><span>Results</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M8 17V9"></path><path d="M12 17V7"></path><path d="M16 17v-5"></path><path d="M20 17V8"></path></svg></span><span>Portfolio</span></button>
+            <button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg></span><span>Accounts</span></button>
+          </nav>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>
