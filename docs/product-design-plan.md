@@ -1,0 +1,192 @@
+# IPO Share Product Design Plan
+
+## Project Goal
+
+IPO Share is a Nepal-focused finance app for the full IPO lifecycle:
+
+- Discover active and upcoming IPOs and other public issues.
+- Apply through saved MeroShare applicant profiles when authenticated flows are ready.
+- Check IPO results for multiple saved BOID/demat accounts at once.
+- Track portfolio holdings, application history, allotments, and rejections.
+- Use the finalized Dashboard/Home screen to synthesize urgent next actions, readiness, portfolio movement from stored sync snapshots, and recent IPO lifecycle activity.
+
+The completed design work started with the `Results` tab: a closed-issues list where users can quickly see which results are published, expected soon, or still pending, then check one or many accounts. The broader app now has working design sources for `Issues` discovery/apply direction, an applicant-first `Accounts` area for saved MeroShare profiles, and a HAR-grounded `Portfolio` area with nested Applications.
+
+The product direction is now a full IPO lifecycle app. `Dashboard`, `Issues`, `Results`, `Portfolio`, and `Accounts` have V1 finalized boards in `app/src/main/java/com/example/iposhare_v1/design_screens/`.
+
+## Product Strategy
+
+IPO Share should provide useful value before asking for MeroShare credentials. Before login, users can:
+
+- Check IPO results by entering one or more BOIDs/demat accounts.
+- Optionally save BOIDs locally for faster future result checks.
+- Browse active IPOs and upcoming IPOs.
+- Inspect enough issue detail to decide whether an offering is relevant.
+
+Top-level app areas:
+
+- `Dashboard`: first-install discovery and logged-in daily activity synthesis.
+- `Issues`: active and upcoming IPOs and the entry point for future apply flows.
+- `Results`: closed issues and result checking.
+- `Portfolio`: HAR-grounded holdings, transactions, and applications.
+- `Accounts`: saved MeroShare applicants, account readiness, credential maintenance, and secondary settings/help entry points.
+
+`More` should not be treated as a primary bottom-navigation destination.
+
+## Source Of Truth
+
+Canonical V1 screen handoff files:
+
+- `app/src/main/java/com/example/iposhare_v1/design_screens/a. dash_screen.html`
+- `app/src/main/java/com/example/iposhare_v1/design_screens/b. issues_screen.html`
+- `app/src/main/java/com/example/iposhare_v1/design_screens/c. results_screen.html`
+- `app/src/main/java/com/example/iposhare_v1/design_screens/d. portfolio_screen.html`
+- `app/src/main/java/com/example/iposhare_v1/design_screens/e. accounts_screen.html`
+
+The current app implementation is still the default Compose starter. The HTML boards are design handoff artifacts and should be translated into Compose screen contracts, state models, and reusable components.
+
+## Design Direction
+
+The direction is Warm Native: practical, dense, and clear like native mobile finance and booking flows, softened with warm surfaces. The app should feel useful before it feels expressive.
+
+Design principles:
+
+- Keep main lists clean and scan-friendly.
+- Prefer native Material 3 patterns over custom novelty.
+- Ask for sensitive input only inside focused sheets or flows.
+- Use status color sparingly and consistently.
+- Preserve list position, filters, and relevant state when returning from sheets.
+- Use personality later for success and empty states, not for the core financial workflow.
+
+Core visual tokens:
+
+- Background: warm ivory `#FBF8F1`.
+- Primary surface: `#FFFBF5`.
+- Secondary surface: `#F3EEE4`.
+- Primary: deep sage teal `#006B5E`.
+- Primary container: muted teal `#99C1C4`.
+- Warning/expected soon: amber `#8A5F00`.
+- Success/published: green `#0B6B3A`.
+- Outline: `#D5CFC5`.
+- Text: near-black warm neutral `#211F1A`.
+- Muted text: `#6E685F`.
+- Typography: Android Material 3 defaults.
+- Shapes: 16dp cards, pill chips/buttons, rounded modal bottom sheets.
+
+## Screen Architecture
+
+Settled bottom navigation:
+
+- `Dashboard`
+- `Issues`
+- `Results`
+- `Portfolio`
+- `Accounts`
+
+### Dashboard
+
+Dashboard/Home is the finalized synthesis screen for V1. It has two canonical states:
+
+- First install: latest event hero, compact status strip, Issues/Results entry points, and MeroShare guidance.
+- Logged-in daily home: latest-event card, open/results/applicants strip, portfolio trend from stored sync snapshots, and event timeline.
+
+Dashboard must not imply live market data, profit/loss, recommendations, watchlists, or unsupported finance insights.
+
+### Issues
+
+Issues supports active/upcoming IPO discovery and saved-applicant apply preparation.
+
+Current direction:
+
+- Issue cards route to detail.
+- Upcoming issues do not expose reminder CTAs.
+- Open issue details use `Apply`.
+- Closed issues route toward Results when surfaced.
+- Captcha, BOID entry, saved accounts, and batch checking stay out of the main list and appear only in focused bottom-sheet flows.
+
+Apply direction is saved-applicant-first. Tapping `Apply` routes into applicant setup when no applicants are saved, or into applicant and issue selection when profiles exist.
+
+### Results
+
+Results is complete for V1. It uses:
+
+- Compact closed-issue list cards.
+- Status chips: `All`, `Published`, `Expected soon`, `Pending`.
+- Search and advanced filter entry points.
+- Published card actions that open result checking.
+- BOID/demat entry in a focused bottom sheet.
+- Optional saved BOIDs for faster future checks.
+- Multiple saved accounts selected by default for batch checking.
+
+Supported result-check states include validating, checking, allotted, not allotted, unavailable, not found, retry/error, and captcha-required fallback.
+
+### Portfolio
+
+Portfolio V1 is HAR-grounded and should stay limited to confirmed MeroShare holdings, share balance, transaction, and application-history data.
+
+Portfolio V1 supports:
+
+- Pre-login setup state with no portfolio data and a compact prompt to add a MeroShare applicant.
+- Multi-account switching and combined view.
+- Previous-close and last-transaction-value totals from MeroShare fields.
+- Holdings with balance and share breakdowns.
+- Recent transaction history.
+- Active and migrated IPO/FPO application history.
+- Analytics based only on confirmed holdings, transaction, and application-history data.
+
+Portfolio V1 does not support profit/loss, daily change, live movement, recommendations, watchlists, or external analytics without a future reliable data source.
+
+### Accounts
+
+Accounts is applicant-first. It includes:
+
+- Empty setup state.
+- Add applicant flow.
+- Searchable depository participant selection.
+- MeroShare ID/username.
+- Password.
+- CRN.
+- 4-digit MPIN.
+- One/multiple applicant lists.
+- Applicant edit bottom sheets.
+
+Saved BOIDs are useful for result checks, but they are secondary and should be created and selected from Results flows rather than shown as a primary Accounts home section.
+
+## MeroShare Data And HAR Handling
+
+MeroShare login is not required for the first useful pre-login experience, but authenticated MeroShare data is central to Portfolio and Dashboard synthesis.
+
+Treat HARs as sensitive. Before future HAR analysis, inspect for tokens, cookies, passwords, session IDs, BOIDs, names, and account identifiers.
+
+Use HAR files only to understand available endpoints, response fields, data shapes, and product possibilities. Do not copy sensitive values into docs or prototypes.
+
+Current prices, daily value change, percentage change, recommendations, and broader insights should be designed only when supported by reliable data sources.
+
+## Current State
+
+- The repo is an Android/Compose project.
+- Production implementation has not meaningfully started beyond the default starter screen.
+- HTML/CSS prototypes are the current design artifacts.
+- The canonical finalized V1 screen handoff folder is `app/src/main/java/com/example/iposhare_v1/design_screens/`.
+- IPO Share's product scope covers V1 `Dashboard`, `Issues`, `Results`, `Portfolio`, and `Accounts`.
+- Top-level navigation is settled as `Dashboard`, `Issues`, `Results`, `Portfolio`, `Accounts`.
+- Reminder/subscribed notification work is out of current app scope.
+- Closed issues should not become a first-class Issues list scope; if search or filters surface one, route the user to Results.
+
+## Next Steps
+
+Recommended implementation targets:
+
+1. Translate static HTML boards into Compose screen contracts, state models, and navigation destinations.
+2. Define active/upcoming issue, result status, saved applicant, saved BOID, portfolio snapshot, and dashboard timeline UI models.
+3. Implement static Compose shells first.
+4. Wire search/filter, result-check, applicant setup, portfolio sync, and dashboard synthesis flows incrementally.
+
+Future refinements:
+
+- Backend/API integration details.
+- Real result-source behavior and captcha edge cases.
+- Portfolio trend persistence.
+- Production security decisions for stored MeroShare credentials and MPIN.
+- Accounts edge states such as delete confirmation, failed credential update, locked account, and add-another success return.
+

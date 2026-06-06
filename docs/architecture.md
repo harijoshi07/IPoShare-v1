@@ -1,0 +1,180 @@
+# IPO Share Architecture
+
+This file is the app-wide engineering rulebook. `AGENTS.md` points here for the durable architecture decisions; ADRs in `docs/adr/` record why major choices were made.
+
+## Current Architecture Direction
+
+IPO Share is Android-only for V1 and stays in a single `:app` module for now. Code should still be written so a later Kotlin Multiplatform + Compose Multiplatform port can move domain, repository contracts, networking models, and shared UI patterns with minimal churn.
+
+Use these top-level layers:
+
+- `data`: repositories, local storage, remote clients, DTOs, persistence entities, data mappers.
+- `domain`: platform-neutral models, use cases, validation, status mapping, repository interfaces.
+- `ui`: Navigation 3 shell, Compose screens, reusable components, state holders, feature packages.
+
+Recommended feature packages:
+
+- `ui.dashboard`
+- `ui.issues`
+- `ui.results`
+- `ui.portfolio`
+- `ui.accounts`
+
+Screens should render screen-specific UI models, not raw API DTOs or database entities.
+
+## UI And Design System
+
+Use Jetpack Compose with Material 3. Do not build a custom design system from scratch.
+
+The app should use Material 3 components with IPO Share tokens and small reusable wrappers for repeated app patterns: app bars, bottom navigation, status chips, compact cards, metric rows, and bottom-sheet containers.
+
+Core Warm Native tokens:
+
+- Background: `#FBF8F1`
+- Primary surface: `#FFFBF5`
+- Secondary surface: `#F3EEE4`
+- Primary: `#006B5E`
+- Primary container: `#99C1C4`
+- Warning: `#8A5F00`
+- Success: `#0B6B3A`
+- Outline: `#D5CFC5`
+- Text: `#211F1A`
+- Muted text: `#6E685F`
+
+Prefer Material 3 behavior and accessibility first. Customize with tokens, spacing, shapes, and wrappers only where the V1 boards require it.
+
+## State And ViewModels
+
+Use AndroidX Lifecycle ViewModel with Koin ViewModel injection.
+
+State holder rules:
+
+- ViewModels expose immutable `UiState` through observable state.
+- Screens send user intent through explicit callbacks or event functions.
+- Keep one-shot effects separate from persistent screen state.
+- Keep domain rules out of Composables.
+- Keep navigation decisions at the screen/app shell boundary, not inside repositories.
+
+For Compose screens, split stateful route wiring from plain UI rendering:
+
+- Route composable: obtains ViewModel, collects state, handles effects and navigation callbacks.
+- Content composable: receives `UiState` and callbacks, renders UI, supports previews with fake data.
+
+## Navigation
+
+Use Jetpack Navigation 3.
+
+Navigation rules:
+
+- Define serializable route keys implementing Navigation 3 route/key requirements.
+- Use five top-level destinations: Dashboard, Issues, Results, Portfolio, Accounts.
+- Preserve separate top-level back stacks for each bottom-nav destination.
+- Keep route keys small and semantic. Do not pass large objects through navigation.
+- For detail routes, pass stable IDs or compact arguments, then load data through state holders.
+- Use bottom-sheet or dialog scenes for focused flows when the V1 boards model them as sheets.
+
+The navigation layer should be compatible with Koin and should not require Android framework types in route definitions.
+
+## Dependency Injection
+
+Use Koin.
+
+DI rules:
+
+- Bind repositories and platform services behind interfaces.
+- Use Koin ViewModel injection for state holders.
+- Keep feature bindings near the feature when the codebase grows.
+- Do not use service locators inside Composables.
+- Avoid passing Android framework types into domain APIs.
+
+## Networking And Serialization
+
+Use Ktor Client with the OkHttp engine on Android.
+
+Use Kotlinx Serialization for JSON.
+
+Networking rules:
+
+- Keep DTOs in `data`.
+- Map DTOs into domain models before exposing data to `domain` or `ui`.
+- Configure timeouts, logging, headers, and authentication in data/network setup, not inside screens.
+- Treat captcha, result-source behavior, and MeroShare session handling as explicit data-layer concerns.
+- Do not copy sensitive request/response values into docs, tests, logs, or sample data.
+
+## Persistence
+
+Use Room and DataStore for Android V1:
+
+- Room: structured local data such as saved BOIDs, portfolio snapshots, application history, cached issue metadata, and sync records.
+- DataStore: small settings, preferences, feature flags, and non-sensitive lightweight values.
+
+Persistence rules:
+
+- Hide Room/DataStore behind repository or storage interfaces.
+- Keep domain models independent of Room annotations and Android types.
+- Prefer explicit mappers between entities, DTOs, domain models, and UI models.
+- Keep storage choices replaceable for a later KMP/CMP port.
+
+## Security And Sensitive Data
+
+Use AndroidX Security Crypto with Android Keystore-backed encryption for sensitive Android V1 storage.
+
+Sensitive values include:
+
+- MeroShare username/password.
+- CRN.
+- MPIN.
+- BOIDs and demat identifiers when stored with personal account context.
+- Tokens, cookies, sessions, and account identifiers.
+
+Security rules:
+
+- Never store credentials or MPIN as plain text.
+- Never log credentials, MPIN, BOIDs, tokens, cookies, sessions, names, or account identifiers.
+- Do not put real sensitive values in docs, prototypes, sample code, fake data, screenshots, or tests.
+- Require AndroidX Biometric for sensitive apply submission confirmation when saved MPIN is used.
+- If encryption cannot be implemented safely, do not persist secrets until the implementation is ready.
+
+## KMP And CMP Readiness
+
+The app remains Android-only for now, but future shared code should be protected by boundaries.
+
+KMP/CMP rules:
+
+- Keep domain APIs platform-neutral.
+- Do not expose `Context`, `Activity`, `Uri`, `Bundle`, Android resource IDs, biometric classes, or other Android types from domain/common-facing APIs.
+- Put Android-specific behavior behind small interfaces: encrypted secrets, biometrics, notifications, intents, connectivity, files, and platform clocks if needed.
+- Prefer KMP-friendly libraries where already chosen: Koin, Ktor, Kotlinx Serialization, Kotlinx datetime, Kermit, and Coil.
+- Keep Room/DataStore as Android implementation details behind storage interfaces.
+
+Use `expect`/`actual` only for simple compile-time platform differences. Prefer interfaces when implementations need DI, fakes, lifecycle ownership, or runtime selection.
+
+## Supporting Libraries
+
+Standard choices:
+
+- DI: Koin.
+- Networking: Ktor Client with OkHttp engine on Android.
+- JSON: Kotlinx Serialization.
+- Persistence: Room and DataStore.
+- Security: AndroidX Security Crypto.
+- Biometric confirmation: AndroidX Biometric.
+- Images: Coil when remote/company images are needed.
+- Dates/times: Kotlinx datetime for domain/data models.
+- Logging: Kermit.
+
+Do not add dependencies just because they are listed here. Add them when the implementation phase needs them.
+
+## Verification
+
+The current project preference is manual verification, not automated tests.
+
+Manual checks should include:
+
+- Build the app after implementation changes.
+- Run the app manually on an emulator/device.
+- Check the relevant screen against the V1 HTML board.
+- Exercise the touched navigation path, bottom sheet, form, or list state manually.
+
+Do not add automated test libraries or test suites unless this decision changes.
+
