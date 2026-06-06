@@ -16,7 +16,7 @@
 - `app/build.gradle.kts`: Android application module config.
 - `app/src/main/AndroidManifest.xml`: app manifest.
 - `app/src/main/java/com/example/iposhare_v1/MainActivity.kt`: current Compose entry point. This is still the default starter implementation.
-- `app/src/main/java/com/example/iposhare_v1/ui/theme/`: current starter Material theme files. These should be updated to the IPO Share Warm Native design tokens during implementation.
+- `app/src/main/java/com/example/iposhare_v1/ui/theme/`: IPO Share Warm Native Material 3 theme tokens, typography, shapes, and theme preview.
 - `app/src/test/`: local unit test source set.
 - `app/src/androidTest/`: instrumented Android test source set.
 

@@ -8,6 +8,10 @@ Follow `docs/architecture.md` for locked library and architecture choices.
 
 ## Phase 1: Foundation
 
+- Work in small, commit-ready slices that can be reviewed and reverted independently.
+- Keep files focused; split UI theme, navigation, reusable components, and screen content before a file becomes hard to scan.
+- Add Compose previews for new reusable UI pieces and screen content whenever practical.
+- Record rationale in docs and commit messages; keep code comments reserved for non-obvious implementation choices.
 - Replace the default Material theme colors with the Warm Native palette from `docs/product-design-plan.md`.
 - Keep Material 3 as the UI system.
 - Add a Navigation 3 top-level shell with five destinations: Dashboard, Issues, Results, Portfolio, Accounts.
