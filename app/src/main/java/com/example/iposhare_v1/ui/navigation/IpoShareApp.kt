@@ -30,12 +30,13 @@ fun IpoShareApp() {
     val topLevelBackStack = remember { TopLevelBackStack<IpoShareRoute>(DashboardRoute) }
     var resultsSearchActive by remember { mutableStateOf(false) }
     var resultsFilterSheetActive by remember { mutableStateOf(false) }
+    var resultsCheckSheetActive by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
-            if (!resultsSearchActive && !resultsFilterSheetActive) {
+            if (!resultsSearchActive && !resultsFilterSheetActive && !resultsCheckSheetActive) {
                 IpoShareBottomBar(
                     selectedRoute = topLevelBackStack.topLevelKey,
                     onDestinationClick = topLevelBackStack::addTopLevel,
@@ -68,6 +69,9 @@ fun IpoShareApp() {
                             },
                             onFilterSheetActiveChange = { active ->
                                 resultsFilterSheetActive = active
+                            },
+                            onResultCheckSheetActiveChange = { active ->
+                                resultsCheckSheetActive = active
                             },
                         )
                     }

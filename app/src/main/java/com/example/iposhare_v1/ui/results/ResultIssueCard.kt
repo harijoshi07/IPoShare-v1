@@ -36,6 +36,7 @@ private val Neutral = Color(0xFF5F5B53)
 @Composable
 internal fun ResultIssueCard(
     result: ResultIssue,
+    onActionClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -87,7 +88,7 @@ internal fun ResultIssueCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                ResultAction(result)
+                ResultAction(result = result, onClick = onActionClick)
             }
         }
     }
@@ -111,16 +112,19 @@ private fun StatusPill(result: ResultIssue) {
 }
 
 @Composable
-private fun ResultAction(result: ResultIssue) {
-    val isPrimary = result.tone == ResultTone.Published
+private fun ResultAction(
+    result: ResultIssue,
+    onClick: () -> Unit,
+) {
+    val canCheckResult = result.tone == ResultTone.Published
     Surface(
         modifier = Modifier
             .size(40.dp)
-            .clickable(onClick = {}),
+            .clickable(enabled = canCheckResult, onClick = onClick),
         shape = CircleShape,
-        color = if (isPrimary) MaterialTheme.colorScheme.primary else Color(0xFFFFFDF8),
-        contentColor = if (isPrimary) Color.White else MaterialTheme.colorScheme.primary,
-        border = if (isPrimary) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        color = if (canCheckResult) MaterialTheme.colorScheme.primary else Color(0xFFFFFDF8),
+        contentColor = if (canCheckResult) Color.White else MaterialTheme.colorScheme.primary,
+        border = if (canCheckResult) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(

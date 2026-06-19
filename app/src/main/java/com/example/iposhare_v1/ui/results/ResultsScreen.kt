@@ -29,6 +29,7 @@ fun ResultsScreen(
     modifier: Modifier = Modifier,
     onSearchActiveChange: (Boolean) -> Unit = {},
     onFilterSheetActiveChange: (Boolean) -> Unit = {},
+    onResultCheckSheetActiveChange: (Boolean) -> Unit = {},
 ) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -37,6 +38,11 @@ fun ResultsScreen(
     var appliedIssueType by rememberSaveable { mutableStateOf(ResultIssueTypeFilters.first()) }
     var draftStatus by rememberSaveable { mutableStateOf(ResultFilters.first()) }
     var draftIssueType by rememberSaveable { mutableStateOf(ResultIssueTypeFilters.first()) }
+    var resultSheetState by rememberSaveable { mutableStateOf<ResultCheckSheetState?>(null) }
+    var selectedResultIndex by rememberSaveable { mutableStateOf(-1) }
+    var boid by rememberSaveable { mutableStateOf("1301450000123456") }
+    var captcha by rememberSaveable { mutableStateOf("") }
+    var saveLocally by rememberSaveable { mutableStateOf(true) }
 
     fun exitSearch() {
         searchActive = false
@@ -53,12 +59,29 @@ fun ResultsScreen(
         filterSheetVisible = false
         onFilterSheetActiveChange(false)
     }
+    fun openResultCheckSheet(result: ResultIssue) {
+        if (result.tone != ResultTone.Published) return
+
+        selectedResultIndex = ResultsHomeIssues.indexOf(result)
+        resultSheetState = ResultCheckSheetState.BoidInput
+        captcha = ""
+        onResultCheckSheetActiveChange(true)
+    }
+    fun closeResultCheckSheet() {
+        resultSheetState = null
+        selectedResultIndex = -1
+        captcha = ""
+        onResultCheckSheetActiveChange(false)
+    }
 
     BackHandler(enabled = searchActive) {
         exitSearch()
     }
     BackHandler(enabled = filterSheetVisible && !searchActive) {
         closeFilterSheet()
+    }
+    BackHandler(enabled = resultSheetState != null && !searchActive) {
+        closeResultCheckSheet()
     }
 
     val visibleResults = if (searchActive) {
@@ -116,7 +139,10 @@ fun ResultsScreen(
                     item { EmptySearchResult() }
                 } else {
                     items(visibleResults) { result ->
-                        ResultIssueCard(result = result)
+                        ResultIssueCard(
+                            result = result,
+                            onActionClick = { openResultCheckSheet(result) },
+                        )
                     }
                 }
             }
@@ -143,6 +169,40 @@ fun ResultsScreen(
                     closeFilterSheet()
                 },
                 onCloseClick = { closeFilterSheet() },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
+            )
+        }
+        val selectedResult = ResultsHomeIssues.getOrNull(selectedResultIndex)
+        val activeResultSheetState = resultSheetState
+        if (selectedResult != null && activeResultSheetState != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x571F1C18))
+                    .clickable(onClick = { closeResultCheckSheet() }),
+            )
+            ResultCheckSheet(
+                state = activeResultSheetState,
+                result = selectedResult,
+                boid = boid,
+                captcha = captcha,
+                saveLocally = saveLocally,
+                onBoidChange = { boid = it },
+                onCaptchaChange = { captcha = it },
+                onSaveLocallyChange = { saveLocally = it },
+                onPrimaryClick = {
+                    resultSheetState = ResultCheckSheetState.Checking
+                },
+                onSecondaryClick = {
+                    if (activeResultSheetState == ResultCheckSheetState.CaptchaRequired) {
+                        captcha = ""
+                    } else {
+                        closeResultCheckSheet()
+                    }
+                },
+                onCloseClick = { closeResultCheckSheet() },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth(),
