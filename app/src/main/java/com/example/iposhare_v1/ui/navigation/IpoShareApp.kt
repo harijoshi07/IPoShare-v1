@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation3.runtime.entryProvider
@@ -25,15 +28,19 @@ import com.example.iposhare_v1.ui.theme.IpoSharev1Theme
 @Composable
 fun IpoShareApp() {
     val topLevelBackStack = remember { TopLevelBackStack<IpoShareRoute>(DashboardRoute) }
+    var resultsSearchActive by remember { mutableStateOf(false) }
+    var resultsFilterSheetActive by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
-            IpoShareBottomBar(
-                selectedRoute = topLevelBackStack.topLevelKey,
-                onDestinationClick = topLevelBackStack::addTopLevel,
-            )
+            if (!resultsSearchActive && !resultsFilterSheetActive) {
+                IpoShareBottomBar(
+                    selectedRoute = topLevelBackStack.topLevelKey,
+                    onDestinationClick = topLevelBackStack::addTopLevel,
+                )
+            }
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { innerPadding ->
@@ -55,7 +62,14 @@ fun IpoShareApp() {
                         IssuesScreen()
                     }
                     entry<ResultsRoute> {
-                        ResultsScreen()
+                        ResultsScreen(
+                            onSearchActiveChange = { active ->
+                                resultsSearchActive = active
+                            },
+                            onFilterSheetActiveChange = { active ->
+                                resultsFilterSheetActive = active
+                            },
+                        )
                     }
                     entry<PortfolioRoute> {
                         PortfolioScreen()

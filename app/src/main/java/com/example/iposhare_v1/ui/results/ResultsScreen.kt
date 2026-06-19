@@ -1,61 +1,176 @@
 package com.example.iposhare_v1.ui.results
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.iposhare_v1.ui.theme.IpoSharev1Theme
 
 @Composable
-fun ResultsScreen(modifier: Modifier = Modifier) {
-    PlaceholderScreen(
-        title = "Results",
-        summary = "Enter BOIDs later to check allotment results for one or more demat accounts.",
-        modifier = modifier,
-    )
-}
-
-@Composable
-private fun PlaceholderScreen(
-    title: String,
-    summary: String,
+fun ResultsScreen(
     modifier: Modifier = Modifier,
+    onSearchActiveChange: (Boolean) -> Unit = {},
+    onFilterSheetActiveChange: (Boolean) -> Unit = {},
 ) {
-    Column(
+    var searchActive by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var filterSheetVisible by rememberSaveable { mutableStateOf(false) }
+    var appliedStatus by rememberSaveable { mutableStateOf(ResultFilters.first()) }
+    var appliedIssueType by rememberSaveable { mutableStateOf(ResultIssueTypeFilters.first()) }
+    var draftStatus by rememberSaveable { mutableStateOf(ResultFilters.first()) }
+    var draftIssueType by rememberSaveable { mutableStateOf(ResultIssueTypeFilters.first()) }
+
+    fun exitSearch() {
+        searchActive = false
+        query = ""
+        onSearchActiveChange(false)
+    }
+    fun openFilterSheet() {
+        draftStatus = appliedStatus
+        draftIssueType = appliedIssueType
+        filterSheetVisible = true
+        onFilterSheetActiveChange(true)
+    }
+    fun closeFilterSheet() {
+        filterSheetVisible = false
+        onFilterSheetActiveChange(false)
+    }
+
+    BackHandler(enabled = searchActive) {
+        exitSearch()
+    }
+    BackHandler(enabled = filterSheetVisible && !searchActive) {
+        closeFilterSheet()
+    }
+
+    val visibleResults = if (searchActive) {
+        ResultsHomeIssues.filter { result -> result.matchesQuery(query) && query.isNotBlank() }
+    } else {
+        ResultsHomeIssues.filter { result -> result.matchesFilters(appliedStatus, appliedIssueType) }
+    }
+    val subtitle = resultsSubtitle(
+        count = visibleResults.size,
+        statusFilter = appliedStatus,
+        issueTypeFilter = appliedIssueType,
+    )
+
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .background(MaterialTheme.colorScheme.background),
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 1.dp,
-        ) {
-            Text(
-                text = summary,
-                modifier = Modifier.padding(16.dp),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (searchActive) {
+                ResultsSearchTopBar(
+                    query = query,
+                    onQueryChange = { query = it },
+                    onBackClick = { exitSearch() },
+                )
+            } else {
+                ResultsTopBar(
+                    subtitle = subtitle,
+                    onSearchClick = {
+                        searchActive = true
+                        onSearchActiveChange(true)
+                    },
+                    onFilterClick = { openFilterSheet() },
+                )
+            }
+            if (!searchActive) {
+                ResultsFilters(
+                    selectedStatus = appliedStatus,
+                    onStatusSelected = { appliedStatus = it },
+                )
+            }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = if (searchActive) 16.dp else 14.dp,
+                    end = 16.dp,
+                    bottom = 24.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (searchActive && query.isBlank()) {
+                    // Empty search canvas: the active field is enough guidance.
+                } else if (visibleResults.isEmpty()) {
+                    item { EmptySearchResult() }
+                } else {
+                    items(visibleResults) { result ->
+                        ResultIssueCard(result = result)
+                    }
+                }
+            }
+        }
+        if (filterSheetVisible) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x571F1C18))
+                    .clickable(onClick = { closeFilterSheet() }),
+            )
+            ResultsFilterSheet(
+                selectedStatus = draftStatus,
+                selectedIssueType = draftIssueType,
+                onStatusSelected = { draftStatus = it },
+                onIssueTypeSelected = { draftIssueType = it },
+                onResetClick = {
+                    draftStatus = ResultFilters.first()
+                    draftIssueType = ResultIssueTypeFilters.first()
+                },
+                onApplyClick = {
+                    appliedStatus = draftStatus
+                    appliedIssueType = draftIssueType
+                    closeFilterSheet()
+                },
+                onCloseClick = { closeFilterSheet() },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
             )
         }
     }
+}
+
+private fun resultsSubtitle(
+    count: Int,
+    statusFilter: String,
+    issueTypeFilter: String,
+): String {
+    if (statusFilter == "All" && issueTypeFilter == "All types") {
+        return "$count closed issues"
+    }
+
+    val statusLabel = when (statusFilter) {
+        "All" -> null
+        "Expected soon" -> "expected soon"
+        else -> statusFilter.lowercase()
+    }
+    val typeLabel = when (issueTypeFilter) {
+        "All types" -> null
+        else -> issueTypeFilter.lowercase()
+    }
+
+    return listOfNotNull(count.toString(), statusLabel, typeLabel).joinToString(" ")
 }
 
 @Preview(showBackground = true)

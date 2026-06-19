@@ -112,7 +112,7 @@ Results is complete for V1. It uses:
 
 - Compact closed-issue list cards.
 - Status chips: `All`, `Published`, `Expected soon`, `Pending`.
-- Search and advanced filter entry points.
+- Search and an advanced filter sheet for status and issue type.
 - Published card actions that open result checking.
 - BOID/demat entry in a focused bottom sheet.
 - Optional saved BOIDs for faster future checks.
@@ -189,4 +189,3 @@ Future refinements:
 - Portfolio trend persistence.
 - Production security decisions for stored MeroShare credentials and MPIN.
 - Accounts edge states such as delete confirmation, failed credential update, locked account, and add-another success return.
-

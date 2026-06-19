@@ -18,7 +18,7 @@ Follow `docs/architecture.md` for locked library and architecture choices.
 - Replace the default Material theme colors with the Warm Native palette from `docs/product-design-plan.md`. Done.
 - Keep Material 3 as the UI system. Done.
 - Add a Navigation 3 top-level shell with five destinations: Dashboard, Issues, Results, Portfolio, Accounts. Done for the first shell slice with serializable top-level route keys, separate top-level stacks, and short placeholder screens.
-- Next foundation checkpoint: continue translating the static HTML boards into Compose screen shells with local fake data. Dashboard first-run shell, Issues state 1, Portfolio state 1, and Accounts state 1 are started.
+- Next foundation checkpoint: continue translating the static HTML boards into Compose screen shells with local fake data. Dashboard first-run shell, Issues state 1, Results states 1-6 search/filter flow, Portfolio state 1, and Accounts state 1 are started.
 - Add Koin setup when the first ViewModel/repository dependency is introduced.
 - Create simple UI model types for each destination before wiring repositories.
 - Keep the first implementation local/fake-data driven so screen structure can be validated quickly.
@@ -54,7 +54,7 @@ Use AndroidX Lifecycle ViewModel plus immutable `UiState` once state moves beyon
 
 ## Phase 3: Core Interactions
 
-- Results: status filtering, search, advanced-filter indicator, BOID/demat entry sheet, single-account result states, saved BOID selection, and batch progress summary.
+- Results: search and status/type filtering are started; next add BOID/demat entry sheet, single-account result states, saved BOID selection, and batch progress summary.
 - Issues: list/detail navigation, open/upcoming/closed routing, applicant-first apply handoff, multi-issue selection, review matrix, confirmation, progress, and partial-failure result states.
 - Accounts: add applicant, DP picker, one/multiple applicant list, edit sheet, missing-detail states, and credential maintenance states.
 - Portfolio: pre-login setup, account switching, holdings, applications, transaction history, and stored-snapshot trend display.
