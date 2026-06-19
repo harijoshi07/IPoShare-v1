@@ -1,14 +1,9 @@
 package com.example.iposhare_v1.ui.dashboard
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -17,43 +12,15 @@ import com.example.iposhare_v1.ui.theme.IpoSharev1Theme
 
 @Composable
 fun DashboardScreen(modifier: Modifier = Modifier) {
-    PlaceholderScreen(
-        title = "Dashboard",
-        summary = "Track open issues, result checks, and account readiness from one place.",
-        modifier = modifier,
-    )
-}
-
-@Composable
-private fun PlaceholderScreen(
-    title: String,
-    summary: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 1.dp,
+    Column(modifier = modifier) {
+        DashboardTopBar()
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
         ) {
-            Text(
-                text = summary,
-                modifier = Modifier.padding(16.dp),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            item { LatestEventCard() }
+            item { SummaryStrip(modifier = Modifier.padding(top = 20.dp)) }
+            item { FeatureList(modifier = Modifier.padding(top = 10.dp)) }
         }
     }
 }

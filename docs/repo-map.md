@@ -15,9 +15,10 @@
 
 - `app/build.gradle.kts`: Android application module config.
 - `app/src/main/AndroidManifest.xml`: app manifest.
+- `app/src/main/res/drawable/ic_nav_*.xml`, `app/src/main/res/drawable/ic_refresh.xml`: Vector drawable icons used by the app shell and dashboard top bar.
 - `app/src/main/java/com/example/iposhare_v1/MainActivity.kt`: Compose entry point that enables edge-to-edge and hosts `IpoShareApp`.
-- `app/src/main/java/com/example/iposhare_v1/ui/navigation/`: Navigation 3 top-level shell, serializable route keys, five-tab destination list, and top-level back stack state.
-- `app/src/main/java/com/example/iposhare_v1/ui/dashboard/`: Dashboard placeholder screen.
+- `app/src/main/java/com/example/iposhare_v1/ui/navigation/`: Navigation 3 top-level shell, HTML-aligned bottom bar, serializable route keys, five-tab destination list, and top-level back stack state.
+- `app/src/main/java/com/example/iposhare_v1/ui/dashboard/`: Dashboard first-run shell, compact components, and local fake UI models.
 - `app/src/main/java/com/example/iposhare_v1/ui/issues/`: Issues placeholder screen.
 - `app/src/main/java/com/example/iposhare_v1/ui/results/`: Results placeholder screen.
 - `app/src/main/java/com/example/iposhare_v1/ui/portfolio/`: Portfolio placeholder screen.

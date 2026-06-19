@@ -86,6 +86,12 @@ Portfolio and Dashboard must stay grounded in confirmed MeroShare data. Do not i
 
 Follow `docs/architecture.md` for app-wide engineering rules and `docs/adr/` for locked architecture decisions.
 
+Project workflow constraints:
+
+- Never write test cases.
+- Keep files as short as practical; composable files should generally stay around 100-200 lines or be split.
+- Never build from the agent session. The user will build manually.
+
 Current locked choices:
 
 - UI: Jetpack Compose with Material 3 and IPO Share Warm Native tokens.
