@@ -15,14 +15,14 @@
 
 - `app/build.gradle.kts`: Android application module config.
 - `app/src/main/AndroidManifest.xml`: app manifest.
-- `app/src/main/res/drawable/ic_nav_*.xml`, `app/src/main/res/drawable/ic_refresh.xml`: Vector drawable icons used by the app shell and dashboard top bar.
+- `app/src/main/res/drawable/ic_*.xml`: Reusable vector drawable app icons exported or translated from the design boards and rendered from Compose with `Icon(painterResource(...))`.
 - `app/src/main/java/com/example/iposhare_v1/MainActivity.kt`: Compose entry point that enables edge-to-edge and hosts `IpoShareApp`.
 - `app/src/main/java/com/example/iposhare_v1/ui/navigation/`: Navigation 3 top-level shell, HTML-aligned bottom bar, serializable route keys, five-tab destination list, and top-level back stack state.
 - `app/src/main/java/com/example/iposhare_v1/ui/dashboard/`: Dashboard first-run shell, compact components, and local fake UI models.
-- `app/src/main/java/com/example/iposhare_v1/ui/issues/`: Issues placeholder screen.
+- `app/src/main/java/com/example/iposhare_v1/ui/issues/`: Issues state 1 list shell, issue card components, and local fake UI models.
 - `app/src/main/java/com/example/iposhare_v1/ui/results/`: Results placeholder screen.
-- `app/src/main/java/com/example/iposhare_v1/ui/portfolio/`: Portfolio placeholder screen.
-- `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: Accounts placeholder screen.
+- `app/src/main/java/com/example/iposhare_v1/ui/portfolio/`: Portfolio state 1 pre-login shell.
+- `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: Accounts state 1 empty applicant shell.
 - `app/src/main/java/com/example/iposhare_v1/ui/theme/`: IPO Share Warm Native Material 3 theme tokens, typography, shapes, and theme preview.
 - `app/src/test/`: local unit test source set.
 - `app/src/androidTest/`: instrumented Android test source set.

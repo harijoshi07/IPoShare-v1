@@ -66,6 +66,8 @@ Core tokens from the V1 design boards:
 
 Use Material 3 Compose patterns first. Keep financial workflows clear and compact. Ask for sensitive input inside focused sheets or flows, not on broad list screens.
 
+App icons from the design boards must be implemented as reusable Android vector drawable XML files under `app/src/main/res/drawable/` and rendered from Compose with `Icon(painterResource(...))`. Do not redraw these icons with Compose `Canvas`, ad hoc SVG code, or text placeholders. Name generic icons by purpose, for example `ic_search.xml`, `ic_filter.xml`, `ic_refresh.xml`, and reuse them across screens.
+
 ## Sensitive Data Rules
 
 MeroShare HAR files and related API captures are sensitive. Before analyzing any future HAR, inspect it for:
