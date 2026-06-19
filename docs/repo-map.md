@@ -20,7 +20,7 @@
 - `app/src/main/java/com/example/iposhare_v1/ui/navigation/`: Navigation 3 top-level shell, HTML-aligned bottom bar, serializable route keys, five-tab destination list, and top-level back stack state.
 - `app/src/main/java/com/example/iposhare_v1/ui/dashboard/`: Dashboard first-run shell, compact components, and local fake UI models.
 - `app/src/main/java/com/example/iposhare_v1/ui/issues/`: Issues state 1 list shell, issue card components, and local fake UI models.
-- `app/src/main/java/com/example/iposhare_v1/ui/results/`: Results home/search/filter/result-check states 1-9, result issue card components, bottom-sheet UI, and local fake UI models.
+- `app/src/main/java/com/example/iposhare_v1/ui/results/`: Results home/search/filter/result-check states 1-12, result issue card components, bottom-sheet UI, and local fake UI models.
 - `app/src/main/java/com/example/iposhare_v1/ui/portfolio/`: Portfolio state 1 pre-login shell.
 - `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: Accounts state 1 empty applicant shell.
 - `app/src/main/java/com/example/iposhare_v1/ui/theme/`: IPO Share Warm Native Material 3 theme tokens, typography, shapes, and theme preview.

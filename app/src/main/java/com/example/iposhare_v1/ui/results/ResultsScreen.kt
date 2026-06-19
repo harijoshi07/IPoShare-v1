@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.iposhare_v1.ui.theme.IpoSharev1Theme
+import kotlinx.coroutines.delay
 
 @Composable
 fun ResultsScreen(
@@ -43,6 +45,9 @@ fun ResultsScreen(
     var boid by rememberSaveable { mutableStateOf("1301450000123456") }
     var captcha by rememberSaveable { mutableStateOf("") }
     var saveLocally by rememberSaveable { mutableStateOf(true) }
+    var checkAttempt by rememberSaveable { mutableStateOf(0) }
+    var nextOutcomeIndex by rememberSaveable { mutableStateOf(0) }
+    var pendingOutcomeIndex by rememberSaveable { mutableStateOf(0) }
 
     fun exitSearch() {
         searchActive = false
@@ -73,6 +78,12 @@ fun ResultsScreen(
         captcha = ""
         onResultCheckSheetActiveChange(false)
     }
+    fun startChecking() {
+        pendingOutcomeIndex = nextOutcomeIndex
+        nextOutcomeIndex = (nextOutcomeIndex + 1) % ResultOutcomeStates.size
+        checkAttempt += 1
+        resultSheetState = ResultCheckSheetState.Checking
+    }
 
     BackHandler(enabled = searchActive) {
         exitSearch()
@@ -82,6 +93,13 @@ fun ResultsScreen(
     }
     BackHandler(enabled = resultSheetState != null && !searchActive) {
         closeResultCheckSheet()
+    }
+
+    LaunchedEffect(resultSheetState, checkAttempt) {
+        if (resultSheetState == ResultCheckSheetState.Checking) {
+            delay(900)
+            resultSheetState = ResultOutcomeStates[pendingOutcomeIndex]
+        }
     }
 
     val visibleResults = if (searchActive) {
@@ -193,13 +211,26 @@ fun ResultsScreen(
                 onCaptchaChange = { captcha = it },
                 onSaveLocallyChange = { saveLocally = it },
                 onPrimaryClick = {
-                    resultSheetState = ResultCheckSheetState.Checking
+                    when (activeResultSheetState) {
+                        ResultCheckSheetState.BoidInput,
+                        ResultCheckSheetState.CaptchaRequired,
+                        ResultCheckSheetState.SourceUnavailable -> startChecking()
+                        ResultCheckSheetState.Allotted,
+                        ResultCheckSheetState.NotAllotted -> closeResultCheckSheet()
+                        ResultCheckSheetState.Checking -> Unit
+                    }
                 },
                 onSecondaryClick = {
-                    if (activeResultSheetState == ResultCheckSheetState.CaptchaRequired) {
-                        captcha = ""
-                    } else {
-                        closeResultCheckSheet()
+                    when (activeResultSheetState) {
+                        ResultCheckSheetState.CaptchaRequired -> captcha = ""
+                        ResultCheckSheetState.Allotted,
+                        ResultCheckSheetState.NotAllotted -> {
+                            captcha = ""
+                            resultSheetState = ResultCheckSheetState.BoidInput
+                        }
+                        ResultCheckSheetState.SourceUnavailable,
+                        ResultCheckSheetState.BoidInput,
+                        ResultCheckSheetState.Checking -> closeResultCheckSheet()
                     }
                 },
                 onCloseClick = { closeResultCheckSheet() },
@@ -232,6 +263,12 @@ private fun resultsSubtitle(
 
     return listOfNotNull(count.toString(), statusLabel, typeLabel).joinToString(" ")
 }
+
+private val ResultOutcomeStates = listOf(
+    ResultCheckSheetState.Allotted,
+    ResultCheckSheetState.NotAllotted,
+    ResultCheckSheetState.SourceUnavailable,
+)
 
 @Preview(showBackground = true)
 @Composable

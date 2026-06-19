@@ -37,6 +37,9 @@ internal enum class ResultCheckSheetState {
     BoidInput,
     CaptchaRequired,
     Checking,
+    Allotted,
+    NotAllotted,
+    SourceUnavailable,
 }
 
 @Composable
@@ -85,6 +88,27 @@ internal fun ResultCheckSheet(
                     result = result,
                     boid = boid,
                     onCancelClick = onSecondaryClick,
+                )
+                ResultCheckSheetState.Allotted -> OutcomeContent(
+                    outcome = ResultOutcome.Allotted,
+                    result = result,
+                    boid = boid,
+                    onPrimaryClick = onPrimaryClick,
+                    onSecondaryClick = onSecondaryClick,
+                )
+                ResultCheckSheetState.NotAllotted -> OutcomeContent(
+                    outcome = ResultOutcome.NotAllotted,
+                    result = result,
+                    boid = boid,
+                    onPrimaryClick = onPrimaryClick,
+                    onSecondaryClick = onSecondaryClick,
+                )
+                ResultCheckSheetState.SourceUnavailable -> OutcomeContent(
+                    outcome = ResultOutcome.SourceUnavailable,
+                    result = result,
+                    boid = boid,
+                    onPrimaryClick = onPrimaryClick,
+                    onSecondaryClick = onSecondaryClick,
                 )
             }
         }
