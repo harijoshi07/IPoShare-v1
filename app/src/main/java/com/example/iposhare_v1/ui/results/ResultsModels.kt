@@ -20,6 +20,25 @@ internal data class ResultIssue(
     val actionDescription: String,
 )
 
+internal data class SavedBoid(
+    val ending: String,
+) {
+    val avatar: String = ending.takeLast(2)
+}
+
+internal enum class BatchResultTone {
+    Allotted,
+    NotAllotted,
+    CouldNotCheck,
+}
+
+internal data class BatchResult(
+    val account: SavedBoid,
+    val detail: String,
+    val label: String,
+    val tone: BatchResultTone,
+)
+
 internal val ResultFilters = listOf("All", "Published", "Expected soon", "Pending")
 internal val ResultIssueTypeFilters = listOf("All types", "IPO", "Mutual fund", "Debenture")
 

@@ -162,7 +162,7 @@ private fun ResultInfoRow(
 }
 
 @Composable
-private fun FullSheetActions(
+internal fun FullSheetActions(
     primaryText: String,
     secondaryText: String,
     onPrimaryClick: () -> Unit,

@@ -18,7 +18,7 @@ Follow `docs/architecture.md` for locked library and architecture choices.
 - Replace the default Material theme colors with the Warm Native palette from `docs/product-design-plan.md`. Done.
 - Keep Material 3 as the UI system. Done.
 - Add a Navigation 3 top-level shell with five destinations: Dashboard, Issues, Results, Portfolio, Accounts. Done for the first shell slice with serializable top-level route keys, separate top-level stacks, and short placeholder screens.
-- Next foundation checkpoint: continue translating the static HTML boards into Compose screen shells with local fake data. Dashboard first-run shell, Issues state 1, Results states 1-12 search/filter/result-check flow, Portfolio state 1, and Accounts state 1 are started.
+- Next foundation checkpoint: continue translating the static HTML boards into Compose screen shells with local fake data. Dashboard first-run shell, Issues state 1, Portfolio state 1, and Accounts state 1 are started; Results states 1-17 are implemented.
 - Add Koin setup when the first ViewModel/repository dependency is introduced.
 - Create simple UI model types for each destination before wiring repositories.
 - Keep the first implementation local/fake-data driven so screen structure can be validated quickly.
@@ -54,7 +54,7 @@ Use AndroidX Lifecycle ViewModel plus immutable `UiState` once state moves beyon
 
 ## Phase 3: Core Interactions
 
-- Results: search, status/type filtering, BOID/demat entry, captcha fallback, checking, and single-account outcome states are started; next add saved BOID selection and batch progress summary.
+- Results: states 1-17 are implemented as a local Compose prototype, including search/filter, manual BOID checking, saved BOID selection, batch progress/summary, and CDSC captcha fallback.
 - Issues: list/detail navigation, open/upcoming/closed routing, applicant-first apply handoff, multi-issue selection, review matrix, confirmation, progress, and partial-failure result states.
 - Accounts: add applicant, DP picker, one/multiple applicant list, edit sheet, missing-detail states, and credential maintenance states.
 - Portfolio: pre-login setup, account switching, holdings, applications, transaction history, and stored-snapshot trend display.

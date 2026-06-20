@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +49,9 @@ fun ResultsScreen(
     var checkAttempt by rememberSaveable { mutableStateOf(0) }
     var nextOutcomeIndex by rememberSaveable { mutableStateOf(0) }
     var pendingOutcomeIndex by rememberSaveable { mutableStateOf(0) }
+    var savedAccounts by remember { mutableStateOf(emptyList<SavedBoid>()) }
+    var selectedAccountEndings by remember { mutableStateOf(emptySet<String>()) }
+    var batchRetryResolved by rememberSaveable { mutableStateOf(false) }
 
     fun exitSearch() {
         searchActive = false
@@ -68,21 +72,43 @@ fun ResultsScreen(
         if (result.tone != ResultTone.Published) return
 
         selectedResultIndex = ResultsHomeIssues.indexOf(result)
-        resultSheetState = ResultCheckSheetState.BoidInput
+        selectedAccountEndings = savedAccounts.map { it.ending }.toSet()
+        resultSheetState = if (savedAccounts.isEmpty()) {
+            ResultCheckSheetState.BoidInput
+        } else {
+            ResultCheckSheetState.SavedAccounts
+        }
         captcha = ""
+        batchRetryResolved = false
         onResultCheckSheetActiveChange(true)
     }
     fun closeResultCheckSheet() {
         resultSheetState = null
         selectedResultIndex = -1
         captcha = ""
+        selectedAccountEndings = emptySet()
+        batchRetryResolved = false
         onResultCheckSheetActiveChange(false)
+    }
+    fun saveCurrentBoid() {
+        if (!saveLocally || boid.length < 4) return
+
+        val ending = boid.takeLast(4)
+        if (savedAccounts.none { it.ending == ending }) {
+            savedAccounts = savedAccounts + SavedBoid(ending = ending)
+        }
     }
     fun startChecking() {
         pendingOutcomeIndex = nextOutcomeIndex
         nextOutcomeIndex = (nextOutcomeIndex + 1) % ResultOutcomeStates.size
         checkAttempt += 1
         resultSheetState = ResultCheckSheetState.Checking
+    }
+    fun startBatchChecking() {
+        if (selectedAccountEndings.isEmpty()) return
+
+        checkAttempt += 1
+        resultSheetState = ResultCheckSheetState.BatchChecking
     }
 
     BackHandler(enabled = searchActive) {
@@ -99,6 +125,9 @@ fun ResultsScreen(
         if (resultSheetState == ResultCheckSheetState.Checking) {
             delay(900)
             resultSheetState = ResultOutcomeStates[pendingOutcomeIndex]
+        } else if (resultSheetState == ResultCheckSheetState.BatchChecking) {
+            delay(1_200)
+            resultSheetState = ResultCheckSheetState.BatchSummary
         }
     }
 
@@ -207,17 +236,48 @@ fun ResultsScreen(
                 boid = boid,
                 captcha = captcha,
                 saveLocally = saveLocally,
+                savedAccounts = savedAccounts,
+                selectedAccountEndings = selectedAccountEndings,
+                batchRetryResolved = batchRetryResolved,
                 onBoidChange = { boid = it },
                 onCaptchaChange = { captcha = it },
                 onSaveLocallyChange = { saveLocally = it },
+                onSavedAccountToggle = { ending ->
+                    selectedAccountEndings = if (ending in selectedAccountEndings) {
+                        selectedAccountEndings - ending
+                    } else {
+                        selectedAccountEndings + ending
+                    }
+                },
                 onPrimaryClick = {
                     when (activeResultSheetState) {
                         ResultCheckSheetState.BoidInput,
-                        ResultCheckSheetState.CaptchaRequired,
+                        ResultCheckSheetState.CaptchaRequired -> startChecking()
                         ResultCheckSheetState.SourceUnavailable -> startChecking()
                         ResultCheckSheetState.Allotted,
-                        ResultCheckSheetState.NotAllotted -> closeResultCheckSheet()
-                        ResultCheckSheetState.Checking -> Unit
+                        ResultCheckSheetState.NotAllotted -> {
+                            saveCurrentBoid()
+                            closeResultCheckSheet()
+                        }
+                        ResultCheckSheetState.SavedAccounts -> {
+                            if (savedAccounts.size == 1) {
+                                val account = savedAccounts.first()
+                                if (account.ending in selectedAccountEndings) {
+                                    boid = account.ending
+                                    startChecking()
+                                }
+                            } else {
+                                startBatchChecking()
+                            }
+                        }
+                        ResultCheckSheetState.BatchSummary -> closeResultCheckSheet()
+                        ResultCheckSheetState.BatchCaptcha -> {
+                            batchRetryResolved = true
+                            captcha = ""
+                            startBatchChecking()
+                        }
+                        ResultCheckSheetState.Checking,
+                        ResultCheckSheetState.BatchChecking -> Unit
                     }
                 },
                 onSecondaryClick = {
@@ -225,12 +285,30 @@ fun ResultsScreen(
                         ResultCheckSheetState.CaptchaRequired -> captcha = ""
                         ResultCheckSheetState.Allotted,
                         ResultCheckSheetState.NotAllotted -> {
+                            saveCurrentBoid()
+                            boid = ""
                             captcha = ""
                             resultSheetState = ResultCheckSheetState.BoidInput
                         }
+                        ResultCheckSheetState.SavedAccounts -> {
+                            boid = ""
+                            saveLocally = true
+                            resultSheetState = ResultCheckSheetState.BoidInput
+                        }
+                        ResultCheckSheetState.BatchSummary -> {
+                            if (batchRetryResolved) {
+                                selectedAccountEndings = savedAccounts.map { it.ending }.toSet()
+                                resultSheetState = ResultCheckSheetState.SavedAccounts
+                            } else {
+                                captcha = ""
+                                resultSheetState = ResultCheckSheetState.BatchCaptcha
+                            }
+                        }
                         ResultCheckSheetState.SourceUnavailable,
                         ResultCheckSheetState.BoidInput,
-                        ResultCheckSheetState.Checking -> closeResultCheckSheet()
+                        ResultCheckSheetState.Checking,
+                        ResultCheckSheetState.BatchChecking,
+                        ResultCheckSheetState.BatchCaptcha -> closeResultCheckSheet()
                     }
                 },
                 onCloseClick = { closeResultCheckSheet() },

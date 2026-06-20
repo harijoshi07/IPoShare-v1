@@ -40,6 +40,10 @@ internal enum class ResultCheckSheetState {
     Allotted,
     NotAllotted,
     SourceUnavailable,
+    SavedAccounts,
+    BatchChecking,
+    BatchSummary,
+    BatchCaptcha,
 }
 
 @Composable
@@ -49,9 +53,13 @@ internal fun ResultCheckSheet(
     boid: String,
     captcha: String,
     saveLocally: Boolean,
+    savedAccounts: List<SavedBoid>,
+    selectedAccountEndings: Set<String>,
+    batchRetryResolved: Boolean,
     onBoidChange: (String) -> Unit,
     onCaptchaChange: (String) -> Unit,
     onSaveLocallyChange: (Boolean) -> Unit,
+    onSavedAccountToggle: (String) -> Unit,
     onPrimaryClick: () -> Unit,
     onSecondaryClick: () -> Unit,
     onCloseClick: () -> Unit,
@@ -109,6 +117,35 @@ internal fun ResultCheckSheet(
                     boid = boid,
                     onPrimaryClick = onPrimaryClick,
                     onSecondaryClick = onSecondaryClick,
+                )
+                ResultCheckSheetState.SavedAccounts -> SavedAccountsContent(
+                    result = result,
+                    accounts = savedAccounts,
+                    selectedEndings = selectedAccountEndings,
+                    onAccountToggle = onSavedAccountToggle,
+                    onPrimaryClick = onPrimaryClick,
+                    onSecondaryClick = onSecondaryClick,
+                    onCloseClick = onCloseClick,
+                )
+                ResultCheckSheetState.BatchChecking -> BatchCheckingContent(
+                    result = result,
+                    accounts = savedAccounts.filter { it.ending in selectedAccountEndings },
+                    onCancelClick = onSecondaryClick,
+                )
+                ResultCheckSheetState.BatchSummary -> BatchSummaryContent(
+                    result = result,
+                    accounts = savedAccounts.filter { it.ending in selectedAccountEndings },
+                    retryResolved = batchRetryResolved,
+                    onPrimaryClick = onPrimaryClick,
+                    onSecondaryClick = onSecondaryClick,
+                )
+                ResultCheckSheetState.BatchCaptcha -> BatchCaptchaContent(
+                    account = savedAccounts.lastOrNull { it.ending in selectedAccountEndings },
+                    captcha = captcha,
+                    onCaptchaChange = onCaptchaChange,
+                    onPrimaryClick = onPrimaryClick,
+                    onSecondaryClick = onSecondaryClick,
+                    onCloseClick = onCloseClick,
                 )
             }
         }
@@ -352,7 +389,7 @@ private fun ResultToggle(selected: Boolean) {
 }
 
 @Composable
-private fun CaptchaRow(
+internal fun CaptchaRow(
     captcha: String,
     onCaptchaChange: (String) -> Unit,
 ) {
@@ -459,11 +496,12 @@ private fun CaptchaInput(
 }
 
 @Composable
-private fun SheetActions(
+internal fun SheetActions(
     primaryText: String,
     secondaryText: String,
     onPrimaryClick: () -> Unit,
     onSecondaryClick: () -> Unit,
+    primaryEnabled: Boolean = true,
 ) {
     Row(
         modifier = Modifier
@@ -474,6 +512,7 @@ private fun SheetActions(
     ) {
         TextButton(
             onClick = onPrimaryClick,
+            enabled = primaryEnabled,
             modifier = Modifier
                 .weight(1f)
                 .defaultMinSize(minHeight = 46.dp),
@@ -497,7 +536,7 @@ private fun SheetActions(
 }
 
 @Composable
-private fun ResultSheetHandle(modifier: Modifier = Modifier) {
+internal fun ResultSheetHandle(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -514,7 +553,7 @@ private fun ResultSheetHandle(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ResultSheetCloseButton(onClick: () -> Unit) {
+internal fun ResultSheetCloseButton(onClick: () -> Unit) {
     Surface(
         modifier = Modifier
             .size(40.dp)
