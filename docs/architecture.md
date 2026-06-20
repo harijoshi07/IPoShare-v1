@@ -117,7 +117,7 @@ Persistence rules:
 
 ## Security And Sensitive Data
 
-Use AndroidX Security Crypto with Android Keystore-backed encryption for sensitive Android V1 storage.
+Use direct Android Keystore-backed AES-GCM field encryption for sensitive Android V1 storage.
 
 Sensitive values include:
 
@@ -130,6 +130,8 @@ Sensitive values include:
 Security rules:
 
 - Never store credentials or MPIN as plain text.
+- Store encrypted values with their ciphertext and per-value IV; keep encryption keys non-exportable in Android Keystore.
+- Exclude databases containing encrypted personal data from cloud backup and device transfer.
 - Never log credentials, MPIN, BOIDs, tokens, cookies, sessions, names, or account identifiers.
 - Do not put real sensitive values in docs, prototypes, sample code, fake data, screenshots, or tests.
 - Require AndroidX Biometric for sensitive apply submission confirmation when saved MPIN is used.
@@ -157,7 +159,7 @@ Standard choices:
 - Networking: Ktor Client with OkHttp engine on Android.
 - JSON: Kotlinx Serialization.
 - Persistence: Room and DataStore.
-- Security: AndroidX Security Crypto.
+- Security: direct Android Keystore AES-GCM field encryption.
 - Biometric confirmation: AndroidX Biometric.
 - Images: Coil when remote/company images are needed.
 - Dates/times: Kotlinx datetime for domain/data models.
@@ -177,4 +179,3 @@ Manual checks should include:
 - Exercise the touched navigation path, bottom sheet, form, or list state manually.
 
 Do not add automated test libraries or test suites unless this decision changes.
-

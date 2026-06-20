@@ -111,7 +111,7 @@ Current locked choices:
 - Networking: Ktor Client with OkHttp engine on Android.
 - JSON: Kotlinx Serialization.
 - Persistence: Room and DataStore.
-- Security: AndroidX Security Crypto, backed by Android Keystore, plus AndroidX Biometric for sensitive submission gates.
+- Security: direct Android Keystore AES-GCM field encryption, plus AndroidX Biometric for sensitive submission gates.
 - Images: Coil when image loading is needed.
 - Dates/times: Kotlinx datetime.
 - Logging: Kermit.

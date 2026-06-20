@@ -7,6 +7,8 @@ import com.example.iposhare_v1.data.mapper.ShareSansarIssueMapper
 import com.example.iposhare_v1.data.network.createHttpClient
 import com.example.iposhare_v1.data.remote.sharesansar.ShareSansarIssueRemoteSource
 import com.example.iposhare_v1.data.repository.DefaultPublicIssueRepository
+import com.example.iposhare_v1.data.security.AndroidKeystoreBoidCipher
+import com.example.iposhare_v1.data.security.BoidCipher
 import com.example.iposhare_v1.domain.repository.PublicIssueRepository
 import com.example.iposhare_v1.ui.results.ResultsViewModel
 import org.koin.android.ext.koin.androidContext
@@ -32,5 +34,6 @@ val appModule = module {
             mapper = get(),
         )
     }
+    single<BoidCipher> { AndroidKeystoreBoidCipher() }
     viewModelOf(::ResultsViewModel)
 }
