@@ -24,6 +24,7 @@
 - `app/src/main/java/com/example/iposhare_v1/ui/portfolio/`: Portfolio state 1 pre-login shell.
 - `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: Accounts state 1 empty applicant shell.
 - `app/src/main/java/com/example/iposhare_v1/ui/theme/`: IPO Share Warm Native Material 3 theme tokens, typography, shapes, and theme preview.
+- `app/src/main/java/com/example/iposhare_v1/domain/`: Platform-neutral issue, saved-BOID, and result-check models, repository contracts, and provider alias registry.
 - `app/src/test/`: local unit test source set.
 - `app/src/androidTest/`: instrumented Android test source set.
 
@@ -44,7 +45,7 @@ These are prototype handoff artifacts, not Kotlin source files. They should rema
 Recommended Kotlin package direction:
 
 - `data`: repositories, local persistence, remote clients, DTOs.
-- `domain`: app models, use cases, validation, status mapping.
+- `domain`: app models, repository contracts, result-provider registry, validation, and status mapping.
 - `ui`: app shell, navigation, screens, state holders, reusable Compose components.
 
 Recommended screen packages:
