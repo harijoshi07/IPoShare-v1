@@ -6,6 +6,9 @@ import com.example.iposhare_v1.data.local.database.IpoShareDatabase
 import com.example.iposhare_v1.data.local.database.MIGRATION_1_2
 import com.example.iposhare_v1.data.mapper.ShareSansarIssueMapper
 import com.example.iposhare_v1.data.network.createHttpClient
+import com.example.iposhare_v1.data.remote.muktinath.MUKTINATH_RESULT_PROVIDER_REGISTRATION
+import com.example.iposhare_v1.data.remote.muktinath.MuktinathOfferingRemoteSource
+import com.example.iposhare_v1.data.remote.muktinath.MuktinathOfferingResolver
 import com.example.iposhare_v1.data.remote.sharesansar.ShareSansarIssueRemoteSource
 import com.example.iposhare_v1.data.repository.DefaultPublicIssueRepository
 import com.example.iposhare_v1.data.repository.DefaultSavedBoidRepository
@@ -13,6 +16,7 @@ import com.example.iposhare_v1.data.security.AndroidKeystoreBoidCipher
 import com.example.iposhare_v1.data.security.BoidCipher
 import com.example.iposhare_v1.domain.repository.PublicIssueRepository
 import com.example.iposhare_v1.domain.repository.SavedBoidRepository
+import com.example.iposhare_v1.domain.result.ResultCheckProviderRegistry
 import com.example.iposhare_v1.ui.results.ResultsViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModelOf
@@ -33,6 +37,13 @@ val appModule = module {
     single { get<IpoShareDatabase>().savedBoidDao() }
     single { ShareSansarIssueRemoteSource(get()) }
     single { ShareSansarIssueMapper() }
+    single { MuktinathOfferingRemoteSource(get()) }
+    single { MuktinathOfferingResolver() }
+    single {
+        ResultCheckProviderRegistry(
+            registrations = listOf(MUKTINATH_RESULT_PROVIDER_REGISTRATION),
+        )
+    }
     single<PublicIssueRepository> {
         DefaultPublicIssueRepository(
             dao = get(),
