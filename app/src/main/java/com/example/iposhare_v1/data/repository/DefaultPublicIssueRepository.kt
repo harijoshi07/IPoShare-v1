@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 
-private const val PAGE_SIZE = 100
+private const val PAGE_SIZE = 20
 
 internal class DefaultPublicIssueRepository(
     private val dao: PublicIssueDao,

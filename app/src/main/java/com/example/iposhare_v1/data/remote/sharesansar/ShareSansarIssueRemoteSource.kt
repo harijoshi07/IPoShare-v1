@@ -4,7 +4,9 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
 import kotlinx.serialization.SerializationException
@@ -51,6 +53,11 @@ internal class ShareSansarIssueRemoteSource(
 
         return try {
             val response = httpClient.get(EXISTING_ISSUES_URL) {
+                header(
+                    HttpHeaders.Accept,
+                    "application/json, text/javascript, */*; q=0.01",
+                )
+                header("X-Requested-With", "XMLHttpRequest")
                 parameter("draw", draw)
                 addDataTableParameters()
                 parameter("start", start)

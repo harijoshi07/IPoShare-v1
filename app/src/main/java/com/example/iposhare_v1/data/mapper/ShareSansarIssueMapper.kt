@@ -35,7 +35,7 @@ internal class ShareSansarIssueMapper(
         val status = dto.status.toIssueStatus()
         val finalDate = dto.finalDate.toDateValue()
         val issue = PublicIssue(
-            providerId = dto.companyId.toString(),
+            providerId = dto.toProviderIssueId(),
             companyName = companyName,
             symbol = symbol,
             status = status,
@@ -52,6 +52,13 @@ internal class ShareSansarIssueMapper(
         return ShareSansarIssueMappingResult.Success(issue)
     }
 }
+
+private fun ShareSansarIssueDto.toProviderIssueId(): String = listOf(
+    companyId.toString(),
+    openingDate.normalizedNullableText().orEmpty(),
+    closingDate.normalizedNullableText().orEmpty(),
+    displayableShareType.normalizedText(),
+).joinToString("|")
 
 private fun Int.toIssueStatus(): IssueStatus = when (this) {
     SHARE_SANSAR_STATUS_OPEN -> IssueStatus.Open
