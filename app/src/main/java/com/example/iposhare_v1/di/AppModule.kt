@@ -11,6 +11,11 @@ import com.example.iposhare_v1.data.remote.muktinath.MuktinathOfferingRemoteSour
 import com.example.iposhare_v1.data.remote.muktinath.MuktinathOfferingResolver
 import com.example.iposhare_v1.data.remote.muktinath.MuktinathResultAdapter
 import com.example.iposhare_v1.data.remote.muktinath.MuktinathResultRemoteSource
+import com.example.iposhare_v1.data.remote.prabhu.PRABHU_RESULT_PROVIDER_REGISTRATION
+import com.example.iposhare_v1.data.remote.prabhu.PrabhuCompanyRemoteSource
+import com.example.iposhare_v1.data.remote.prabhu.PrabhuCompanyResolver
+import com.example.iposhare_v1.data.remote.prabhu.PrabhuResultAdapter
+import com.example.iposhare_v1.data.remote.prabhu.PrabhuResultRemoteSource
 import com.example.iposhare_v1.data.remote.sharesansar.ShareSansarIssueRemoteSource
 import com.example.iposhare_v1.data.repository.DefaultPublicIssueRepository
 import com.example.iposhare_v1.data.repository.DefaultResultCheckRepository
@@ -51,9 +56,22 @@ val appModule = module {
             resultSource = get(),
         )
     }
+    single { PrabhuCompanyRemoteSource(get()) }
+    single { PrabhuCompanyResolver() }
+    single { PrabhuResultRemoteSource(get()) }
+    single {
+        PrabhuResultAdapter(
+            companySource = get(),
+            companyResolver = get(),
+            resultSource = get(),
+        )
+    }
     single {
         ResultCheckProviderRegistry(
-            registrations = listOf(MUKTINATH_RESULT_PROVIDER_REGISTRATION),
+            registrations = listOf(
+                MUKTINATH_RESULT_PROVIDER_REGISTRATION,
+                PRABHU_RESULT_PROVIDER_REGISTRATION,
+            ),
         )
     }
     single<PublicIssueRepository> {
@@ -66,7 +84,10 @@ val appModule = module {
     single<ResultCheckRepository> {
         DefaultResultCheckRepository(
             providerRegistry = get(),
-            adapters = listOf(get<MuktinathResultAdapter>()),
+            adapters = listOf(
+                get<MuktinathResultAdapter>(),
+                get<PrabhuResultAdapter>(),
+            ),
         )
     }
     single<BoidCipher> { AndroidKeystoreBoidCipher() }

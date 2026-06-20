@@ -98,7 +98,8 @@ Implement the Results data integration in exactly one numbered step per agent tu
 22. Wire real single checking into `ResultsViewModel`, replacing fake delays/outcomes and requiring confirmation before CDSC fallback. Done.
 23. Implement sequential saved-BOID batch checking with cancellation, partial results, and unresolved-account fallback. Done.
 24. Add the restricted CDSC WebView manual fallback and clear all WebView state when it closes. Done.
-25. Add further verified capital adapters one capital per atomic turn; unsupported providers continue to use CDSC fallback.
+25. Add the verified Prabhu Capital adapter from the supplied captures. Done.
+26. Add further verified capital adapters one capital per atomic turn; unsupported providers continue to use CDSC fallback.
 
 ### Confirmed Result-Check Contracts
 
@@ -115,6 +116,17 @@ Muktinath Capital:
 - Check a validated 16-digit BOID with `GET /frontapi/en/ipo-allotment/filter`, passing `companyId` and the BOID as query parameters.
 - Map `data.allotted` to allotted/not-allotted outcomes and read optional `allotment_detail.alloted_kitta` as allotted quantity.
 - Treat validation failures, malformed JSON, timeouts, and provider outages as technical failures rather than allotment outcomes.
+
+Prabhu Capital:
+
+- Recognize normalized aliases for `Prabhu Capital Limited`.
+- Load available company codes with `GET /adminapi/v1/public/ipo-allotment-company`.
+- Resolve one company code conservatively from company-name similarity, issue audience, and symbol support.
+- Require one credible company-code match before sending a BOID.
+- Check a validated 16-digit BOID with `GET /adminapi/v1/public/ipo-allotment`, passing `companyCode` and `boid` as query parameters.
+- Map one matching allotment row and its positive `qty` to an allotted outcome.
+- Map an empty allotment list to not found. The provider does not prove a not-allotted outcome.
+- Treat mismatched rows, duplicate rows, invalid quantities, malformed JSON, timeouts, and provider outages as technical failures.
 
 CDSC:
 

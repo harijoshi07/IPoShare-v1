@@ -8,7 +8,7 @@ Use the official CDSC result site as an explicit manual fallback in a restricted
 
 ## Rationale
 
-The verified Muktinath contract supports captcha-free offering lookup and result checking. CDSC exposes browser APIs, but its browser-origin and WAF enforcement makes a private non-browser integration unreliable. A restricted WebView preserves the official captcha flow without fabricating an app-owned API contract.
+The verified Muktinath and Prabhu contracts support captcha-free offering lookup and result checking. Prabhu exposes only positive allotment rows, so an empty response is treated as not found rather than proof of non-allotment. CDSC exposes browser APIs, but its browser-origin and WAF enforcement makes a private non-browser integration unreliable. A restricted WebView preserves the official captcha flow without fabricating an app-owned API contract.
 
 ## Consequences
 
