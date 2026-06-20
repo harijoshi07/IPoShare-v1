@@ -9,10 +9,13 @@ internal const val IPO_SHARE_DATABASE_NAME = "ipo_share.db"
     entities = [
         PublicIssueEntity::class,
         IssueCacheMetadataEntity::class,
+        SavedBoidEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 internal abstract class IpoShareDatabase : RoomDatabase() {
     abstract fun publicIssueDao(): PublicIssueDao
+
+    abstract fun savedBoidDao(): SavedBoidDao
 }
