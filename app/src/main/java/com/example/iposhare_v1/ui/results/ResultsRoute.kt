@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
@@ -66,17 +67,22 @@ fun ResultsScreen(
                 onClose = viewModel::closeCdscFlow,
                 modifier = Modifier.fillMaxSize(),
             )
-            is CdscFlowUiState.Active -> CdscFallbackScreen(
-                request = cdscFlow.request,
-                onResult = { outcome, submittedBoid ->
-                    viewModel.applyCdscResult(
-                        request = cdscFlow.request.copy(boid = submittedBoid),
-                        outcome = outcome,
-                    )
-                },
-                onClose = viewModel::closeCdscFlow,
-                modifier = Modifier.fillMaxSize(),
-            )
+            is CdscFlowUiState.Active -> key(
+                cdscFlow.currentIndex,
+                cdscFlow.currentAccount.selectionId,
+            ) {
+                CdscFallbackScreen(
+                    state = cdscFlow,
+                    onResult = viewModel::recordCdscResult,
+                    onNextAccount = viewModel::checkNextCdscAccount,
+                    onDone = {
+                        viewModel.finishCdscChecks()
+                        onResultCheckSheetActiveChange(false)
+                    },
+                    onClose = viewModel::closeCdscFlow,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
     }
 }

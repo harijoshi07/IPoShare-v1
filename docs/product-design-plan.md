@@ -124,7 +124,7 @@ Supported result-check states include validating, checking, allotted, not allott
 
 Direct checking uses only verified issue-manager adapters. Muktinath Capital and Prabhu Capital are confirmed captcha-free providers. Unsupported providers, ambiguous offering matches, and technical failures may offer a CDSC captcha fallback.
 
-The CDSC fallback follows Results board state 17 and never displays CDSC website UI. Opening it replaces the active result sheet rather than stacking over it. Before captcha loading, users choose from saved accounts and an optional manually entered BOID; fallback-triggering accounts are preselected, and starting the flow snapshots the chosen accounts in saved-account order. The native captcha sheet and hidden same-origin browser session are used only to satisfy CDSC browser enforcement, retrieve captcha JSON, and submit the check. Captcha identifiers, images, and entered text are ephemeral and must not be persisted or logged.
+The CDSC fallback follows Results board state 17 and never displays CDSC website UI. Opening it replaces the active result sheet rather than stacking over it. Before captcha loading, users choose from saved accounts and an optional manually entered BOID; fallback-triggering accounts are preselected, and starting the flow snapshots the chosen accounts in saved-account order. CDSC then checks exactly one account per captcha, shows that account's native result immediately, and uses `Check next account` to create a fresh captcha session. The final account uses `Done` and closes the result checker without creating a combined CDSC summary. Captcha identifiers, images, and entered text are ephemeral and must not be persisted or logged.
 
 ### Portfolio
 

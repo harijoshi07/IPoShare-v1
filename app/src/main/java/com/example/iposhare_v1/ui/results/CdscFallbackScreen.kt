@@ -17,12 +17,13 @@ import androidx.compose.ui.graphics.Color
 
 @Composable
 internal fun CdscFallbackScreen(
-    request: CdscFallbackRequest,
-    onResult: (CdscResultOutcome, String) -> Unit,
+    state: CdscFlowUiState.Active,
+    onResult: (CdscResultOutcome) -> Unit,
+    onNextAccount: () -> Unit,
+    onDone: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var boidInput by remember(request.boid) { mutableStateOf(request.boid) }
     var captchaInput by remember { mutableStateOf("") }
     var captchaState by remember { mutableStateOf<CdscCaptchaUiState>(CdscCaptchaUiState.Loading) }
     var reloadRequest by remember { mutableStateOf(0) }
@@ -31,14 +32,24 @@ internal fun CdscFallbackScreen(
 
     BackHandler(onBack = onClose)
     Box(modifier = modifier.fillMaxSize()) {
-        CdscCaptchaSession(
-            request = request,
-            reloadRequest = reloadRequest,
-            submission = submission,
-            onStateChange = { captchaState = it },
-            onSubmitStateChange = { submitState = it },
-            onResult = { outcome -> onResult(outcome, submission?.boid ?: boidInput) },
-        )
+        if (state.outcome == null) {
+            CdscCaptchaSession(
+                request = state.request,
+                reloadRequest = reloadRequest,
+                submission = submission,
+                onStateChange = { captchaState = it },
+                onSubmitStateChange = { submitState = it },
+                onCaptchaMismatch = {
+                    captchaInput = ""
+                    submitState = CdscSubmitUiState.Error(
+                        "Captcha did not match. A new captcha was loaded.",
+                    )
+                    submission = null
+                    reloadRequest += 1
+                },
+                onResult = onResult,
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -46,13 +57,13 @@ internal fun CdscFallbackScreen(
                 .clickable(onClick = onClose),
         )
         CdscFallbackSheet(
-            boid = boidInput,
+            account = state.currentAccount,
+            accountIndex = state.currentIndex,
+            accountCount = state.queue.size,
             captcha = captchaInput,
             captchaState = captchaState,
             submitState = submitState,
-            onBoidChange = { value ->
-                boidInput = value.filter(Char::isDigit).take(16)
-            },
+            outcome = state.outcome,
             onCaptchaChange = { captchaInput = it.take(MAX_CAPTCHA_LENGTH) },
             onReloadCaptcha = {
                 captchaInput = ""
@@ -61,11 +72,13 @@ internal fun CdscFallbackScreen(
             },
             onContinue = {
                 submission = CdscSubmission(
-                    boid = boidInput,
+                    boid = state.currentAccount.boid,
                     captcha = captchaInput,
                     nonce = (submission?.nonce ?: 0) + 1,
                 )
             },
+            onNextAccount = onNextAccount,
+            onDone = onDone,
             onClose = onClose,
             modifier = Modifier
                 .align(Alignment.BottomCenter)

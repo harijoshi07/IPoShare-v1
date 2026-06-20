@@ -49,11 +49,13 @@ internal fun CdscCaptchaSession(
     submission: CdscSubmission?,
     onStateChange: (CdscCaptchaUiState) -> Unit,
     onSubmitStateChange: (CdscSubmitUiState) -> Unit,
+    onCaptchaMismatch: () -> Unit,
     onResult: (CdscResultOutcome) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val latestOnStateChange by rememberUpdatedState(onStateChange)
     val latestOnSubmitStateChange by rememberUpdatedState(onSubmitStateChange)
+    val latestOnCaptchaMismatch by rememberUpdatedState(onCaptchaMismatch)
     val latestOnResult by rememberUpdatedState(onResult)
     var webView by remember { mutableStateOf<WebView?>(null) }
     var isReady by remember { mutableStateOf(false) }
@@ -73,6 +75,7 @@ internal fun CdscCaptchaSession(
             onResultResponse = { payload ->
                 when (val result = payload.toSubmitResult()) {
                     is CdscSubmitResult.Success -> latestOnResult(result.outcome)
+                    CdscSubmitResult.CaptchaMismatch -> latestOnCaptchaMismatch()
                     is CdscSubmitResult.Failure ->
                         latestOnSubmitStateChange(CdscSubmitUiState.Error(result.message))
                 }

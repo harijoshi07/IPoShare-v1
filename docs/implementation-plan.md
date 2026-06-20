@@ -110,7 +110,7 @@ agent turn:
    and confirmed-delete controls. Done.
 3. Move CDSC account selection and queue state into `ResultsViewModel`. Done.
 4. Implement one-captcha-per-account sequential CDSC checks without a combined CDSC
-   summary.
+   summary. Done.
 5. Finish Results error/source states, reset behavior, and documentation, then resume
    additional capital adapters.
 

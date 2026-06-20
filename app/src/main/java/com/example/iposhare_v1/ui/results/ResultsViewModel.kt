@@ -427,51 +427,37 @@ internal class ResultsViewModel(
         resultControls.update { current -> current.copy(cdscFlow = CdscFlowUiState.Idle) }
     }
 
-    fun applyCdscResult(
-        request: CdscFallbackRequest,
-        outcome: CdscResultOutcome,
-    ) {
-        val activeFlow = resultControls.value.cdscFlow as? CdscFlowUiState.Active
-            ?: return
-        val singleState = outcome.toSingleState()
-        if (activeFlow.origin == CdscFlowOrigin.Single) {
-            resultControls.update { current ->
-                current.copy(
-                    boid = request.boid,
-                    activeSavedAccountId = null,
-                    singleCheck = singleState,
-                    cdscFlow = CdscFlowUiState.Idle,
-                )
-            }
-            return
-        }
-
-        val accountId = request.accountId
-        if (accountId == null) {
-            closeCdscFlow()
-            return
-        }
+    fun recordCdscResult(outcome: CdscResultOutcome) {
         resultControls.update { current ->
-            val summary = current.batchCheck as? BatchResultCheckUiState.Summary
+            val active = current.cdscFlow as? CdscFlowUiState.Active
                 ?: return@update current
-            val replacement = outcome.toBatchResult(
-                SavedBoidAccount(
-                    id = accountId,
-                    label = currentSavedBoids()
-                        .firstOrNull { savedBoid -> savedBoid.id == accountId }
-                        ?.label,
-                    ending = request.boid.takeLast(4),
-                ),
-            )
+            current.copy(cdscFlow = active.copy(outcome = outcome))
+        }
+    }
+
+    fun checkNextCdscAccount() {
+        val issue = currentIssue() ?: return
+        resultControls.update { current ->
+            val active = current.cdscFlow as? CdscFlowUiState.Active
+                ?: return@update current
+            val nextIndex = active.currentIndex + 1
+            val nextAccount = active.queue.getOrNull(nextIndex)
+                ?: return@update current
             current.copy(
-                batchCheck = summary.copy(
-                    results = summary.results.map { result ->
-                        if (result.account.id == accountId) replacement else result
-                    },
+                cdscFlow = active.copy(
+                    currentIndex = nextIndex,
+                    request = issue.toCdscRequest(
+                        boid = nextAccount.boid,
+                        accountId = nextAccount.batchAccountId,
+                    ),
+                    outcome = null,
                 ),
-                cdscFlow = CdscFlowUiState.Idle,
             )
         }
+    }
+
+    fun finishCdscChecks() {
+        closeResultCheck()
     }
 
     private suspend fun checkResult(request: ResultCheckRequest): ResultCheckOutcome =
@@ -631,33 +617,6 @@ private fun PublicIssue.toCdscRequest(
     boid = boid,
     accountId = accountId,
 )
-
-private fun CdscResultOutcome.toSingleState(): SingleResultCheckUiState = when (this) {
-    CdscResultOutcome.Allotted -> SingleResultCheckUiState.Allotted(quantity = null)
-    CdscResultOutcome.NotAllotted -> SingleResultCheckUiState.NotAllotted
-    CdscResultOutcome.NotFound -> SingleResultCheckUiState.NotFound
-}
-
-private fun CdscResultOutcome.toBatchResult(account: SavedBoidAccount): BatchResult = when (this) {
-    CdscResultOutcome.Allotted -> BatchResult(
-        account = account,
-        detail = "Allotted quantity unavailable",
-        label = "Allotted",
-        tone = BatchResultTone.Allotted,
-    )
-    CdscResultOutcome.NotAllotted -> BatchResult(
-        account = account,
-        detail = "Application found, no units allotted",
-        label = "Not allotted",
-        tone = BatchResultTone.NotAllotted,
-    )
-    CdscResultOutcome.NotFound -> BatchResult(
-        account = account,
-        detail = "No application record found",
-        label = "Not found",
-        tone = BatchResultTone.NotFound,
-    )
-}
 
 private data class ResultsControls(
     val searchQuery: String = "",

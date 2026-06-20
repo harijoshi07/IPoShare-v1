@@ -31,14 +31,18 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 internal fun CdscFallbackSheet(
-    boid: String,
+    account: CdscQueueAccount,
+    accountIndex: Int,
+    accountCount: Int,
     captcha: String,
     captchaState: CdscCaptchaUiState,
     submitState: CdscSubmitUiState,
-    onBoidChange: (String) -> Unit,
+    outcome: CdscResultOutcome?,
     onCaptchaChange: (String) -> Unit,
     onReloadCaptcha: () -> Unit,
     onContinue: () -> Unit,
+    onNextAccount: () -> Unit,
+    onDone: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -54,80 +58,84 @@ internal fun CdscFallbackSheet(
                 .padding(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 14.dp),
         ) {
             ResultSheetHandle()
-            CdscSheetHeader(boidEnding = boid.takeLast(4), onClose = onClose)
+            CdscSheetHeader(
+                account = account,
+                accountIndex = accountIndex,
+                accountCount = accountCount,
+                onClose = onClose,
+            )
             ResultSourceRow(
-                title = "CDSC fallback",
-                body = "Captcha is required for this result check.",
+                title = "Official CDSC",
+                body = "Manual captcha result source.",
                 warning = true,
             )
-            CdscTextField(
-                label = "BOID or demat number",
-                value = boid,
-                onValueChange = onBoidChange,
-                keyboardType = KeyboardType.Number,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 14.dp),
-            )
-            Text(
-                text = "Security check for current account",
-                modifier = Modifier.padding(top = 14.dp),
-                style = ResultsBodyStyle.copy(fontSize = 13.sp, lineHeight = 17.sp),
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CdscTextField(
-                    label = "Captcha",
-                    value = captcha,
-                    onValueChange = onCaptchaChange,
-                    keyboardType = KeyboardType.Text,
-                    modifier = Modifier.weight(1f),
-                )
-                CaptchaImageBox(
-                    state = captchaState,
-                    modifier = Modifier.size(width = 132.dp, height = 58.dp),
-                )
-            }
-            TextButton(
-                onClick = onReloadCaptcha,
-                enabled = captchaState !is CdscCaptchaUiState.Loading,
-                modifier = Modifier.align(Alignment.End),
-            ) {
+            if (outcome == null) {
                 Text(
-                    text = if (captchaState is CdscCaptchaUiState.Error) {
-                        "Retry captcha"
+                    text = "Security check for ${account.displayLabel}",
+                    modifier = Modifier.padding(top = 14.dp),
+                    style = ResultsBodyStyle.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CdscTextField(
+                        label = "Captcha",
+                        value = captcha,
+                        onValueChange = onCaptchaChange,
+                        keyboardType = KeyboardType.Text,
+                        modifier = Modifier.weight(1f),
+                    )
+                    CaptchaImageBox(
+                        state = captchaState,
+                        modifier = Modifier.size(width = 132.dp, height = 58.dp),
+                    )
+                }
+                TextButton(
+                    onClick = onReloadCaptcha,
+                    enabled = captchaState !is CdscCaptchaUiState.Loading,
+                    modifier = Modifier.align(Alignment.End),
+                ) {
+                    Text(
+                        text = if (captchaState is CdscCaptchaUiState.Error) {
+                            "Retry captcha"
+                        } else {
+                            "Reload captcha"
+                        },
+                        style = ResultsPillStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                    )
+                }
+                SheetActions(
+                    primaryText = if (submitState is CdscSubmitUiState.Submitting) {
+                        "Checking…"
                     } else {
-                        "Reload captcha"
+                        "Check result"
                     },
-                    style = ResultsPillStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                    secondaryText = "Cancel",
+                    onPrimaryClick = onContinue,
+                    onSecondaryClick = onClose,
+                    primaryEnabled = captcha.isNotBlank() &&
+                        captchaState is CdscCaptchaUiState.Ready &&
+                        submitState !is CdscSubmitUiState.Submitting,
                 )
-            }
-            SheetActions(
-                primaryText = if (submitState is CdscSubmitUiState.Submitting) {
-                    "Checking…"
-                } else {
-                    "Continue"
-                },
-                secondaryText = "Cancel",
-                onPrimaryClick = onContinue,
-                onSecondaryClick = onClose,
-                primaryEnabled = boid.length == 16 &&
-                    captcha.isNotBlank() &&
-                    captchaState is CdscCaptchaUiState.Ready &&
-                    submitState !is CdscSubmitUiState.Submitting,
-            )
-            if (submitState is CdscSubmitUiState.Error) {
-                Text(
-                    text = submitState.message,
-                    modifier = Modifier.padding(top = 8.dp),
-                    style = ResultsBodyStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
-                    color = MaterialTheme.colorScheme.error,
+                if (submitState is CdscSubmitUiState.Error) {
+                    Text(
+                        text = submitState.message,
+                        modifier = Modifier.padding(top = 8.dp),
+                        style = ResultsBodyStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            } else {
+                CdscAccountOutcome(
+                    outcome = outcome,
+                    isLastAccount = accountIndex == accountCount - 1,
+                    onNextAccount = onNextAccount,
+                    onDone = onDone,
                 )
             }
         }
@@ -136,7 +144,9 @@ internal fun CdscFallbackSheet(
 
 @Composable
 private fun CdscSheetHeader(
-    boidEnding: String,
+    account: CdscQueueAccount,
+    accountIndex: Int,
+    accountCount: Int,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -147,12 +157,12 @@ private fun CdscSheetHeader(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "CDSC needs captcha",
+                text = account.displayLabel,
                 style = ResultsCompanyStyle.copy(fontSize = 20.sp, lineHeight = 26.sp),
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = "Captcha required for BOID ending $boidEnding",
+                text = "${account.maskedBoid} • Account ${accountIndex + 1} of $accountCount",
                 modifier = Modifier.padding(top = 3.dp),
                 style = ResultsBodyStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -160,6 +170,53 @@ private fun CdscSheetHeader(
         }
         ResultSheetCloseButton(onClick = onClose)
     }
+}
+
+@Composable
+private fun CdscAccountOutcome(
+    outcome: CdscResultOutcome,
+    isLastAccount: Boolean,
+    onNextAccount: () -> Unit,
+    onDone: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(
+                text = when (outcome) {
+                    CdscResultOutcome.Allotted -> "Allotted"
+                    CdscResultOutcome.NotAllotted -> "Not allotted"
+                    CdscResultOutcome.NotFound -> "Application not found"
+                },
+                style = ResultsCompanyStyle.copy(fontSize = 19.sp, lineHeight = 25.sp),
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = when (outcome) {
+                    CdscResultOutcome.Allotted -> "Official CDSC returned an allotted result."
+                    CdscResultOutcome.NotAllotted ->
+                        "Official CDSC found the application, but no units were allotted."
+                    CdscResultOutcome.NotFound ->
+                        "Official CDSC did not return an application record."
+                },
+                modifier = Modifier.padding(top = 4.dp),
+                style = ResultsBodyStyle.copy(fontSize = 12.sp, lineHeight = 17.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    FullSheetActions(
+        primaryText = if (isLastAccount) "Done" else "Check next account",
+        secondaryText = "Close",
+        onPrimaryClick = if (isLastAccount) onDone else onNextAccount,
+        onSecondaryClick = onDone,
+    )
 }
 
 @Composable

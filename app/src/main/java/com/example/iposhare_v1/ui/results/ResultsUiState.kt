@@ -84,6 +84,7 @@ internal sealed interface CdscFlowUiState {
         val queue: List<CdscQueueAccount>,
         val currentIndex: Int,
         val request: CdscFallbackRequest,
+        val outcome: CdscResultOutcome? = null,
     ) : CdscFlowUiState {
         val currentAccount: CdscQueueAccount = queue[currentIndex]
     }
