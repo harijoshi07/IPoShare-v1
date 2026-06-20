@@ -101,6 +101,22 @@ Networking rules:
 - Treat captcha, result-source behavior, and MeroShare session handling as explicit data-layer concerns.
 - Do not copy sensitive request/response values into docs, tests, logs, or sample data.
 
+## Result Checking
+
+Use verified capital-specific adapters as the primary direct result source. Resolve an adapter from normalized issue-manager aliases; each adapter owns its remote DTOs, offering lookup, conservative matching rules, and response mapping.
+
+Result-check domain APIs must:
+
+- Stay independent of Android framework and provider DTO types.
+- Carry enough issue context to resolve the provider offering without relying on symbol alone.
+- Distinguish allotted, not allotted, not found, unavailable, unsupported-provider, and cancelled outcomes.
+- Require one unambiguous offering match before sending a BOID.
+- Map validation, transport, timeout, and malformed-response failures to technical failures, not allotment outcomes.
+
+Use CDSC only as a user-confirmed manual fallback through the official HTTPS site in a restricted Android WebView. Enable JavaScript and DOM storage only for the official Angular site. Block non-HTTPS requests, file access, downloads, popups, mixed content, and all other hosts. The WebView must not expose a JavaScript bridge, inject DOM/JavaScript, scrape APIs, intercept responses, or convert manual completion into an app result. Clear its history, cache, forms, cookies, and web storage when it closes.
+
+Never log complete result-check URLs or query parameters. Never persist provider sessions, captcha state, or result-check history.
+
 ## Persistence
 
 Use Room and DataStore for Android V1:

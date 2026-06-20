@@ -120,6 +120,8 @@ Results is complete for V1. It uses:
 
 Supported result-check states include validating, checking, allotted, not allotted, unavailable, not found, retry/error, and captcha-required fallback.
 
+Direct checking uses only verified issue-manager adapters. Muktinath Capital is the first confirmed captcha-free provider. Unsupported providers, ambiguous offering matches, and technical failures may offer the official CDSC site as a user-confirmed manual fallback; the app must not scrape CDSC or import a manual result.
+
 ### Portfolio
 
 Portfolio V1 is HAR-grounded and should stay limited to confirmed MeroShare holdings, share balance, transaction, and application-history data.
@@ -185,7 +187,7 @@ Recommended implementation targets:
 Future refinements:
 
 - Backend/API integration details.
-- Real result-source behavior and captcha edge cases.
+- Additional verified capital result adapters and provider-specific edge cases.
 - Portfolio trend persistence.
 - Production security decisions for stored MeroShare credentials and MPIN.
 - Accounts edge states such as delete confirmation, failed credential update, locked account, and add-another success return.

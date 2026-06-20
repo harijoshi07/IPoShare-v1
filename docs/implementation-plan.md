@@ -91,9 +91,50 @@ Implement the Results data integration in exactly one numbered step per agent tu
 15. Add Android Keystore AES-GCM BOID encryption and exclude the database from backup/device transfer.
 16. Add encrypted saved-BOID Room persistence, validation, duplicate detection, and repository.
 17. Move BOID input, saved selection, and persistence into `ResultsViewModel`.
-18. Analyze the user-supplied result-check HAR for provider contracts without storing sensitive values.
-19. Implement direct single BOID checks and replace the fake single-check outcome.
-20. Implement sequential batch and provider-dependent captcha flows, then remove remaining fake outcomes.
+18. Analyze the user-supplied result-check HAR for provider contracts without storing sensitive values. Done; the sanitized findings are recorded below and in ADR 0008.
+19. Add the result-check domain foundation: repository contract, request context, outcome models, and an issue-manager alias registry.
+20. Implement Muktinath offering resolution with conservative company/audience matching and an unambiguous-match requirement.
+21. Implement Muktinath single-result checks and map provider responses and technical failures into domain outcomes.
+22. Wire real single checking into `ResultsViewModel`, replacing fake delays/outcomes and requiring confirmation before CDSC fallback.
+23. Implement sequential saved-BOID batch checking with cancellation, partial results, and unresolved-account fallback.
+24. Add the restricted CDSC WebView manual fallback and clear all WebView state when it closes.
+25. Add further verified capital adapters one capital per atomic turn; unsupported providers continue to use CDSC fallback.
+
+### Confirmed Result-Check Contracts
+
+The supplied captures were inspected only for endpoint behavior, response shape, and provider constraints. Captured BOIDs, tokens, captcha identifiers, cookies, and response values must not be copied into the repository.
+
+Muktinath Capital:
+
+- Recognize normalized aliases for `Muktinath Capital Limited`.
+- Load available offerings with `GET /frontapi/en/ipo-allotment`.
+- Resolve an offering conservatively from company name, audience, symbol, and ShareSansar announcement metadata.
+- Normalize punctuation, `Color`/`Colour`, and legal suffixes when comparing company names.
+- Treat symbols only as supporting evidence because provider and ShareSansar symbols may differ.
+- Require exactly one credible offering match. Ambiguous or absent matches are unavailable for direct checking and should offer CDSC fallback.
+- Check a validated 16-digit BOID with `GET /frontapi/en/ipo-allotment/filter`, passing `companyId` and the BOID as query parameters.
+- Map `data.allotted` to allotted/not-allotted outcomes and read optional `allotment_detail.alloted_kitta` as allotted quantity.
+- Treat validation failures, malformed JSON, timeouts, and provider outages as technical failures rather than allotment outcomes.
+
+CDSC:
+
+- The three supplied CDSC captures describe the same contract.
+- The official site exposes captcha-backed APIs, but browser-origin/WAF enforcement rejects ordinary non-browser clients.
+- CDSC is therefore an explicit manual fallback loaded only from `https://iporesult.cdsc.com.np/` in a restricted WebView.
+- Enable JavaScript and DOM storage only because the official Angular site requires them.
+- Block non-HTTPS requests, file access, downloads, popups, mixed content, and navigation to any other host.
+- Do not scrape CDSC APIs, inject JavaScript, add a JavaScript bridge, intercept responses, or infer an outcome from the WebView.
+- Display the active BOID outside the WebView with an explicit copy action.
+- When fallback closes, clear WebView history, cache, form data, cookies, and web storage.
+
+Provider selection and privacy:
+
+- Capital-specific adapters own aliases, offering lookup, DTOs, matching rules, and result mapping.
+- Select an adapter from normalized issue-manager aliases.
+- Repository requests carry issue ID, company, symbol, announcement URL, issue manager, and BOID.
+- Save a newly entered BOID only after a valid provider response.
+- Keep existing host-only Ktor logging; never log complete URLs, query parameters, BOIDs, provider bodies, captcha data, cookies, or result history.
+- Never persist provider session state, captcha state, or result-check history.
 
 Repository and security constraints:
 
@@ -109,6 +150,6 @@ The current project preference is no automated testing. Verify implementation by
 
 ## Open Decisions
 
-- Real result-check providers, response shapes, throttling, and captcha rules.
+- Contracts, throttling, and captcha behavior for capital providers other than Muktinath.
 - Portfolio sync cadence and stored snapshot schema.
 - Whether settings/help live directly under Accounts or behind a separate secondary route.

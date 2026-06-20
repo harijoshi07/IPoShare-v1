@@ -8,7 +8,7 @@
 - `docs/architecture.md`: app-wide architecture, library, state, security, and KMP/CMP boundary rules.
 - `docs/implementation-plan.md`: staged Android/Compose implementation plan.
 - `docs/repo-map.md`: this file.
-- `docs/adr/`: architecture decision records for locked technical choices.
+- `docs/adr/`: architecture decision records for locked technical choices, including the capital-adapter/CDSC result-source strategy.
 - `settings.gradle.kts`, `build.gradle.kts`, `gradle/`, `gradlew`: Gradle project files.
 
 ## Android App
