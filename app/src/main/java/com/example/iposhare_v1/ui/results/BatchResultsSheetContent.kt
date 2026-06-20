@@ -77,7 +77,7 @@ internal fun BatchCheckingContent(
         )
         ResultSourceRow(
             title = state.currentAccount.displayLabel,
-            body = "${state.currentAccount.maskedBoid} • Issue manager • No captcha",
+            body = "${state.currentAccount.maskedBoid} • ${result.issueManagerSource}",
         )
         TextButton(
             onClick = onCancelClick,
@@ -155,7 +155,7 @@ internal fun BatchSummaryContent(
             text = if (state.cancelled) {
                 "${state.results.size} completed results were preserved."
             } else {
-                "${result.company} results from available result sources."
+                "${result.company} results from ${result.issueManagerSource}."
             },
             modifier = Modifier.padding(top = 4.dp),
             style = ResultsBodyStyle.copy(fontSize = 13.sp, lineHeight = 18.sp),

@@ -42,7 +42,7 @@ internal fun CdscFallbackScreen(
                 onCaptchaMismatch = {
                     captchaInput = ""
                     submitState = CdscSubmitUiState.Error(
-                        "Captcha did not match. A new captcha was loaded.",
+                        CdscTransportIssue.CaptchaMismatch,
                     )
                     submission = null
                     reloadRequest += 1

@@ -54,7 +54,15 @@ internal data class CdscCompanyShare(
 internal sealed interface CdscSubmitResult {
     data class Success(val outcome: CdscResultOutcome) : CdscSubmitResult
     data object CaptchaMismatch : CdscSubmitResult
-    data class Failure(val message: String) : CdscSubmitResult
+    data class Failure(val issue: CdscTransportIssue) : CdscSubmitResult
+}
+
+internal enum class CdscTransportIssue {
+    CaptchaMismatch,
+    CompanyMatchUnavailable,
+    Timeout,
+    MalformedResponse,
+    Unavailable,
 }
 
 internal fun CdscResultResponse.toSubmitResult(): CdscSubmitResult {
@@ -68,7 +76,7 @@ internal fun CdscResultResponse.toSubmitResult(): CdscSubmitResult {
             "invalid boid" in normalized ->
             CdscSubmitResult.Success(CdscResultOutcome.NotFound)
         "captcha" in normalized -> CdscSubmitResult.CaptchaMismatch
-        else -> CdscSubmitResult.Failure("CDSC could not complete this check.")
+        else -> CdscSubmitResult.Failure(CdscTransportIssue.Unavailable)
     }
 }
 

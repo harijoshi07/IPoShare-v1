@@ -16,10 +16,14 @@ internal data class ResultIssue(
     val meta: String,
     val status: String,
     val issueType: String,
+    val issueManager: String?,
     val tone: ResultTone,
     @DrawableRes val actionIconRes: Int,
     val actionDescription: String,
 )
+
+internal val ResultIssue.issueManagerSource: String
+    get() = issueManager?.let { "Issue manager • $it" } ?: "Issue manager"
 
 internal data class SavedBoidAccount(
     val id: String,

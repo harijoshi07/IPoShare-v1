@@ -20,13 +20,14 @@
 - `app/src/main/java/com/example/iposhare_v1/ui/navigation/`: Navigation 3 top-level shell, HTML-aligned bottom bar, serializable route keys, five-tab destination list, and top-level back stack state.
 - `app/src/main/java/com/example/iposhare_v1/ui/dashboard/`: Dashboard first-run shell, compact components, and local fake UI models.
 - `app/src/main/java/com/example/iposhare_v1/ui/issues/`: Issues state 1 list shell, issue card components, and local fake UI models.
-- `app/src/main/java/com/example/iposhare_v1/ui/results/`: Results catalog UI, ViewModel-backed single and sequential batch checks, partial-result cancellation, bottom-sheet states, and native CDSC captcha fallback using the hidden WebView transport and response contract.
+- `app/src/main/java/com/example/iposhare_v1/ui/results/`: Results catalog UI, encrypted labeled saved-BOID management, ViewModel-backed capital checks, explicit result-source/error states, and a saved/manual CDSC queue that runs one fresh hidden-WebView captcha session per account without a combined CDSC summary.
 - `app/src/main/java/com/example/iposhare_v1/ui/portfolio/`: Portfolio state 1 pre-login shell.
 - `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: Accounts state 1 empty applicant shell.
 - `app/src/main/java/com/example/iposhare_v1/ui/theme/`: IPO Share Warm Native Material 3 theme tokens, typography, shapes, and theme preview.
 - `app/src/main/java/com/example/iposhare_v1/domain/`: Platform-neutral issue, saved-BOID, and result-check models, repository contracts, and provider alias registry.
 - `app/src/main/java/com/example/iposhare_v1/data/remote/result/`: Internal adapter contract shared by verified capital result providers.
 - `app/src/main/java/com/example/iposhare_v1/data/remote/muktinath/`: Muktinath provider aliases, offering resolution, result DTOs/source, and domain response adapter.
+- `app/src/main/java/com/example/iposhare_v1/data/remote/prabhu/`: Prabhu provider aliases, company resolution, result DTOs/source, and domain response adapter.
 - `app/src/test/`: local unit test source set.
 - `app/src/androidTest/`: instrumented Android test source set.
 

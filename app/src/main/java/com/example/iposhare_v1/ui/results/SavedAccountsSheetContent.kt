@@ -76,11 +76,11 @@ internal fun SavedAccountsContent(
             }
         }
         ResultSourceRow(
-            title = "Issue manager • No captcha",
+            title = result.issueManagerSource,
             body = if (accounts.size == 1) {
-                "Default source for saved-account checking."
+                "Automatic direct check • No captcha"
             } else {
-                "${selectedAccountIds.size} accounts selected for this issue."
+                "${selectedAccountIds.size} accounts selected • No captcha"
             },
         )
         SheetActions(

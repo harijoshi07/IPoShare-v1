@@ -124,7 +124,7 @@ internal fun CdscFallbackSheet(
                 )
                 if (submitState is CdscSubmitUiState.Error) {
                     Text(
-                        text = submitState.message,
+                        text = submitState.issue.message,
                         modifier = Modifier.padding(top = 8.dp),
                         style = ResultsBodyStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
                         color = MaterialTheme.colorScheme.error,
@@ -282,8 +282,8 @@ private fun CaptchaImageBox(
                         .aspectRatio(3.75f),
                     contentScale = ContentScale.Fit,
                 )
-                CdscCaptchaUiState.Error -> Text(
-                    text = "Could not load",
+                is CdscCaptchaUiState.Error -> Text(
+                    text = state.issue.shortLabel,
                     style = ResultsPillStyle.copy(fontSize = 10.sp, lineHeight = 14.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -291,3 +291,26 @@ private fun CaptchaImageBox(
         }
     }
 }
+
+private val CdscTransportIssue.shortLabel: String
+    get() = when (this) {
+        CdscTransportIssue.CaptchaMismatch -> "Try again"
+        CdscTransportIssue.CompanyMatchUnavailable -> "No company match"
+        CdscTransportIssue.Timeout -> "Timed out"
+        CdscTransportIssue.MalformedResponse -> "Invalid response"
+        CdscTransportIssue.Unavailable -> "Could not load"
+    }
+
+private val CdscTransportIssue.message: String
+    get() = when (this) {
+        CdscTransportIssue.CaptchaMismatch ->
+            "Captcha did not match. A new captcha was loaded."
+        CdscTransportIssue.CompanyMatchUnavailable ->
+            "Official CDSC does not have an available company match for this issue."
+        CdscTransportIssue.Timeout ->
+            "Official CDSC timed out. Retry without changing the selected accounts."
+        CdscTransportIssue.MalformedResponse ->
+            "Official CDSC returned an invalid response. Reload and try again."
+        CdscTransportIssue.Unavailable ->
+            "Official CDSC is unavailable. Retry this account when the service recovers."
+    }

@@ -57,7 +57,13 @@ internal sealed interface SingleResultCheckUiState {
 
 internal enum class CdscFallbackReason {
     UnsupportedProvider,
-    TechnicalFailure,
+    InvalidRequest,
+    OfferingNotFound,
+    AmbiguousOffering,
+    Timeout,
+    MalformedResponse,
+    ProviderUnavailable,
+    Unknown,
 }
 
 internal sealed interface CdscFlowUiState {
@@ -68,6 +74,7 @@ internal sealed interface CdscFlowUiState {
         val savedAccounts: List<SavedBoidAccount>,
         val selectedIds: Set<String>,
         val manualBoid: String,
+        val notice: CdscSelectionNotice? = null,
     ) : CdscFlowUiState {
         val canStart: Boolean =
             savedAccounts.any { account ->
@@ -88,6 +95,10 @@ internal sealed interface CdscFlowUiState {
     ) : CdscFlowUiState {
         val currentAccount: CdscQueueAccount = queue[currentIndex]
     }
+}
+
+internal enum class CdscSelectionNotice {
+    SelectedAccountDeleted,
 }
 
 internal enum class CdscFlowOrigin {

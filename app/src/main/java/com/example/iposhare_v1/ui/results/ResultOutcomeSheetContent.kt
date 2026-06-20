@@ -65,7 +65,11 @@ internal fun OutcomeContent(
     }
     ResultInfoRow(
         title = account?.displayLabel ?: outcome.infoTitle(boid),
-        body = account?.let { "${it.maskedBoid}\n${outcome.infoBody}" } ?: outcome.infoBody,
+        body = buildList {
+            account?.let { add(it.maskedBoid) }
+            add(result.issueManagerSource)
+            add(outcome.infoBody)
+        }.joinToString("\n"),
     )
     FullSheetActions(
         primaryText = outcome.primaryText,
@@ -224,7 +228,7 @@ private val ResultOutcome.secondaryText: String
 
 private val ResultOutcome.infoBody: String
     get() = when (this) {
-        ResultOutcome.Allotted -> "Checked from the available result source."
+        ResultOutcome.Allotted -> "The issue manager returned an allotted result."
         ResultOutcome.NotAllotted -> "Application record was found, but no units were allotted."
         ResultOutcome.NotFound -> "No application record was returned for this BOID."
     }

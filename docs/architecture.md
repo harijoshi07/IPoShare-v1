@@ -113,7 +113,15 @@ Result-check domain APIs must:
 - Require one unambiguous offering match before sending a BOID.
 - Map validation, transport, timeout, and malformed-response failures to technical failures, not allotment outcomes.
 
-Use CDSC only as a user-confirmed captcha fallback in native Compose UI. Show an editable BOID field, captcha entry, provider-supplied captcha PNG, and reload; never display CDSC website UI or stack it over another result sheet. The proven transport loads the CDSC origin in a hidden WebView, uses the IPOManagerz desktop Chrome user agent and same-origin requests with included credentials, and returns response envelopes through a narrowly scoped JavaScript bridge. Resolve the company share in the same captcha script before submission, then map the response back into the existing single or batch result state. Destroy the WebView and remove its bridge when the fallback closes. Keep captcha identifiers, images, entered text, and responses in memory only.
+Use CDSC only as a user-confirmed captcha fallback in native Compose UI. Before loading a captcha, show saved accounts plus an optional manually entered BOID and snapshot the selected queue in saved-account order. Check exactly one account per captcha, display its native result immediately, and require an explicit next-account action that creates a fresh hidden-WebView session. Do not create a combined CDSC summary. The proven transport loads the CDSC origin with the IPOManagerz desktop Chrome user agent, uses same-origin requests with included credentials, and returns response envelopes through a narrowly scoped JavaScript bridge. Destroy the WebView and remove its bridge on account advancement or close. Keep queue outcomes, captcha identifiers, images, entered text, and responses in memory only.
+
+Result-source and error rules:
+
+- Label automatic checks with the issue-manager source and manual checks as `Official CDSC`.
+- Keep timeout, malformed-response, provider-unavailable, missing-match, and ambiguous-match states distinct.
+- Preserve account selection during captcha reload and retry.
+- Treat a deleted selected account as an explicit selection error rather than silently skipping it.
+- Reset all CDSC selection, queue, captcha, submission, and outcome state when the flow closes.
 
 Never log complete result-check URLs or query parameters. Never persist provider sessions, captcha state, or result-check history.
 

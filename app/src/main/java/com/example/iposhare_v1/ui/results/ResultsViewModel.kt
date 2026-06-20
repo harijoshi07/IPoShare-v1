@@ -358,7 +358,12 @@ internal class ResultsViewModel(
             } else {
                 selecting.selectedIds + selectionId
             }
-            current.copy(cdscFlow = selecting.copy(selectedIds = selectedIds))
+            current.copy(
+                cdscFlow = selecting.copy(
+                    selectedIds = selectedIds,
+                    notice = null,
+                ),
+            )
         }
     }
 
@@ -367,7 +372,12 @@ internal class ResultsViewModel(
         resultControls.update { current ->
             val selecting = current.cdscFlow as? CdscFlowUiState.Selecting
                 ?: return@update current
-            current.copy(cdscFlow = selecting.copy(manualBoid = numericBoid))
+            current.copy(
+                cdscFlow = selecting.copy(
+                    manualBoid = numericBoid,
+                    notice = null,
+                ),
+            )
         }
     }
 
@@ -376,6 +386,27 @@ internal class ResultsViewModel(
         val controls = resultControls.value
         val selecting = controls.cdscFlow as? CdscFlowUiState.Selecting ?: return
         val savedById = currentSavedBoids().associateBy(SavedBoid::id)
+        val missingSelectedAccount = selecting.savedAccounts.any { account ->
+            savedCdscSelectionId(account.id) in selecting.selectedIds &&
+                account.id !in savedById
+        }
+        if (missingSelectedAccount) {
+            val availableAccounts = currentSavedBoids().map(SavedBoid::toUiAccount)
+            resultControls.update { current ->
+                current.copy(
+                    cdscFlow = selecting.copy(
+                        savedAccounts = availableAccounts,
+                        selectedIds = selecting.selectedIds.intersect(
+                            availableAccounts.mapTo(mutableSetOf()) { account ->
+                                savedCdscSelectionId(account.id)
+                            } + MANUAL_CDSC_SELECTION_ID,
+                        ),
+                        notice = CdscSelectionNotice.SelectedAccountDeleted,
+                    ),
+                )
+            }
+            return
+        }
         val queue = buildList {
             selecting.savedAccounts.forEach { account ->
                 val selectionId = savedCdscSelectionId(account.id)
@@ -645,7 +676,7 @@ private fun ResultCheckOutcome.toUiState(): SingleResultCheckUiState = when (thi
         CdscFallbackReason.UnsupportedProvider,
     )
     is ResultCheckOutcome.Unavailable -> SingleResultCheckUiState.ConfirmCdscFallback(
-        CdscFallbackReason.TechnicalFailure,
+        reason.toCdscFallbackReason(),
     )
     ResultCheckOutcome.Cancelled -> SingleResultCheckUiState.Idle
 }
@@ -675,14 +706,46 @@ private fun ResultCheckOutcome.toBatchResult(account: SavedBoidAccount): BatchRe
         label = "Not found",
         tone = BatchResultTone.NotFound,
     )
-    is ResultCheckOutcome.Unavailable,
-    ResultCheckOutcome.UnsupportedProvider,
-    ResultCheckOutcome.Cancelled -> BatchResult(
+    is ResultCheckOutcome.Unavailable -> BatchResult(
         account = account,
-        detail = "Could not complete direct checking",
+        detail = reason.toBatchFailureDetail(),
         label = "Unresolved",
         tone = BatchResultTone.Unresolved,
     )
+    ResultCheckOutcome.UnsupportedProvider -> BatchResult(
+        account = account,
+        detail = "No verified issue-manager adapter is available",
+        label = "Unresolved",
+        tone = BatchResultTone.Unresolved,
+    )
+    ResultCheckOutcome.Cancelled -> BatchResult(
+        account = account,
+        detail = "Direct checking was cancelled",
+        label = "Unresolved",
+        tone = BatchResultTone.Unresolved,
+    )
+}
+
+private fun ResultCheckUnavailableReason.toCdscFallbackReason(): CdscFallbackReason =
+    when (this) {
+        ResultCheckUnavailableReason.InvalidRequest -> CdscFallbackReason.InvalidRequest
+        ResultCheckUnavailableReason.OfferingNotFound -> CdscFallbackReason.OfferingNotFound
+        ResultCheckUnavailableReason.AmbiguousOffering -> CdscFallbackReason.AmbiguousOffering
+        ResultCheckUnavailableReason.Timeout -> CdscFallbackReason.Timeout
+        ResultCheckUnavailableReason.MalformedResponse -> CdscFallbackReason.MalformedResponse
+        ResultCheckUnavailableReason.ProviderUnavailable ->
+            CdscFallbackReason.ProviderUnavailable
+        ResultCheckUnavailableReason.Unknown -> CdscFallbackReason.Unknown
+    }
+
+private fun ResultCheckUnavailableReason.toBatchFailureDetail(): String = when (this) {
+    ResultCheckUnavailableReason.InvalidRequest -> "The direct request was invalid"
+    ResultCheckUnavailableReason.OfferingNotFound -> "No matching issue-manager offering"
+    ResultCheckUnavailableReason.AmbiguousOffering -> "Multiple issue-manager offerings matched"
+    ResultCheckUnavailableReason.Timeout -> "The issue-manager source timed out"
+    ResultCheckUnavailableReason.MalformedResponse -> "The issue-manager response was malformed"
+    ResultCheckUnavailableReason.ProviderUnavailable -> "The issue-manager source is unavailable"
+    ResultCheckUnavailableReason.Unknown -> "Direct checking could not complete"
 }
 
 private sealed interface CatalogLoad {

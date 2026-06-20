@@ -99,7 +99,8 @@ Implement the Results data integration in exactly one numbered step per agent tu
 23. Implement sequential saved-BOID batch checking with cancellation, partial results, and unresolved-account fallback. Done.
 24. Add the native Results state-17 CDSC fallback with exclusive sheet presentation, live captcha/reload, result submission, and return to single or batch result sheets. Done.
 25. Add the verified Prabhu Capital adapter from the supplied captures. Done.
-26. Add further verified capital adapters one capital per atomic turn; unsupported providers continue to use CDSC fallback.
+26. Add further verified capital adapters one capital per atomic turn after the revised
+    Results completion sequence; unsupported providers continue to use CDSC fallback.
 
 Complete the revised Results account and CDSC flow in exactly one numbered step per
 agent turn:
@@ -112,7 +113,9 @@ agent turn:
 4. Implement one-captcha-per-account sequential CDSC checks without a combined CDSC
    summary. Done.
 5. Finish Results error/source states, reset behavior, and documentation, then resume
-   additional capital adapters.
+   additional capital adapters. Done.
+
+Next Results work resumes step 26: add one verified capital adapter per atomic turn.
 
 ### Confirmed Result-Check Contracts
 
@@ -145,10 +148,10 @@ CDSC:
 
 - The three supplied CDSC captures describe the same contract.
 - The supplied contract returns a base64 PNG captcha, captcha identifier, company list, and captcha-backed result response.
-- State 17 is native UI only: editable BOID, captcha entry, provider captcha image, and reload. Do not show CDSC website UI.
+- State 17 is native UI only: saved/manual account selection, captcha entry, provider captcha image, and reload. Do not show CDSC website UI.
 - Use the proven IPOManagerz hidden-WebView transport: load the CDSC origin with its desktop Chrome user agent, send same-origin requests with included credentials, and return sanitized response envelopes through a narrowly scoped JavaScript bridge.
 - Generate a captcha UUID before the first reload request and resolve one CDSC company-share entry inside the same captcha script using symbol, audience, and normalized company name.
-- Map the CDSC response into the existing single-result outcome or replace the matching unresolved batch row.
+- Check one queued account per captcha, show its outcome immediately, and never create a combined CDSC summary.
 - Keep captcha identifiers, image data, entered captcha text, and result responses in memory only.
 
 Provider selection and privacy:

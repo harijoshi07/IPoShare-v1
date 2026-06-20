@@ -125,7 +125,7 @@ internal fun ResultCheckSheet(
                     result = result,
                     boid = boid,
                     account = activeSavedAccount,
-                    reason = fallbackReason ?: CdscFallbackReason.TechnicalFailure,
+                    reason = fallbackReason ?: CdscFallbackReason.Unknown,
                     onPrimaryClick = onPrimaryClick,
                     onSecondaryClick = onSecondaryClick,
                     onCloseClick = onCloseClick,
@@ -278,12 +278,24 @@ private fun CdscFallbackConfirmationContent(
         onCloseClick = onCloseClick,
     )
     ResultSourceRow(
-        title = "Official CDSC fallback",
+        title = result.issueManagerSource,
         body = when (reason) {
             CdscFallbackReason.UnsupportedProvider ->
-                "Direct checking is not supported for this issue manager."
-            CdscFallbackReason.TechnicalFailure ->
-                "The issue manager result source could not complete this check."
+                "No verified direct adapter is available."
+            CdscFallbackReason.InvalidRequest ->
+                "The direct result request was invalid."
+            CdscFallbackReason.OfferingNotFound ->
+                "No matching company offering was available."
+            CdscFallbackReason.AmbiguousOffering ->
+                "More than one company offering matched."
+            CdscFallbackReason.Timeout ->
+                "The direct result source timed out."
+            CdscFallbackReason.MalformedResponse ->
+                "The direct result source returned an invalid response."
+            CdscFallbackReason.ProviderUnavailable ->
+                "The direct result source is unavailable."
+            CdscFallbackReason.Unknown ->
+                "The direct result source could not complete this check."
         },
         warning = true,
     )

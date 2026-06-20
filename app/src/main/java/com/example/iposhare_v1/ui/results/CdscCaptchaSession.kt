@@ -5,6 +5,8 @@ import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.size
@@ -22,17 +24,18 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import java.util.UUID
+import kotlinx.coroutines.delay
 
 internal sealed interface CdscCaptchaUiState {
     data object Loading : CdscCaptchaUiState
     data class Ready(val image: ImageBitmap) : CdscCaptchaUiState
-    data object Error : CdscCaptchaUiState
+    data class Error(val issue: CdscTransportIssue) : CdscCaptchaUiState
 }
 
 internal sealed interface CdscSubmitUiState {
     data object Idle : CdscSubmitUiState
     data object Submitting : CdscSubmitUiState
-    data class Error(val message: String) : CdscSubmitUiState
+    data class Error(val issue: CdscTransportIssue) : CdscSubmitUiState
 }
 
 internal data class CdscSubmission(
@@ -59,6 +62,7 @@ internal fun CdscCaptchaSession(
     val latestOnResult by rememberUpdatedState(onResult)
     var webView by remember { mutableStateOf<WebView?>(null) }
     var isReady by remember { mutableStateOf(false) }
+    var mainFrameFailed by remember { mutableStateOf(false) }
     var captchaIdentifier by remember(request) {
         mutableStateOf(UUID.randomUUID().toString())
     }
@@ -70,25 +74,24 @@ internal fun CdscCaptchaSession(
                     captchaIdentifier = response.identifier
                     companyShareId = response.companyShareId
                     latestOnStateChange(CdscCaptchaUiState.Ready(response.image))
-                } ?: latestOnStateChange(CdscCaptchaUiState.Error)
+                } ?: latestOnStateChange(
+                    CdscCaptchaUiState.Error(CdscTransportIssue.MalformedResponse),
+                )
             },
             onResultResponse = { payload ->
                 when (val result = payload.toSubmitResult()) {
                     is CdscSubmitResult.Success -> latestOnResult(result.outcome)
                     CdscSubmitResult.CaptchaMismatch -> latestOnCaptchaMismatch()
                     is CdscSubmitResult.Failure ->
-                        latestOnSubmitStateChange(CdscSubmitUiState.Error(result.message))
+                        latestOnSubmitStateChange(CdscSubmitUiState.Error(result.issue))
                 }
             },
             onError = { message ->
+                val issue = message.toCdscTransportIssue()
                 if (companyShareId == null) {
-                    latestOnStateChange(CdscCaptchaUiState.Error)
+                    latestOnStateChange(CdscCaptchaUiState.Error(issue))
                 }
-                latestOnSubmitStateChange(
-                    CdscSubmitUiState.Error(
-                        message.ifBlank { "CDSC result check failed." },
-                    ),
-                )
+                latestOnSubmitStateChange(CdscSubmitUiState.Error(issue))
             },
         )
     }
@@ -106,7 +109,26 @@ internal fun CdscCaptchaSession(
                 addJavascriptInterface(bridge, BRIDGE_NAME)
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView, url: String) {
-                        isReady = true
+                        if (!mainFrameFailed) {
+                            isReady = true
+                        }
+                    }
+
+                    override fun onReceivedError(
+                        view: WebView,
+                        request: WebResourceRequest,
+                        error: WebResourceError,
+                    ) {
+                        if (request.isForMainFrame) {
+                            mainFrameFailed = true
+                            isReady = false
+                            latestOnStateChange(
+                                CdscCaptchaUiState.Error(CdscTransportIssue.Unavailable),
+                            )
+                            latestOnSubmitStateChange(
+                                CdscSubmitUiState.Error(CdscTransportIssue.Unavailable),
+                            )
+                        }
                     }
                 }
                 loadUrl(CDSC_ORIGIN)
@@ -116,8 +138,26 @@ internal fun CdscCaptchaSession(
     )
 
     LaunchedEffect(webView, isReady, reloadRequest) {
+        if (webView != null && !isReady) {
+            delay(CDSC_TIMEOUT_MILLIS)
+            if (!isReady) {
+                latestOnStateChange(
+                    CdscCaptchaUiState.Error(CdscTransportIssue.Timeout),
+                )
+                latestOnSubmitStateChange(
+                    CdscSubmitUiState.Error(CdscTransportIssue.Timeout),
+                )
+            }
+        }
+    }
+
+    LaunchedEffect(webView, isReady, reloadRequest) {
         val view = webView
-        if (view != null && isReady) {
+        if (view != null && !isReady && reloadRequest > 0) {
+            mainFrameFailed = false
+            latestOnStateChange(CdscCaptchaUiState.Loading)
+            view.loadUrl(CDSC_ORIGIN)
+        } else if (view != null && isReady) {
             latestOnStateChange(CdscCaptchaUiState.Loading)
             view.evaluateJavascript(
                 captchaScript(
@@ -159,6 +199,13 @@ internal fun CdscCaptchaSession(
     }
 }
 
+private fun String.toCdscTransportIssue(): CdscTransportIssue = when (this) {
+    "CDSC_COMPANY_MATCH" -> CdscTransportIssue.CompanyMatchUnavailable
+    "CDSC_TIMEOUT" -> CdscTransportIssue.Timeout
+    "CDSC_MALFORMED_RESPONSE" -> CdscTransportIssue.MalformedResponse
+    else -> CdscTransportIssue.Unavailable
+}
+
 private class CdscResultBridge(
     private val onCaptchaResponse: (String) -> Unit,
     private val onResultResponse: (String) -> Unit,
@@ -184,6 +231,7 @@ private class CdscResultBridge(
 
 private const val BRIDGE_NAME = "IpoResultBridge"
 private const val CDSC_ORIGIN = "https://iporesult.cdsc.com.np/"
+private const val CDSC_TIMEOUT_MILLIS = 20_000L
 private const val CDSC_USER_AGENT =
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) " +
         "AppleWebKit/537.36 (KHTML, like Gecko) " +

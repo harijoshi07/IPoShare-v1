@@ -24,6 +24,7 @@ internal fun PublicIssue.toResultIssue(): ResultIssue {
         ).joinToString(" • "),
         status = resultAvailability.toLabel(),
         issueType = type.toLabel(),
+        issueManager = issueManager,
         tone = tone,
         actionIconRes = if (tone == ResultTone.Published) {
             R.drawable.ic_arrow_right

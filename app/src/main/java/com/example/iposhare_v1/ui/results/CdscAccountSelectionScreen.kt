@@ -95,6 +95,22 @@ internal fun CdscAccountSelectionScreen(
                     style = ResultsBodyStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (state.notice == CdscSelectionNotice.SelectedAccountDeleted) {
+                    Text(
+                        text = "A selected saved account was deleted. Review the remaining selection.",
+                        modifier = Modifier.padding(top = 10.dp),
+                        style = ResultsBodyStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                if (state.savedAccounts.isEmpty()) {
+                    Text(
+                        text = "No saved accounts are available. Enter another BOID below.",
+                        modifier = Modifier.padding(top = 10.dp),
+                        style = ResultsBodyStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Column(
                     modifier = Modifier.padding(top = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),

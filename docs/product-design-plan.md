@@ -126,6 +126,8 @@ Direct checking uses only verified issue-manager adapters. Muktinath Capital and
 
 The CDSC fallback follows Results board state 17 and never displays CDSC website UI. Opening it replaces the active result sheet rather than stacking over it. Before captcha loading, users choose from saved accounts and an optional manually entered BOID; fallback-triggering accounts are preselected, and starting the flow snapshots the chosen accounts in saved-account order. CDSC then checks exactly one account per captcha, shows that account's native result immediately, and uses `Check next account` to create a fresh captcha session. The final account uses `Done` and closes the result checker without creating a combined CDSC summary. Captcha identifiers, images, and entered text are ephemeral and must not be persisted or logged.
 
+Automatic outcomes identify the issue manager as their source; captcha-backed outcomes identify `Official CDSC`. Retry and captcha reload preserve the selected queue. Empty saved-account, deleted selection, unavailable company match, timeout, malformed response, and provider-unavailable states remain explicit.
+
 ### Portfolio
 
 Portfolio V1 is HAR-grounded and should stay limited to confirmed MeroShare holdings, share balance, transaction, and application-history data.

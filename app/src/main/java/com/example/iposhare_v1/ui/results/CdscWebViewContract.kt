@@ -14,6 +14,13 @@ internal fun captchaScript(
 ): String =
     """
         (function() {
+          function fetchWithTimeout(url, options) {
+            var controller = new AbortController();
+            var timer = setTimeout(function() { controller.abort(); }, 20000);
+            options.signal = controller.signal;
+            return fetch(url, options).finally(function() { clearTimeout(timer); });
+          }
+
           function normalize(value) {
             return (value || '')
               .toLowerCase()
@@ -42,7 +49,7 @@ internal fun captchaScript(
           }
 
           function resolveCompanyShare() {
-            return fetch('/result/companyShares/fileUploaded', {
+            return fetchWithTimeout('/result/companyShares/fileUploaded', {
               method: 'GET',
               credentials: 'include',
               headers: {
@@ -64,7 +71,7 @@ internal fun captchaScript(
                 });
                 var selected = preferredShare(matches);
                 if (!selected) {
-                  throw new Error('No CDSC company share match for ' + ${symbol.jsQuoted()});
+                  throw new Error('CDSC_COMPANY_MATCH');
                 }
                 return selected;
               });
@@ -72,7 +79,7 @@ internal fun captchaScript(
           }
 
           resolveCompanyShare().then(function(companyShare) {
-            return fetch('/result/captcha/reload/' + ${captchaIdentifier.jsQuoted()}, {
+            return fetchWithTimeout('/result/captcha/reload/' + ${captchaIdentifier.jsQuoted()}, {
               method: 'POST',
               credentials: 'include',
               headers: {
@@ -86,7 +93,6 @@ internal fun captchaScript(
                 IpoResultBridge.onCaptcha(JSON.stringify({
                   status: response.status,
                   ok: response.ok,
-                  url: response.url,
                   contentType: response.headers.get('content-type') || '',
                   companyShareId: companyShare.id,
                   companyShareName: companyShare.name || '',
@@ -95,7 +101,15 @@ internal fun captchaScript(
               });
             });
           }).catch(function(error) {
-            IpoResultBridge.onError('Captcha fetch failed: ' + error.message);
+            IpoResultBridge.onError(
+              error.message === 'CDSC_COMPANY_MATCH'
+                ? 'CDSC_COMPANY_MATCH'
+                : error.name === 'AbortError'
+                  ? 'CDSC_TIMEOUT'
+                  : error.name === 'SyntaxError'
+                    ? 'CDSC_MALFORMED_RESPONSE'
+                    : 'CDSC_UNAVAILABLE'
+            );
           });
         })();
     """.trimIndent()
@@ -108,7 +122,14 @@ internal fun resultScript(
 ): String =
     """
         (function() {
-          fetch('/result/result/check', {
+          function fetchWithTimeout(url, options) {
+            var controller = new AbortController();
+            var timer = setTimeout(function() { controller.abort(); }, 20000);
+            options.signal = controller.signal;
+            return fetch(url, options).finally(function() { clearTimeout(timer); });
+          }
+
+          fetchWithTimeout('/result/result/check', {
             method: 'POST',
             credentials: 'include',
             headers: {
@@ -129,13 +150,14 @@ internal fun resultScript(
               IpoResultBridge.onResult(JSON.stringify({
                 status: response.status,
                 ok: response.ok,
-                url: response.url,
                 contentType: response.headers.get('content-type') || '',
                 body: body
               }));
             });
           }).catch(function(error) {
-            IpoResultBridge.onError('Result fetch failed: ' + error.message);
+            IpoResultBridge.onError(
+              error.name === 'AbortError' ? 'CDSC_TIMEOUT' : 'CDSC_UNAVAILABLE'
+            );
           });
         })();
     """.trimIndent()
@@ -159,12 +181,9 @@ internal fun String.toCaptchaResponse(): CdscCaptchaResponse? {
 
 internal fun String.toSubmitResult(): CdscSubmitResult {
     val envelope = runCatching { JSONObject(this) }.getOrNull()
-        ?: return CdscSubmitResult.Failure("CDSC returned an invalid response.")
+        ?: return CdscSubmitResult.Failure(CdscTransportIssue.MalformedResponse)
     val response = runCatching { JSONObject(envelope.optString("body")) }.getOrNull()
-        ?: return CdscSubmitResult.Failure(
-            "Could not check result from CDSC. HTTP " +
-                "${envelope.optInt("status")} ${envelope.optString("contentType")}",
-        )
+        ?: return CdscSubmitResult.Failure(CdscTransportIssue.MalformedResponse)
     return CdscResultResponse(
         success = response.optBoolean("success", false),
         message = response.optString("message"),
