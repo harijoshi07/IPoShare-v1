@@ -1,0 +1,120 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "c95cfd397edfbe29c2981c1adb5f527c",
+    "entities": [
+      {
+        "tableName": "public_issues",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`provider_id` TEXT NOT NULL, `company_name` TEXT NOT NULL, `symbol` TEXT NOT NULL, `status` TEXT NOT NULL, `type` TEXT NOT NULL, `result_availability` TEXT NOT NULL, `opening_date` TEXT, `closing_date` TEXT, `final_date` TEXT, `issue_manager` TEXT, `price_per_unit` REAL, `units` INTEGER, `announcement_url` TEXT, PRIMARY KEY(`provider_id`))",
+        "fields": [
+          {
+            "fieldPath": "providerId",
+            "columnName": "provider_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "companyName",
+            "columnName": "company_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "symbol",
+            "columnName": "symbol",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resultAvailability",
+            "columnName": "result_availability",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "openingDate",
+            "columnName": "opening_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "closingDate",
+            "columnName": "closing_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "finalDate",
+            "columnName": "final_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "issueManager",
+            "columnName": "issue_manager",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pricePerUnit",
+            "columnName": "price_per_unit",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "units",
+            "columnName": "units",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "announcementUrl",
+            "columnName": "announcement_url",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "provider_id"
+          ]
+        }
+      },
+      {
+        "tableName": "issue_cache_metadata",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `last_successful_refresh_epoch_millis` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSuccessfulRefreshEpochMillis",
+            "columnName": "last_successful_refresh_epoch_millis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c95cfd397edfbe29c2981c1adb5f527c')"
+    ]
+  }
+}

@@ -5,10 +5,10 @@ import com.example.iposhare_v1.domain.model.IssueStatus
 import com.example.iposhare_v1.domain.model.IssueType
 import com.example.iposhare_v1.domain.model.PublicIssue
 import com.example.iposhare_v1.domain.model.ResultAvailability
-import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import kotlin.time.Clock
 
 private const val SHARE_SANSAR_STATUS_OPEN = 0
 private const val SHARE_SANSAR_STATUS_CLOSED = 1
