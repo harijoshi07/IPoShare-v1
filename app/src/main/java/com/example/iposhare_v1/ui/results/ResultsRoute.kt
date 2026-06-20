@@ -39,10 +39,18 @@ fun ResultsScreen(
         onCloseResultCheck = viewModel::closeResultCheck,
         onCheckSingleResult = viewModel::checkSingleResult,
         onCancelSingleResult = viewModel::cancelSingleResult,
+        onCheckSelectedSavedBoids = viewModel::checkSelectedSavedBoids,
+        onCancelBatchCheck = viewModel::cancelBatchCheck,
+        onResetBatchCheck = viewModel::resetBatchCheck,
+        onBatchCdscFallbackRequested = {
+            viewModel.nextUnresolvedBatchBoid()?.let(onCdscFallbackRequested)
+        },
+        onCdscFallbackRequested = {
+            viewModel.currentSingleBoidForFallback()?.let(onCdscFallbackRequested)
+        },
         modifier = modifier,
         onSearchActiveChange = onSearchActiveChange,
         onFilterSheetActiveChange = onFilterSheetActiveChange,
         onResultCheckSheetActiveChange = onResultCheckSheetActiveChange,
-        onCdscFallbackRequested = onCdscFallbackRequested,
     )
 }

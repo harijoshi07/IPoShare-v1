@@ -18,6 +18,7 @@ internal data class ResultsUiState(
     val selectedAccountIds: Set<String> = emptySet(),
     val activeResultIssue: PublicIssue? = null,
     val singleCheck: SingleResultCheckUiState = SingleResultCheckUiState.Idle,
+    val batchCheck: BatchResultCheckUiState = BatchResultCheckUiState.Idle,
 )
 
 internal enum class ResultsStatusFilter {
@@ -55,4 +56,20 @@ internal sealed interface SingleResultCheckUiState {
 internal enum class CdscFallbackReason {
     UnsupportedProvider,
     TechnicalFailure,
+}
+
+internal sealed interface BatchResultCheckUiState {
+    data object Idle : BatchResultCheckUiState
+
+    data class Checking(
+        val currentIndex: Int,
+        val totalCount: Int,
+        val currentAccount: SavedBoidAccount,
+        val completedResults: List<BatchResult>,
+    ) : BatchResultCheckUiState
+
+    data class Summary(
+        val results: List<BatchResult>,
+        val cancelled: Boolean,
+    ) : BatchResultCheckUiState
 }

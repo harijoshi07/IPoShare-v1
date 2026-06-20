@@ -37,12 +37,10 @@ import com.example.iposhare_v1.ui.theme.IpoWarningContainer
 @Composable
 internal fun BatchCheckingContent(
     result: ResultIssue,
-    accounts: List<SavedBoidAccount>,
+    state: BatchResultCheckUiState.Checking,
     onCancelClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val currentIndex = if (accounts.size > 1) 1 else 0
-    val currentAccount = accounts.getOrNull(currentIndex)
     Column(modifier = modifier) {
         Box(
             modifier = Modifier
@@ -57,7 +55,7 @@ internal fun BatchCheckingContent(
             )
         }
         Text(
-            text = "Checking ${currentIndex + 1} of ${accounts.size}",
+            text = "Checking ${state.currentIndex + 1} of ${state.totalCount}",
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 13.dp),
@@ -66,7 +64,7 @@ internal fun BatchCheckingContent(
             textAlign = TextAlign.Center,
         )
         Text(
-            text = "Looking up ${result.company} for ${accounts.size} selected accounts.",
+            text = "Looking up ${result.company} for ${state.totalCount} selected accounts.",
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 6.dp),
@@ -74,10 +72,12 @@ internal fun BatchCheckingContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        BatchProgress(progress = (currentIndex + 1f) / accounts.size.coerceAtLeast(1))
+        BatchProgress(
+            progress = (state.currentIndex + 1f) / state.totalCount.coerceAtLeast(1),
+        )
         ResultSourceRow(
             title = "Issue manager • No captcha",
-            body = "Current account: BOID ending ${currentAccount?.ending.orEmpty()}",
+            body = "Current account: BOID ending ${state.currentAccount.ending}",
         )
         TextButton(
             onClick = onCancelClick,
@@ -115,36 +115,48 @@ private fun BatchProgress(
 @Composable
 internal fun BatchSummaryContent(
     result: ResultIssue,
-    accounts: List<SavedBoidAccount>,
-    retryResolved: Boolean,
+    state: BatchResultCheckUiState.Summary,
     onPrimaryClick: () -> Unit,
     onSecondaryClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val results = batchResults(accounts = accounts, retryResolved = retryResolved)
+    val unresolvedCount = state.results.count { result ->
+        result.tone == BatchResultTone.Unresolved
+    }
+    val hasWarning = state.cancelled || unresolvedCount > 0
     Column(modifier = modifier) {
         Surface(
             modifier = Modifier.size(48.dp),
             shape = RoundedCornerShape(15.dp),
-            color = IpoSuccessContainer,
-            contentColor = IpoSuccess,
+            color = if (hasWarning) IpoWarningContainer else IpoSuccessContainer,
+            contentColor = if (hasWarning) IpoWarning else IpoSuccess,
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_check),
+                    painter = painterResource(
+                        if (hasWarning) R.drawable.ic_warning else R.drawable.ic_check,
+                    ),
                     contentDescription = null,
                     modifier = Modifier.size(26.dp),
                 )
             }
         }
         Text(
-            text = "${accounts.size} accounts checked",
+            text = if (state.cancelled) {
+                "Batch check cancelled"
+            } else {
+                "${state.results.size} accounts checked"
+            },
             modifier = Modifier.padding(top = 10.dp),
             style = ResultsCompanyStyle.copy(fontSize = 20.sp, lineHeight = 26.sp),
             color = MaterialTheme.colorScheme.onBackground,
         )
         Text(
-            text = "${result.company} results from issue manager.",
+            text = if (state.cancelled) {
+                "${state.results.size} completed results were preserved."
+            } else {
+                "${result.company} results from issue manager."
+            },
             modifier = Modifier.padding(top = 4.dp),
             style = ResultsBodyStyle.copy(fontSize = 13.sp, lineHeight = 18.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -153,14 +165,14 @@ internal fun BatchSummaryContent(
             modifier = Modifier.padding(top = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            results.forEach { batchResult ->
+            state.results.forEach { batchResult ->
                 BatchSummaryRow(result = batchResult)
             }
         }
         FullSheetActions(
             primaryText = "Done",
-            secondaryText = if (results.any { it.tone == BatchResultTone.CouldNotCheck }) {
-                "Retry failed"
+            secondaryText = if (unresolvedCount > 0) {
+                "Check unresolved on CDSC"
             } else {
                 "Check saved accounts"
             },
@@ -214,88 +226,18 @@ private fun BatchSummaryRow(
     }
 }
 
-@Composable
-internal fun BatchCaptchaContent(
-    account: SavedBoidAccount?,
-    captcha: String,
-    onCaptchaChange: (String) -> Unit,
-    onPrimaryClick: () -> Unit,
-    onSecondaryClick: () -> Unit,
-    onCloseClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "CDSC needs captcha",
-                    style = ResultsCompanyStyle.copy(fontSize = 20.sp, lineHeight = 26.sp),
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    text = "Captcha required for BOID ending ${account?.ending.orEmpty()}",
-                    modifier = Modifier.padding(top = 3.dp),
-                    style = ResultsBodyStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            ResultSheetCloseButton(onClick = onCloseClick)
-        }
-        ResultSourceRow(
-            title = "CDSC fallback",
-            body = "Saved-account batch checks are smooth only through issue manager.",
-            warning = true,
-        )
-        CaptchaRow(captcha = captcha, onCaptchaChange = onCaptchaChange)
-        SheetActions(
-            primaryText = "Continue",
-            secondaryText = "Cancel",
-            onPrimaryClick = onPrimaryClick,
-            onSecondaryClick = onSecondaryClick,
-        )
-    }
-}
-
-private fun batchResults(
-    accounts: List<SavedBoidAccount>,
-    retryResolved: Boolean,
-): List<BatchResult> = accounts.mapIndexed { index, account ->
-    when {
-        index == 0 -> BatchResult(
-            account = account,
-            detail = "10 units allotted",
-            label = "Allotted",
-            tone = BatchResultTone.Allotted,
-        )
-        index == accounts.lastIndex && !retryResolved -> BatchResult(
-            account = account,
-            detail = "Result source timed out",
-            label = "Could not check",
-            tone = BatchResultTone.CouldNotCheck,
-        )
-        else -> BatchResult(
-            account = account,
-            detail = "Application found, no units allotted",
-            label = "Not allotted",
-            tone = BatchResultTone.NotAllotted,
-        )
-    }
-}
-
 private val BatchResultTone.containerColor: Color
     @Composable get() = when (this) {
         BatchResultTone.Allotted -> IpoSuccessContainer
         BatchResultTone.NotAllotted -> MaterialTheme.colorScheme.surface
-        BatchResultTone.CouldNotCheck -> IpoWarningContainer
+        BatchResultTone.NotFound,
+        BatchResultTone.Unresolved -> IpoWarningContainer
     }
 
 private val BatchResultTone.contentColor: Color
     @Composable get() = when (this) {
         BatchResultTone.Allotted -> IpoSuccess
         BatchResultTone.NotAllotted -> Color(0xFF5F5B53)
-        BatchResultTone.CouldNotCheck -> IpoWarning
+        BatchResultTone.NotFound,
+        BatchResultTone.Unresolved -> IpoWarning
     }

@@ -31,7 +31,8 @@ internal data class SavedBoidAccount(
 internal enum class BatchResultTone {
     Allotted,
     NotAllotted,
-    CouldNotCheck,
+    NotFound,
+    Unresolved,
 }
 
 internal data class BatchResult(

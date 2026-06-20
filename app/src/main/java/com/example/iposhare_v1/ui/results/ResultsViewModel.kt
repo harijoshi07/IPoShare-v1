@@ -6,11 +6,13 @@ import com.example.iposhare_v1.domain.model.IssueType
 import com.example.iposhare_v1.domain.model.PublicIssue
 import com.example.iposhare_v1.domain.model.ResultCheckOutcome
 import com.example.iposhare_v1.domain.model.ResultCheckRequest
+import com.example.iposhare_v1.domain.model.ResultCheckUnavailableReason
 import com.example.iposhare_v1.domain.model.ResultAvailability
 import com.example.iposhare_v1.domain.model.SavedBoid
 import com.example.iposhare_v1.domain.repository.PublicIssueRepository
 import com.example.iposhare_v1.domain.repository.ResultCheckRepository
 import com.example.iposhare_v1.domain.repository.SavedBoidRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,6 +36,7 @@ internal class ResultsViewModel(
     private val refreshState = MutableStateFlow<RefreshState>(RefreshState.Idle)
     private val resultControls = MutableStateFlow(ResultControls())
     private var singleCheckJob: Job? = null
+    private var batchCheckJob: Job? = null
     private var hasRequestedInitialRefresh = false
 
     private val catalogLoad = repository.observeIssues()
@@ -99,6 +102,7 @@ internal class ResultsViewModel(
                 issue.providerId == currentResultControls.activeIssueId
             },
             singleCheck = currentResultControls.singleCheck,
+            batchCheck = currentResultControls.batchCheck,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -162,6 +166,8 @@ internal class ResultsViewModel(
             current.copy(
                 activeIssueId = issueId,
                 singleCheck = SingleResultCheckUiState.Idle,
+                batchCheck = BatchResultCheckUiState.Idle,
+                offeredBatchFallbackIds = emptySet(),
             )
         }
     }
@@ -169,12 +175,16 @@ internal class ResultsViewModel(
     fun closeResultCheck() {
         singleCheckJob?.cancel()
         singleCheckJob = null
+        batchCheckJob?.cancel()
+        batchCheckJob = null
         resultControls.update { current ->
             current.copy(
                 activeIssueId = null,
                 selectedAccountIds = emptySet(),
                 activeSavedAccountId = null,
                 singleCheck = SingleResultCheckUiState.Idle,
+                batchCheck = BatchResultCheckUiState.Idle,
+                offeredBatchFallbackIds = emptySet(),
             )
         }
     }
@@ -188,7 +198,7 @@ internal class ResultsViewModel(
             current.copy(singleCheck = SingleResultCheckUiState.Checking)
         }
         singleCheckJob = viewModelScope.launch {
-            val outcome = resultCheckRepository.check(
+            val outcome = checkResult(
                 ResultCheckRequest(
                     issueId = issue.providerId,
                     companyName = issue.companyName,
@@ -201,6 +211,7 @@ internal class ResultsViewModel(
             resultControls.update { current ->
                 current.copy(singleCheck = outcome.toUiState())
             }
+            singleCheckJob = null
         }
     }
 
@@ -211,6 +222,117 @@ internal class ResultsViewModel(
             current.copy(singleCheck = SingleResultCheckUiState.Idle)
         }
     }
+
+    fun checkSelectedSavedBoids() {
+        if (batchCheckJob?.isActive == true) return
+
+        val issue = currentIssue() ?: return
+        val selectedIds = resultControls.value.selectedAccountIds
+        val accounts = currentSavedBoids().filter { savedBoid -> savedBoid.id in selectedIds }
+        if (accounts.isEmpty()) return
+
+        resultControls.update { current ->
+            current.copy(offeredBatchFallbackIds = emptySet())
+        }
+        batchCheckJob = viewModelScope.launch {
+            val completed = mutableListOf<BatchResult>()
+            accounts.forEachIndexed { index, savedBoid ->
+                val account = savedBoid.toUiAccount()
+                resultControls.update { current ->
+                    current.copy(
+                        batchCheck = BatchResultCheckUiState.Checking(
+                            currentIndex = index,
+                            totalCount = accounts.size,
+                            currentAccount = account,
+                            completedResults = completed.toList(),
+                        ),
+                    )
+                }
+                val outcome = checkResult(
+                    ResultCheckRequest(
+                        issueId = issue.providerId,
+                        companyName = issue.companyName,
+                        symbol = issue.symbol,
+                        announcementUrl = issue.announcementUrl,
+                        issueManager = issue.issueManager,
+                        boid = savedBoid.value,
+                    ),
+                )
+                completed += outcome.toBatchResult(account)
+            }
+            resultControls.update { current ->
+                current.copy(
+                    batchCheck = BatchResultCheckUiState.Summary(
+                        results = completed.toList(),
+                        cancelled = false,
+                    ),
+                )
+            }
+            batchCheckJob = null
+        }
+    }
+
+    fun cancelBatchCheck() {
+        val checking = resultControls.value.batchCheck as? BatchResultCheckUiState.Checking
+            ?: return
+        batchCheckJob?.cancel()
+        batchCheckJob = null
+        resultControls.update { current ->
+            current.copy(
+                batchCheck = BatchResultCheckUiState.Summary(
+                    results = checking.completedResults,
+                    cancelled = true,
+                ),
+            )
+        }
+    }
+
+    fun resetBatchCheck() {
+        batchCheckJob?.cancel()
+        batchCheckJob = null
+        resultControls.update { current ->
+            current.copy(
+                batchCheck = BatchResultCheckUiState.Idle,
+                offeredBatchFallbackIds = emptySet(),
+            )
+        }
+    }
+
+    fun nextUnresolvedBatchBoid(): String? {
+        val controls = resultControls.value
+        val summary = controls.batchCheck as? BatchResultCheckUiState.Summary
+            ?: return null
+        val unresolvedAccountId = summary.results
+            .firstOrNull { result ->
+                result.tone == BatchResultTone.Unresolved &&
+                    result.account.id !in controls.offeredBatchFallbackIds
+            }
+            ?.account
+            ?.id
+            ?: return null
+        val boid = currentSavedBoids()
+            .firstOrNull { savedBoid -> savedBoid.id == unresolvedAccountId }
+            ?.value
+            ?: return null
+        resultControls.update { current ->
+            current.copy(
+                offeredBatchFallbackIds =
+                    current.offeredBatchFallbackIds + unresolvedAccountId,
+            )
+        }
+        return boid
+    }
+
+    fun currentSingleBoidForFallback(): String? = currentBoid()
+
+    private suspend fun checkResult(request: ResultCheckRequest): ResultCheckOutcome =
+        try {
+            resultCheckRepository.check(request)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            ResultCheckOutcome.Unavailable(ResultCheckUnavailableReason.Unknown)
+        }
 
     fun onSaveLocallyChange(saveLocally: Boolean) {
         resultControls.update { current -> current.copy(saveLocally = saveLocally) }
@@ -333,6 +455,8 @@ private data class ResultControls(
     val activeSavedAccountId: String? = null,
     val activeIssueId: String? = null,
     val singleCheck: SingleResultCheckUiState = SingleResultCheckUiState.Idle,
+    val batchCheck: BatchResultCheckUiState = BatchResultCheckUiState.Idle,
+    val offeredBatchFallbackIds: Set<String> = emptySet(),
 )
 
 private fun ResultCheckOutcome.toUiState(): SingleResultCheckUiState = when (this) {
@@ -346,6 +470,40 @@ private fun ResultCheckOutcome.toUiState(): SingleResultCheckUiState = when (thi
         CdscFallbackReason.TechnicalFailure,
     )
     ResultCheckOutcome.Cancelled -> SingleResultCheckUiState.Idle
+}
+
+private fun SavedBoid.toUiAccount() = SavedBoidAccount(
+    id = id,
+    ending = value.takeLast(4),
+)
+
+private fun ResultCheckOutcome.toBatchResult(account: SavedBoidAccount): BatchResult = when (this) {
+    is ResultCheckOutcome.Allotted -> BatchResult(
+        account = account,
+        detail = quantity?.let { "$it units allotted" } ?: "Allotted quantity unavailable",
+        label = "Allotted",
+        tone = BatchResultTone.Allotted,
+    )
+    ResultCheckOutcome.NotAllotted -> BatchResult(
+        account = account,
+        detail = "Application found, no units allotted",
+        label = "Not allotted",
+        tone = BatchResultTone.NotAllotted,
+    )
+    ResultCheckOutcome.NotFound -> BatchResult(
+        account = account,
+        detail = "No application record found",
+        label = "Not found",
+        tone = BatchResultTone.NotFound,
+    )
+    is ResultCheckOutcome.Unavailable,
+    ResultCheckOutcome.UnsupportedProvider,
+    ResultCheckOutcome.Cancelled -> BatchResult(
+        account = account,
+        detail = "Could not complete direct checking",
+        label = "Unresolved",
+        tone = BatchResultTone.Unresolved,
+    )
 }
 
 private sealed interface CatalogLoad {
