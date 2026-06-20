@@ -97,7 +97,7 @@ Implement the Results data integration in exactly one numbered step per agent tu
 21. Implement Muktinath single-result checks and map provider responses and technical failures into domain outcomes. Done.
 22. Wire real single checking into `ResultsViewModel`, replacing fake delays/outcomes and requiring confirmation before CDSC fallback. Done.
 23. Implement sequential saved-BOID batch checking with cancellation, partial results, and unresolved-account fallback. Done.
-24. Add the restricted CDSC WebView manual fallback and clear all WebView state when it closes. Done.
+24. Add the native Results state-17 CDSC fallback with BOID/captcha fields, live provider captcha loading, and reload. Done.
 25. Add the verified Prabhu Capital adapter from the supplied captures. Done.
 26. Add further verified capital adapters one capital per atomic turn; unsupported providers continue to use CDSC fallback.
 
@@ -131,13 +131,11 @@ Prabhu Capital:
 CDSC:
 
 - The three supplied CDSC captures describe the same contract.
-- The official site exposes captcha-backed APIs, but browser-origin/WAF enforcement rejects ordinary non-browser clients.
-- CDSC is therefore an explicit manual fallback loaded only from `https://iporesult.cdsc.com.np/` in a restricted WebView.
-- Enable JavaScript and DOM storage only because the official Angular site requires them.
-- Block non-HTTPS requests, file access, downloads, popups, mixed content, and navigation to any other host.
-- Do not scrape CDSC APIs, inject JavaScript, add a JavaScript bridge, intercept responses, or infer an outcome from the WebView.
-- Display the active BOID outside the WebView with an explicit copy action.
-- When fallback closes, clear WebView history, cache, form data, cookies, and web storage.
+- The supplied contract returns a base64 PNG captcha, captcha identifier, company list, and captcha-backed result response.
+- State 17 is native UI only: editable BOID, captcha entry, provider captcha image, and reload. Do not show CDSC website UI.
+- Use a hidden same-origin browser session only to satisfy CDSC browser enforcement and fetch captcha JSON; do not render it to the user or expose a JavaScript bridge.
+- Keep captcha identifiers, image data, entered captcha text, and result responses in memory only.
+- A separate implementation step must verify a reliable first-party request strategy before wiring live CDSC requests.
 
 Provider selection and privacy:
 

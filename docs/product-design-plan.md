@@ -120,9 +120,9 @@ Results is complete for V1. It uses:
 
 Supported result-check states include validating, checking, allotted, not allotted, unavailable, not found, retry/error, and captcha-required fallback.
 
-Direct checking uses only verified issue-manager adapters. Muktinath Capital and Prabhu Capital are confirmed captcha-free providers. Unsupported providers, ambiguous offering matches, and technical failures may offer the official CDSC site as a user-confirmed manual fallback; the app must not scrape CDSC or import a manual result.
+Direct checking uses only verified issue-manager adapters. Muktinath Capital and Prabhu Capital are confirmed captcha-free providers. Unsupported providers, ambiguous offering matches, and technical failures may offer a CDSC captcha fallback.
 
-The CDSC fallback displays the active BOID outside a restricted official-site WebView with an explicit copy action. Closing it clears WebView history, cache, forms, cookies, and web storage; completing the official flow does not create an IPO Share result record.
+The CDSC fallback follows Results board state 17 and never displays CDSC website UI. The native bottom sheet contains an editable BOID field, a captcha text field, the provider captcha PNG at the right of that field, and a reload action. A hidden same-origin browser session is used only to satisfy CDSC browser enforcement and retrieve captcha JSON. Captcha identifiers, images, entered text, and result history are ephemeral and must not be persisted or logged.
 
 ### Portfolio
 

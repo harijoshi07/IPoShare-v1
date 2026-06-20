@@ -1,146 +1,67 @@
 package com.example.iposhare_v1.ui.results
 
-import android.content.ClipData
-import android.content.ClipDescription
-import android.content.ClipboardManager
-import android.content.Context
-import android.os.Build
-import android.os.PersistableBundle
-import android.webkit.CookieManager
-import android.webkit.WebStorage
-import android.webkit.WebView
-import android.webkit.WebViewDatabase
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 
 @Composable
 internal fun CdscFallbackScreen(
     boid: String,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    onContinue: (boid: String, captcha: String) -> Unit = { _, _ -> },
 ) {
-    val context = LocalContext.current
-    val webViewState = remember { mutableStateOf<WebView?>(null) }
+    var boidInput by remember(boid) { mutableStateOf(boid) }
+    var captchaInput by remember { mutableStateOf("") }
+    var captchaState by remember { mutableStateOf<CdscCaptchaUiState>(CdscCaptchaUiState.Loading) }
+    var reloadRequest by remember { mutableStateOf(0) }
 
     BackHandler(onBack = onClose)
-    DisposableEffect(Unit) {
-        onDispose {
-            webViewState.value?.clearCdscState()
-            webViewState.value = null
-            WebViewDatabase.getInstance(context).clearFormData()
-            CookieManager.getInstance().removeAllCookies {
-                CookieManager.getInstance().flush()
-            }
-            WebStorage.getInstance().deleteAllData()
-        }
-    }
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing),
-    ) {
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 3.dp,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "CDSC manual result check",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = "Complete the official captcha below.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    TextButton(onClick = onClose) {
-                        Text("Close")
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = boid,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    TextButton(
-                        onClick = { copyBoid(context, boid) },
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.primary,
-                        ),
-                    ) {
-                        Text("Copy BOID")
-                    }
-                }
-            }
-        }
-        AndroidView(
-            factory = { webContext ->
-                WebView(webContext).apply {
-                    configureRestrictedCdscWebView()
-                    webViewState.value = this
-                    loadUrl(CDSC_URL)
-                }
-            },
+    Box(modifier = modifier.fillMaxSize()) {
+        CdscCaptchaSession(
+            reloadRequest = reloadRequest,
+            onStateChange = { captchaState = it },
+        )
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
+                .fillMaxSize()
+                .background(Color(0x571F1C18))
+                .clickable(onClick = onClose),
+        )
+        CdscFallbackSheet(
+            boid = boidInput,
+            captcha = captchaInput,
+            captchaState = captchaState,
+            onBoidChange = { value ->
+                boidInput = value.filter(Char::isDigit).take(16)
+            },
+            onCaptchaChange = { captchaInput = it.take(MAX_CAPTCHA_LENGTH) },
+            onReloadCaptcha = {
+                captchaInput = ""
+                reloadRequest += 1
+            },
+            onContinue = {
+                onContinue(boidInput, captchaInput)
+                onClose()
+            },
+            onClose = onClose,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth(),
         )
     }
 }
 
-private fun copyBoid(
-    context: Context,
-    boid: String,
-) {
-    val clipboard = context.getSystemService(ClipboardManager::class.java)
-    val clip = ClipData.newPlainText("BOID", boid)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        clip.description.extras = PersistableBundle().apply {
-            putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
-        }
-    }
-    clipboard.setPrimaryClip(clip)
-}
+private const val MAX_CAPTCHA_LENGTH = 12

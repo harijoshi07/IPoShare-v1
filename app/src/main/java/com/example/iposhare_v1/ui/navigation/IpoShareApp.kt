@@ -100,9 +100,7 @@ fun IpoShareApp() {
             CdscFallbackScreen(
                 boid = boid,
                 onClose = { cdscFallbackBoid = null },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background),
+                modifier = Modifier.fillMaxSize(),
             )
         }
     }
