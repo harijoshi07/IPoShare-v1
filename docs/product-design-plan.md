@@ -122,6 +122,8 @@ Supported result-check states include validating, checking, allotted, not allott
 
 Direct checking uses only verified issue-manager adapters. Muktinath Capital is the first confirmed captcha-free provider. Unsupported providers, ambiguous offering matches, and technical failures may offer the official CDSC site as a user-confirmed manual fallback; the app must not scrape CDSC or import a manual result.
 
+The CDSC fallback displays the active BOID outside a restricted official-site WebView with an explicit copy action. Closing it clears WebView history, cache, forms, cookies, and web storage; completing the official flow does not create an IPO Share result record.
+
 ### Portfolio
 
 Portfolio V1 is HAR-grounded and should stay limited to confirmed MeroShare holdings, share balance, transaction, and application-history data.

@@ -97,7 +97,7 @@ Implement the Results data integration in exactly one numbered step per agent tu
 21. Implement Muktinath single-result checks and map provider responses and technical failures into domain outcomes. Done.
 22. Wire real single checking into `ResultsViewModel`, replacing fake delays/outcomes and requiring confirmation before CDSC fallback. Done.
 23. Implement sequential saved-BOID batch checking with cancellation, partial results, and unresolved-account fallback. Done.
-24. Add the restricted CDSC WebView manual fallback and clear all WebView state when it closes.
+24. Add the restricted CDSC WebView manual fallback and clear all WebView state when it closes. Done.
 25. Add further verified capital adapters one capital per atomic turn; unsupported providers continue to use CDSC fallback.
 
 ### Confirmed Result-Check Contracts
