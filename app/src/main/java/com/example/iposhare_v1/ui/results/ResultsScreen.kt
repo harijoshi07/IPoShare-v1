@@ -40,21 +40,23 @@ internal fun ResultsContent(
     onUseSavedAccount: (String) -> Boolean,
     onPrepareForAnotherBoid: () -> Unit,
     onSaveSuccessfulBoid: () -> Unit,
+    onOpenResultCheck: (String) -> Unit,
+    onCloseResultCheck: () -> Unit,
+    onCheckSingleResult: () -> Unit,
+    onCancelSingleResult: () -> Unit,
     modifier: Modifier = Modifier,
     onSearchActiveChange: (Boolean) -> Unit = {},
     onFilterSheetActiveChange: (Boolean) -> Unit = {},
     onResultCheckSheetActiveChange: (Boolean) -> Unit = {},
+    onCdscFallbackRequested: (String) -> Unit = {},
 ) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var filterSheetVisible by rememberSaveable { mutableStateOf(false) }
     var draftStatus by rememberSaveable { mutableStateOf(ResultFilters.first()) }
     var draftIssueType by rememberSaveable { mutableStateOf(ResultIssueTypeFilters.first()) }
     var resultSheetState by rememberSaveable { mutableStateOf<ResultCheckSheetState?>(null) }
-    var selectedResultId by rememberSaveable { mutableStateOf<String?>(null) }
     var captcha by rememberSaveable { mutableStateOf("") }
     var checkAttempt by rememberSaveable { mutableStateOf(0) }
-    var nextOutcomeIndex by rememberSaveable { mutableStateOf(0) }
-    var pendingOutcomeIndex by rememberSaveable { mutableStateOf(0) }
     var batchRetryResolved by rememberSaveable { mutableStateOf(false) }
 
     fun exitSearch() {
@@ -75,7 +77,7 @@ internal fun ResultsContent(
     fun openResultCheckSheet(result: ResultIssue) {
         if (result.tone != ResultTone.Published) return
 
-        selectedResultId = result.providerId
+        onOpenResultCheck(result.providerId)
         onSelectAllSavedAccounts()
         resultSheetState = if (uiState.savedAccounts.isEmpty()) {
             ResultCheckSheetState.BoidInput
@@ -88,17 +90,11 @@ internal fun ResultsContent(
     }
     fun closeResultCheckSheet() {
         resultSheetState = null
-        selectedResultId = null
         captcha = ""
         onClearSavedAccountSelection()
+        onCloseResultCheck()
         batchRetryResolved = false
         onResultCheckSheetActiveChange(false)
-    }
-    fun startChecking() {
-        pendingOutcomeIndex = nextOutcomeIndex
-        nextOutcomeIndex = (nextOutcomeIndex + 1) % ResultOutcomeStates.size
-        checkAttempt += 1
-        resultSheetState = ResultCheckSheetState.Checking
     }
     fun startBatchChecking() {
         if (uiState.selectedAccountIds.isEmpty()) return
@@ -118,16 +114,12 @@ internal fun ResultsContent(
     }
 
     LaunchedEffect(resultSheetState, checkAttempt) {
-        if (resultSheetState == ResultCheckSheetState.Checking) {
-            delay(900)
-            resultSheetState = ResultOutcomeStates[pendingOutcomeIndex]
-        } else if (resultSheetState == ResultCheckSheetState.BatchChecking) {
+        if (resultSheetState == ResultCheckSheetState.BatchChecking) {
             delay(1_200)
             resultSheetState = ResultCheckSheetState.BatchSummary
         }
     }
 
-    val allResults = uiState.issues.map { issue -> issue.toResultIssue() }
     val visibleResults = uiState.visibleIssues.map { issue -> issue.toResultIssue() }
     val subtitle = resultsSubtitle(
         count = visibleResults.size,
@@ -240,10 +232,8 @@ internal fun ResultsContent(
                     .fillMaxWidth(),
             )
         }
-        val selectedResult = allResults.firstOrNull { result ->
-            result.providerId == selectedResultId
-        }
-        val activeResultSheetState = resultSheetState
+        val selectedResult = uiState.activeResultIssue?.toResultIssue()
+        val activeResultSheetState = uiState.singleCheck.toSheetState() ?: resultSheetState
         if (selectedResult != null && activeResultSheetState != null) {
             val displayedBoid = uiState.activeSavedBoidEnding ?: uiState.boid
             Box(
@@ -261,25 +251,33 @@ internal fun ResultsContent(
                 savedAccounts = uiState.savedAccounts,
                 selectedAccountIds = uiState.selectedAccountIds,
                 batchRetryResolved = batchRetryResolved,
+                allottedQuantity = (uiState.singleCheck as? SingleResultCheckUiState.Allotted)
+                    ?.quantity,
+                fallbackReason = (
+                    uiState.singleCheck as? SingleResultCheckUiState.ConfirmCdscFallback
+                    )?.reason,
                 onBoidChange = onBoidChange,
                 onCaptchaChange = { captcha = it },
                 onSaveLocallyChange = onSaveLocallyChange,
                 onSavedAccountToggle = onSavedAccountToggle,
                 onPrimaryClick = {
                     when (activeResultSheetState) {
-                        ResultCheckSheetState.BoidInput,
-                        ResultCheckSheetState.CaptchaRequired -> startChecking()
-                        ResultCheckSheetState.SourceUnavailable -> startChecking()
+                        ResultCheckSheetState.BoidInput -> onCheckSingleResult()
                         ResultCheckSheetState.Allotted,
-                        ResultCheckSheetState.NotAllotted -> {
+                        ResultCheckSheetState.NotAllotted,
+                        ResultCheckSheetState.NotFound -> {
                             onSaveSuccessfulBoid()
+                            closeResultCheckSheet()
+                        }
+                        ResultCheckSheetState.ConfirmCdscFallback -> {
+                            onCdscFallbackRequested(displayedBoid)
                             closeResultCheckSheet()
                         }
                         ResultCheckSheetState.SavedAccounts -> {
                             if (uiState.selectedAccountIds.size == 1) {
                                 val accountId = uiState.selectedAccountIds.first()
                                 if (onUseSavedAccount(accountId)) {
-                                    startChecking()
+                                    onCheckSingleResult()
                                 }
                             } else {
                                 startBatchChecking()
@@ -297,9 +295,9 @@ internal fun ResultsContent(
                 },
                 onSecondaryClick = {
                     when (activeResultSheetState) {
-                        ResultCheckSheetState.CaptchaRequired -> captcha = ""
                         ResultCheckSheetState.Allotted,
-                        ResultCheckSheetState.NotAllotted -> {
+                        ResultCheckSheetState.NotAllotted,
+                        ResultCheckSheetState.NotFound -> {
                             onSaveSuccessfulBoid()
                             onPrepareForAnotherBoid()
                             captcha = ""
@@ -318,11 +316,14 @@ internal fun ResultsContent(
                                 resultSheetState = ResultCheckSheetState.BatchCaptcha
                             }
                         }
-                        ResultCheckSheetState.SourceUnavailable,
+                        ResultCheckSheetState.ConfirmCdscFallback,
                         ResultCheckSheetState.BoidInput,
-                        ResultCheckSheetState.Checking,
                         ResultCheckSheetState.BatchChecking,
                         ResultCheckSheetState.BatchCaptcha -> closeResultCheckSheet()
+                        ResultCheckSheetState.Checking -> {
+                            onCancelSingleResult()
+                            closeResultCheckSheet()
+                        }
                     }
                 },
                 onCloseClick = { closeResultCheckSheet() },
@@ -356,11 +357,15 @@ private fun resultsSubtitle(
     return listOfNotNull(count.toString(), statusLabel, typeLabel).joinToString(" ")
 }
 
-private val ResultOutcomeStates = listOf(
-    ResultCheckSheetState.Allotted,
-    ResultCheckSheetState.NotAllotted,
-    ResultCheckSheetState.SourceUnavailable,
-)
+private fun SingleResultCheckUiState.toSheetState(): ResultCheckSheetState? = when (this) {
+    SingleResultCheckUiState.Idle -> null
+    SingleResultCheckUiState.Checking -> ResultCheckSheetState.Checking
+    is SingleResultCheckUiState.Allotted -> ResultCheckSheetState.Allotted
+    SingleResultCheckUiState.NotAllotted -> ResultCheckSheetState.NotAllotted
+    SingleResultCheckUiState.NotFound -> ResultCheckSheetState.NotFound
+    is SingleResultCheckUiState.ConfirmCdscFallback ->
+        ResultCheckSheetState.ConfirmCdscFallback
+}
 
 @Preview(showBackground = true)
 @Composable
@@ -379,6 +384,10 @@ private fun ResultsScreenPreview() {
             onUseSavedAccount = { false },
             onPrepareForAnotherBoid = {},
             onSaveSuccessfulBoid = {},
+            onOpenResultCheck = {},
+            onCloseResultCheck = {},
+            onCheckSingleResult = {},
+            onCancelSingleResult = {},
         )
     }
 }

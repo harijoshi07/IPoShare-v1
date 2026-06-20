@@ -34,7 +34,7 @@ import com.example.iposhare_v1.ui.theme.IpoWarningContainer
 internal enum class ResultOutcome {
     Allotted,
     NotAllotted,
-    SourceUnavailable,
+    NotFound,
 }
 
 @Composable
@@ -42,6 +42,7 @@ internal fun OutcomeContent(
     outcome: ResultOutcome,
     result: ResultIssue,
     boid: String,
+    allottedQuantity: Long? = null,
     onPrimaryClick: () -> Unit,
     onSecondaryClick: () -> Unit,
 ) {
@@ -59,10 +60,10 @@ internal fun OutcomeContent(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     if (outcome == ResultOutcome.Allotted) {
-        MetricGrid()
+        allottedQuantity?.let { quantity -> MetricGrid(quantity) }
     }
     ResultInfoRow(
-        title = outcome.infoTitle(result = result, boid = boid),
+        title = outcome.infoTitle(boid),
         body = outcome.infoBody,
     )
     FullSheetActions(
@@ -92,15 +93,14 @@ private fun OutcomeIcon(outcome: ResultOutcome) {
 }
 
 @Composable
-private fun MetricGrid() {
+private fun MetricGrid(quantity: Long) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 15.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
-        ResultMetric(label = "Quantity", value = "10 units", modifier = Modifier.weight(1f))
-        ResultMetric(label = "Price", value = "Rs. 100", modifier = Modifier.weight(1f))
+        ResultMetric(label = "Quantity", value = "$quantity units", modifier = Modifier.weight(1f))
     }
 }
 
@@ -204,60 +204,59 @@ private val ResultOutcome.title: String
     get() = when (this) {
         ResultOutcome.Allotted -> "Allotted"
         ResultOutcome.NotAllotted -> "Not allotted"
-        ResultOutcome.SourceUnavailable -> "Result source unavailable"
+        ResultOutcome.NotFound -> "Application not found"
     }
 
 private val ResultOutcome.primaryText: String
     get() = when (this) {
         ResultOutcome.Allotted,
-        ResultOutcome.NotAllotted -> "Done"
-        ResultOutcome.SourceUnavailable -> "Retry"
+        ResultOutcome.NotAllotted,
+        ResultOutcome.NotFound -> "Done"
     }
 
 private val ResultOutcome.secondaryText: String
     get() = when (this) {
         ResultOutcome.Allotted,
-        ResultOutcome.NotAllotted -> "Check another BOID"
-        ResultOutcome.SourceUnavailable -> "Notify me"
+        ResultOutcome.NotAllotted,
+        ResultOutcome.NotFound -> "Check another BOID"
     }
 
 private val ResultOutcome.infoBody: String
     get() = when (this) {
         ResultOutcome.Allotted -> "Checked from issue manager result source."
         ResultOutcome.NotAllotted -> "Application record was found, but no units were allotted."
-        ResultOutcome.SourceUnavailable -> "Try again, or get notified when checking works."
+        ResultOutcome.NotFound -> "No application record was returned for this BOID."
     }
 
 private val ResultOutcome.iconRes: Int
     get() = when (this) {
         ResultOutcome.Allotted -> R.drawable.ic_check
         ResultOutcome.NotAllotted -> R.drawable.ic_minus
-        ResultOutcome.SourceUnavailable -> R.drawable.ic_warning
+        ResultOutcome.NotFound -> R.drawable.ic_warning
     }
 
 private val ResultOutcome.iconBackground: Color
     @Composable get() = when (this) {
         ResultOutcome.Allotted -> IpoSuccessContainer
         ResultOutcome.NotAllotted -> MaterialTheme.colorScheme.surfaceVariant
-        ResultOutcome.SourceUnavailable -> IpoWarningContainer
+        ResultOutcome.NotFound -> IpoWarningContainer
     }
 
 private val ResultOutcome.iconTint: Color
     @Composable get() = when (this) {
         ResultOutcome.Allotted -> IpoSuccess
         ResultOutcome.NotAllotted -> Color(0xFF5F5B53)
-        ResultOutcome.SourceUnavailable -> IpoWarning
+        ResultOutcome.NotFound -> IpoWarning
     }
 
 private fun ResultOutcome.subtitle(result: ResultIssue): String = when (this) {
     ResultOutcome.Allotted -> "Your application was selected for ${result.company}."
-    ResultOutcome.NotAllotted -> "No allotment was found for this BOID in ${result.company}."
-    ResultOutcome.SourceUnavailable ->
-        "The issue manager result service is not responding right now. Your BOID was not changed."
+    ResultOutcome.NotAllotted -> "Your application was not selected for ${result.company}."
+    ResultOutcome.NotFound -> "No application record was found for this BOID in ${result.company}."
 }
 
-private fun ResultOutcome.infoTitle(result: ResultIssue, boid: String): String = when (this) {
+private fun ResultOutcome.infoTitle(boid: String): String = when (this) {
     ResultOutcome.Allotted,
-    ResultOutcome.NotAllotted -> "BOID ending ${boid.takeLast(4)}"
-    ResultOutcome.SourceUnavailable -> result.company
+    ResultOutcome.NotAllotted,
+    ResultOutcome.NotFound -> "BOID ending ${boid.takeLast(4)}"
 }

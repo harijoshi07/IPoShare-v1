@@ -35,11 +35,11 @@ import com.example.iposhare_v1.R
 
 internal enum class ResultCheckSheetState {
     BoidInput,
-    CaptchaRequired,
     Checking,
     Allotted,
     NotAllotted,
-    SourceUnavailable,
+    NotFound,
+    ConfirmCdscFallback,
     SavedAccounts,
     BatchChecking,
     BatchSummary,
@@ -56,6 +56,8 @@ internal fun ResultCheckSheet(
     savedAccounts: List<SavedBoidAccount>,
     selectedAccountIds: Set<String>,
     batchRetryResolved: Boolean,
+    allottedQuantity: Long?,
+    fallbackReason: CdscFallbackReason?,
     onBoidChange: (String) -> Unit,
     onCaptchaChange: (String) -> Unit,
     onSaveLocallyChange: (Boolean) -> Unit,
@@ -84,14 +86,6 @@ internal fun ResultCheckSheet(
                     onSecondaryClick = onSecondaryClick,
                     onCloseClick = onCloseClick,
                 )
-                ResultCheckSheetState.CaptchaRequired -> CaptchaContent(
-                    boid = boid,
-                    captcha = captcha,
-                    onCaptchaChange = onCaptchaChange,
-                    onPrimaryClick = onPrimaryClick,
-                    onSecondaryClick = onSecondaryClick,
-                    onCloseClick = onCloseClick,
-                )
                 ResultCheckSheetState.Checking -> CheckingContent(
                     result = result,
                     boid = boid,
@@ -101,6 +95,7 @@ internal fun ResultCheckSheet(
                     outcome = ResultOutcome.Allotted,
                     result = result,
                     boid = boid,
+                    allottedQuantity = allottedQuantity,
                     onPrimaryClick = onPrimaryClick,
                     onSecondaryClick = onSecondaryClick,
                 )
@@ -111,12 +106,21 @@ internal fun ResultCheckSheet(
                     onPrimaryClick = onPrimaryClick,
                     onSecondaryClick = onSecondaryClick,
                 )
-                ResultCheckSheetState.SourceUnavailable -> OutcomeContent(
-                    outcome = ResultOutcome.SourceUnavailable,
+                ResultCheckSheetState.NotFound -> OutcomeContent(
+                    outcome = ResultOutcome.NotFound,
                     result = result,
                     boid = boid,
+                    allottedQuantity = null,
                     onPrimaryClick = onPrimaryClick,
                     onSecondaryClick = onSecondaryClick,
+                )
+                ResultCheckSheetState.ConfirmCdscFallback -> CdscFallbackConfirmationContent(
+                    result = result,
+                    boid = boid,
+                    reason = fallbackReason ?: CdscFallbackReason.TechnicalFailure,
+                    onPrimaryClick = onPrimaryClick,
+                    onSecondaryClick = onSecondaryClick,
+                    onCloseClick = onCloseClick,
                 )
                 ResultCheckSheetState.SavedAccounts -> SavedAccountsContent(
                     result = result,
@@ -190,31 +194,6 @@ private fun BoidInputContent(
 }
 
 @Composable
-private fun CaptchaContent(
-    boid: String,
-    captcha: String,
-    onCaptchaChange: (String) -> Unit,
-    onPrimaryClick: () -> Unit,
-    onSecondaryClick: () -> Unit,
-    onCloseClick: () -> Unit,
-) {
-    SheetHeader(title = "Confirm captcha", subtitle = "Required by the result source", onCloseClick = onCloseClick)
-    ResultTextField(
-        label = "BOID",
-        value = boid,
-        onValueChange = {},
-        modifier = Modifier.padding(top = 14.dp),
-    )
-    CaptchaRow(captcha = captcha, onCaptchaChange = onCaptchaChange)
-    SheetActions(
-        primaryText = "Continue",
-        secondaryText = "Refresh",
-        onPrimaryClick = onPrimaryClick,
-        onSecondaryClick = onSecondaryClick,
-    )
-}
-
-@Composable
 private fun CheckingContent(
     result: ResultIssue,
     boid: String,
@@ -261,6 +240,44 @@ private fun CheckingContent(
     ) {
         Text("Cancel", style = ResultsPillStyle.copy(fontSize = 13.sp, lineHeight = 17.sp))
     }
+}
+
+@Composable
+private fun CdscFallbackConfirmationContent(
+    result: ResultIssue,
+    boid: String,
+    reason: CdscFallbackReason,
+    onPrimaryClick: () -> Unit,
+    onSecondaryClick: () -> Unit,
+    onCloseClick: () -> Unit,
+) {
+    SheetHeader(
+        title = "Use CDSC manual check?",
+        subtitle = result.company,
+        onCloseClick = onCloseClick,
+    )
+    ResultSourceRow(
+        title = "Official CDSC fallback",
+        body = when (reason) {
+            CdscFallbackReason.UnsupportedProvider ->
+                "Direct checking is not supported for this issue manager."
+            CdscFallbackReason.TechnicalFailure ->
+                "The issue manager result source could not complete this check."
+        },
+        warning = true,
+    )
+    Text(
+        text = "CDSC requires a manual captcha. BOID ending ${boid.takeLast(4)} will be shown for copying.",
+        modifier = Modifier.padding(top = 12.dp),
+        style = ResultsBodyStyle.copy(fontSize = 12.sp, lineHeight = 17.sp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    SheetActions(
+        primaryText = "Continue to CDSC",
+        secondaryText = "Cancel",
+        onPrimaryClick = onPrimaryClick,
+        onSecondaryClick = onSecondaryClick,
+    )
 }
 
 @Composable

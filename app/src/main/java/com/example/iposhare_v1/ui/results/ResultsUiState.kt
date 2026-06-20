@@ -16,6 +16,8 @@ internal data class ResultsUiState(
     val saveLocally: Boolean = true,
     val savedAccounts: List<SavedBoidAccount> = emptyList(),
     val selectedAccountIds: Set<String> = emptySet(),
+    val activeResultIssue: PublicIssue? = null,
+    val singleCheck: SingleResultCheckUiState = SingleResultCheckUiState.Idle,
 )
 
 internal enum class ResultsStatusFilter {
@@ -37,4 +39,20 @@ internal enum class ResultsIssueTypeFilter {
 internal enum class ResultsRefreshError {
     CacheUnavailable,
     RefreshFailed,
+}
+
+internal sealed interface SingleResultCheckUiState {
+    data object Idle : SingleResultCheckUiState
+    data object Checking : SingleResultCheckUiState
+    data class Allotted(val quantity: Long?) : SingleResultCheckUiState
+    data object NotAllotted : SingleResultCheckUiState
+    data object NotFound : SingleResultCheckUiState
+    data class ConfirmCdscFallback(
+        val reason: CdscFallbackReason,
+    ) : SingleResultCheckUiState
+}
+
+internal enum class CdscFallbackReason {
+    UnsupportedProvider,
+    TechnicalFailure,
 }

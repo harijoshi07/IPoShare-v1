@@ -4,10 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.iposhare_v1.domain.model.IssueType
 import com.example.iposhare_v1.domain.model.PublicIssue
+import com.example.iposhare_v1.domain.model.ResultCheckOutcome
+import com.example.iposhare_v1.domain.model.ResultCheckRequest
 import com.example.iposhare_v1.domain.model.ResultAvailability
 import com.example.iposhare_v1.domain.model.SavedBoid
 import com.example.iposhare_v1.domain.repository.PublicIssueRepository
+import com.example.iposhare_v1.domain.repository.ResultCheckRepository
 import com.example.iposhare_v1.domain.repository.SavedBoidRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,16 +28,23 @@ private const val STATE_STOP_TIMEOUT_MILLIS = 5_000L
 internal class ResultsViewModel(
     private val repository: PublicIssueRepository,
     private val savedBoidRepository: SavedBoidRepository,
+    private val resultCheckRepository: ResultCheckRepository,
 ) : ViewModel() {
     private val controls = MutableStateFlow(ResultsControls())
     private val refreshState = MutableStateFlow<RefreshState>(RefreshState.Idle)
     private val resultControls = MutableStateFlow(ResultControls())
+    private var singleCheckJob: Job? = null
     private var hasRequestedInitialRefresh = false
 
     private val catalogLoad = repository.observeIssues()
         .map<List<PublicIssue>, CatalogLoad> { issues -> CatalogLoad.Loaded(issues) }
         .onStart { emit(CatalogLoad.Loading) }
         .catch { emit(CatalogLoad.Failed) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = CatalogLoad.Loading,
+        )
 
     private val savedBoids = savedBoidRepository.observeSavedBoids()
         .map<List<SavedBoid>, SavedBoidLoad> { boids -> SavedBoidLoad.Loaded(boids) }
@@ -84,6 +95,10 @@ internal class ResultsViewModel(
                 .intersect(
                     savedAccounts.mapTo(mutableSetOf()) { account -> account.id },
                 ),
+            activeResultIssue = issues.firstOrNull { issue ->
+                issue.providerId == currentResultControls.activeIssueId
+            },
+            singleCheck = currentResultControls.singleCheck,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -137,7 +152,63 @@ internal class ResultsViewModel(
             current.copy(
                 boid = numericBoid,
                 activeSavedAccountId = null,
+                singleCheck = SingleResultCheckUiState.Idle,
             )
+        }
+    }
+
+    fun openResultCheck(issueId: String) {
+        resultControls.update { current ->
+            current.copy(
+                activeIssueId = issueId,
+                singleCheck = SingleResultCheckUiState.Idle,
+            )
+        }
+    }
+
+    fun closeResultCheck() {
+        singleCheckJob?.cancel()
+        singleCheckJob = null
+        resultControls.update { current ->
+            current.copy(
+                activeIssueId = null,
+                selectedAccountIds = emptySet(),
+                activeSavedAccountId = null,
+                singleCheck = SingleResultCheckUiState.Idle,
+            )
+        }
+    }
+
+    fun checkSingleResult() {
+        if (singleCheckJob?.isActive == true) return
+
+        val issue = currentIssue() ?: return
+        val boid = currentBoid() ?: return
+        resultControls.update { current ->
+            current.copy(singleCheck = SingleResultCheckUiState.Checking)
+        }
+        singleCheckJob = viewModelScope.launch {
+            val outcome = resultCheckRepository.check(
+                ResultCheckRequest(
+                    issueId = issue.providerId,
+                    companyName = issue.companyName,
+                    symbol = issue.symbol,
+                    announcementUrl = issue.announcementUrl,
+                    issueManager = issue.issueManager,
+                    boid = boid,
+                ),
+            )
+            resultControls.update { current ->
+                current.copy(singleCheck = outcome.toUiState())
+            }
+        }
+    }
+
+    fun cancelSingleResult() {
+        singleCheckJob?.cancel()
+        singleCheckJob = null
+        resultControls.update { current ->
+            current.copy(singleCheck = SingleResultCheckUiState.Idle)
         }
     }
 
@@ -185,6 +256,7 @@ internal class ResultsViewModel(
             current.copy(
                 boid = "",
                 activeSavedAccountId = accountId,
+                singleCheck = SingleResultCheckUiState.Idle,
             )
         }
         return true
@@ -197,13 +269,23 @@ internal class ResultsViewModel(
                 saveLocally = true,
                 selectedAccountIds = emptySet(),
                 activeSavedAccountId = null,
+                singleCheck = SingleResultCheckUiState.Idle,
             )
         }
     }
 
     fun saveBoidAfterSuccessfulLookup() {
         val current = resultControls.value
+        val hasValidProviderResponse = when (current.singleCheck) {
+            is SingleResultCheckUiState.Allotted,
+            SingleResultCheckUiState.NotAllotted,
+            SingleResultCheckUiState.NotFound -> true
+            SingleResultCheckUiState.Idle,
+            SingleResultCheckUiState.Checking,
+            is SingleResultCheckUiState.ConfirmCdscFallback -> false
+        }
         if (
+            !hasValidProviderResponse ||
             current.activeSavedAccountId != null ||
             !current.saveLocally ||
             current.boid.length != BOID_LENGTH
@@ -218,6 +300,22 @@ internal class ResultsViewModel(
 
     private fun currentSavedBoids(): List<SavedBoid> =
         (savedBoids.value as? SavedBoidLoad.Loaded)?.boids.orEmpty()
+
+    private fun currentIssue(): PublicIssue? {
+        val issueId = resultControls.value.activeIssueId ?: return null
+        val issues = (catalogLoad.value as? CatalogLoad.Loaded)?.issues.orEmpty()
+        return issues.firstOrNull { issue -> issue.providerId == issueId }
+    }
+
+    private fun currentBoid(): String? {
+        val current = resultControls.value
+        val value = current.activeSavedAccountId
+            ?.let { accountId ->
+                currentSavedBoids().firstOrNull { savedBoid -> savedBoid.id == accountId }?.value
+            }
+            ?: current.boid
+        return value.takeIf { boid -> boid.length == BOID_LENGTH }
+    }
 }
 
 private const val BOID_LENGTH = 16
@@ -233,7 +331,22 @@ private data class ResultControls(
     val saveLocally: Boolean = true,
     val selectedAccountIds: Set<String> = emptySet(),
     val activeSavedAccountId: String? = null,
+    val activeIssueId: String? = null,
+    val singleCheck: SingleResultCheckUiState = SingleResultCheckUiState.Idle,
 )
+
+private fun ResultCheckOutcome.toUiState(): SingleResultCheckUiState = when (this) {
+    is ResultCheckOutcome.Allotted -> SingleResultCheckUiState.Allotted(quantity)
+    ResultCheckOutcome.NotAllotted -> SingleResultCheckUiState.NotAllotted
+    ResultCheckOutcome.NotFound -> SingleResultCheckUiState.NotFound
+    ResultCheckOutcome.UnsupportedProvider -> SingleResultCheckUiState.ConfirmCdscFallback(
+        CdscFallbackReason.UnsupportedProvider,
+    )
+    is ResultCheckOutcome.Unavailable -> SingleResultCheckUiState.ConfirmCdscFallback(
+        CdscFallbackReason.TechnicalFailure,
+    )
+    ResultCheckOutcome.Cancelled -> SingleResultCheckUiState.Idle
+}
 
 private sealed interface CatalogLoad {
     data object Loading : CatalogLoad

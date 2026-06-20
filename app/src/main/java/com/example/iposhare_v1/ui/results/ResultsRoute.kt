@@ -13,6 +13,7 @@ fun ResultsScreen(
     onSearchActiveChange: (Boolean) -> Unit = {},
     onFilterSheetActiveChange: (Boolean) -> Unit = {},
     onResultCheckSheetActiveChange: (Boolean) -> Unit = {},
+    onCdscFallbackRequested: (String) -> Unit = {},
 ) {
     val viewModel = koinViewModel<ResultsViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -34,9 +35,14 @@ fun ResultsScreen(
         onUseSavedAccount = viewModel::useSavedAccount,
         onPrepareForAnotherBoid = viewModel::prepareForAnotherBoid,
         onSaveSuccessfulBoid = viewModel::saveBoidAfterSuccessfulLookup,
+        onOpenResultCheck = viewModel::openResultCheck,
+        onCloseResultCheck = viewModel::closeResultCheck,
+        onCheckSingleResult = viewModel::checkSingleResult,
+        onCancelSingleResult = viewModel::cancelSingleResult,
         modifier = modifier,
         onSearchActiveChange = onSearchActiveChange,
         onFilterSheetActiveChange = onFilterSheetActiveChange,
         onResultCheckSheetActiveChange = onResultCheckSheetActiveChange,
+        onCdscFallbackRequested = onCdscFallbackRequested,
     )
 }
