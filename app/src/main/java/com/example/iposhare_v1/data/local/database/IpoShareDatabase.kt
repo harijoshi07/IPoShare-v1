@@ -11,7 +11,7 @@ internal const val IPO_SHARE_DATABASE_NAME = "ipo_share.db"
         IssueCacheMetadataEntity::class,
         SavedBoidEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 internal abstract class IpoShareDatabase : RoomDatabase() {

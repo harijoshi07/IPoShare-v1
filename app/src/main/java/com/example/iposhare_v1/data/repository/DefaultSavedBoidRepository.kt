@@ -5,6 +5,8 @@ import com.example.iposhare_v1.data.local.database.SavedBoidEntity
 import com.example.iposhare_v1.data.security.BoidCipher
 import com.example.iposhare_v1.data.security.EncryptedBoid
 import com.example.iposhare_v1.domain.model.SavedBoid
+import com.example.iposhare_v1.domain.repository.DeleteBoidResult
+import com.example.iposhare_v1.domain.repository.RenameBoidResult
 import com.example.iposhare_v1.domain.repository.SaveBoidResult
 import com.example.iposhare_v1.domain.repository.SavedBoidRepository
 import java.util.UUID
@@ -16,6 +18,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 
 private val validBoidPattern = Regex("^[0-9]{16}$")
+private const val MAX_LABEL_LENGTH = 40
 
 internal class DefaultSavedBoidRepository(
     private val dao: SavedBoidDao,
@@ -25,17 +28,19 @@ internal class DefaultSavedBoidRepository(
         Clock.System.now().toEpochMilliseconds()
     },
 ) : SavedBoidRepository {
-    private val saveMutex = Mutex()
+    private val mutationMutex = Mutex()
 
     override fun observeSavedBoids(): Flow<List<SavedBoid>> =
         dao.observeSavedBoids().map { entities ->
             entities.map { entity -> entity.toDomain() }
         }
 
-    override suspend fun save(boid: String): SaveBoidResult {
+    override suspend fun save(boid: String, label: String?): SaveBoidResult {
         if (!validBoidPattern.matches(boid)) return SaveBoidResult.InvalidFormat
+        val normalizedLabel = normalizeLabel(label)
+            ?: if (label.isNullOrBlank()) null else return SaveBoidResult.InvalidLabel
 
-        return saveMutex.withLock {
+        return mutationMutex.withLock {
             try {
                 val isDuplicate = dao.getSavedBoids().any { entity ->
                     entity.decryptValue() == boid
@@ -45,14 +50,18 @@ internal class DefaultSavedBoidRepository(
                 val savedBoid = SavedBoid(
                     id = generateId(),
                     value = boid,
+                    label = normalizedLabel,
                     createdAtEpochMillis = currentEpochMillis(),
                 )
                 val encrypted = cipher.encrypt(boid)
+                val encryptedLabel = normalizedLabel?.let(cipher::encrypt)
                 dao.insert(
                     SavedBoidEntity(
                         id = savedBoid.id,
                         ciphertext = encrypted.ciphertext,
                         iv = encrypted.iv,
+                        labelCiphertext = encryptedLabel?.ciphertext,
+                        labelIv = encryptedLabel?.iv,
                         createdAtEpochMillis = savedBoid.createdAtEpochMillis,
                     ),
                 )
@@ -65,9 +74,58 @@ internal class DefaultSavedBoidRepository(
         }
     }
 
+    override suspend fun rename(id: String, label: String?): RenameBoidResult {
+        val normalizedLabel = normalizeLabel(label)
+            ?: if (label.isNullOrBlank()) null else return RenameBoidResult.InvalidLabel
+
+        return mutationMutex.withLock {
+            try {
+                val existing = dao.getSavedBoids().firstOrNull { entity -> entity.id == id }
+                    ?: return@withLock RenameBoidResult.NotFound
+                val encryptedLabel = normalizedLabel?.let(cipher::encrypt)
+                val updatedRows = dao.updateLabel(
+                    id = id,
+                    labelCiphertext = encryptedLabel?.ciphertext,
+                    labelIv = encryptedLabel?.iv,
+                )
+                if (updatedRows == 0) {
+                    RenameBoidResult.NotFound
+                } else {
+                    RenameBoidResult.Renamed(
+                        SavedBoid(
+                            id = existing.id,
+                            value = existing.decryptValue(),
+                            label = normalizedLabel,
+                            createdAtEpochMillis = existing.createdAtEpochMillis,
+                        ),
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                RenameBoidResult.Failed
+            }
+        }
+    }
+
+    override suspend fun delete(id: String): DeleteBoidResult = mutationMutex.withLock {
+        try {
+            if (dao.deleteById(id) == 0) {
+                DeleteBoidResult.NotFound
+            } else {
+                DeleteBoidResult.Deleted
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            DeleteBoidResult.Failed
+        }
+    }
+
     private fun SavedBoidEntity.toDomain(): SavedBoid = SavedBoid(
         id = id,
         value = decryptValue(),
+        label = decryptLabel(),
         createdAtEpochMillis = createdAtEpochMillis,
     )
 
@@ -77,4 +135,24 @@ internal class DefaultSavedBoidRepository(
             iv = iv,
         ),
     )
+
+    private fun SavedBoidEntity.decryptLabel(): String? {
+        val ciphertext = labelCiphertext ?: return null
+        val iv = labelIv ?: return null
+        return cipher.decrypt(
+            EncryptedBoid(
+                ciphertext = ciphertext,
+                iv = iv,
+            ),
+        )
+    }
+
+    private fun normalizeLabel(label: String?): String? {
+        val normalized = label?.trim().orEmpty()
+        return when {
+            normalized.isEmpty() -> null
+            normalized.length <= MAX_LABEL_LENGTH -> normalized
+            else -> null
+        }
+    }
 }

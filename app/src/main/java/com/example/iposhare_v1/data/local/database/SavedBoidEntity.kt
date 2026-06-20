@@ -10,6 +10,10 @@ internal data class SavedBoidEntity(
     val id: String,
     val ciphertext: ByteArray,
     val iv: ByteArray,
+    @ColumnInfo(name = "label_ciphertext")
+    val labelCiphertext: ByteArray?,
+    @ColumnInfo(name = "label_iv")
+    val labelIv: ByteArray?,
     @ColumnInfo(name = "created_at_epoch_millis")
     val createdAtEpochMillis: Long,
 )

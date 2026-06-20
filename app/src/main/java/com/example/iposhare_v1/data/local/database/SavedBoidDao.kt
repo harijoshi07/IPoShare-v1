@@ -15,4 +15,20 @@ internal interface SavedBoidDao {
 
     @Insert
     suspend fun insert(savedBoid: SavedBoidEntity)
+
+    @Query(
+        """
+        UPDATE saved_boids
+        SET label_ciphertext = :labelCiphertext, label_iv = :labelIv
+        WHERE id = :id
+        """,
+    )
+    suspend fun updateLabel(
+        id: String,
+        labelCiphertext: ByteArray?,
+        labelIv: ByteArray?,
+    ): Int
+
+    @Query("DELETE FROM saved_boids WHERE id = :id")
+    suspend fun deleteById(id: String): Int
 }

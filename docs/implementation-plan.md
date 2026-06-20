@@ -101,6 +101,19 @@ Implement the Results data integration in exactly one numbered step per agent tu
 25. Add the verified Prabhu Capital adapter from the supplied captures. Done.
 26. Add further verified capital adapters one capital per atomic turn; unsupported providers continue to use CDSC fallback.
 
+Complete the revised Results account and CDSC flow in exactly one numbered step per
+agent turn:
+
+1. Add optional encrypted saved-BOID labels, Room migration `2 → 3`, and label-aware
+   save, rename, and delete repository operations. Done.
+2. Show labels and masked BOIDs throughout Results, add label input, and add rename
+   and confirmed-delete controls.
+3. Move CDSC account selection and queue state into `ResultsViewModel`.
+4. Implement one-captcha-per-account sequential CDSC checks without a combined CDSC
+   summary.
+5. Finish Results error/source states, reset behavior, and documentation, then resume
+   additional capital adapters.
+
 ### Confirmed Result-Check Contracts
 
 The supplied captures were inspected only for endpoint behavior, response shape, and provider constraints. Captured BOIDs, tokens, captcha identifiers, cookies, and response values must not be copied into the repository.
