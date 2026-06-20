@@ -30,8 +30,8 @@ import com.example.iposhare_v1.ui.theme.IpoPrimaryContainer
 @Composable
 internal fun SavedAccountsContent(
     result: ResultIssue,
-    accounts: List<SavedBoid>,
-    selectedEndings: Set<String>,
+    accounts: List<SavedBoidAccount>,
+    selectedAccountIds: Set<String>,
     onAccountToggle: (String) -> Unit,
     onPrimaryClick: () -> Unit,
     onSecondaryClick: () -> Unit,
@@ -51,9 +51,9 @@ internal fun SavedAccountsContent(
             accounts.forEach { account ->
                 SavedAccountRow(
                     account = account,
-                    selected = account.ending in selectedEndings,
+                    selected = account.id in selectedAccountIds,
                     singleAccount = accounts.size == 1,
-                    onClick = { onAccountToggle(account.ending) },
+                    onClick = { onAccountToggle(account.id) },
                 )
             }
         }
@@ -62,15 +62,19 @@ internal fun SavedAccountsContent(
             body = if (accounts.size == 1) {
                 "Default source for saved-account checking."
             } else {
-                "${selectedEndings.size} accounts selected for this issue."
+                "${selectedAccountIds.size} accounts selected for this issue."
             },
         )
         SheetActions(
-            primaryText = if (selectedEndings.size == 1) "Check result" else "Check ${selectedEndings.size} accounts",
+            primaryText = if (selectedAccountIds.size == 1) {
+                "Check result"
+            } else {
+                "Check ${selectedAccountIds.size} accounts"
+            },
             secondaryText = "Enter another BOID",
             onPrimaryClick = onPrimaryClick,
             onSecondaryClick = onSecondaryClick,
-            primaryEnabled = selectedEndings.isNotEmpty(),
+            primaryEnabled = selectedAccountIds.isNotEmpty(),
         )
     }
 }
@@ -106,7 +110,7 @@ private fun SavedAccountsHeader(
 
 @Composable
 private fun SavedAccountRow(
-    account: SavedBoid,
+    account: SavedBoidAccount,
     selected: Boolean,
     singleAccount: Boolean,
     onClick: () -> Unit,

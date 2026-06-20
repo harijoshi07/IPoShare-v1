@@ -21,7 +21,8 @@ internal data class ResultIssue(
     val actionDescription: String,
 )
 
-internal data class SavedBoid(
+internal data class SavedBoidAccount(
+    val id: String,
     val ending: String,
 ) {
     val avatar: String = ending.takeLast(2)
@@ -34,7 +35,7 @@ internal enum class BatchResultTone {
 }
 
 internal data class BatchResult(
-    val account: SavedBoid,
+    val account: SavedBoidAccount,
     val detail: String,
     val label: String,
     val tone: BatchResultTone,

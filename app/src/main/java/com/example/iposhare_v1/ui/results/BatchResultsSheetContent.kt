@@ -37,7 +37,7 @@ import com.example.iposhare_v1.ui.theme.IpoWarningContainer
 @Composable
 internal fun BatchCheckingContent(
     result: ResultIssue,
-    accounts: List<SavedBoid>,
+    accounts: List<SavedBoidAccount>,
     onCancelClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -115,7 +115,7 @@ private fun BatchProgress(
 @Composable
 internal fun BatchSummaryContent(
     result: ResultIssue,
-    accounts: List<SavedBoid>,
+    accounts: List<SavedBoidAccount>,
     retryResolved: Boolean,
     onPrimaryClick: () -> Unit,
     onSecondaryClick: () -> Unit,
@@ -216,7 +216,7 @@ private fun BatchSummaryRow(
 
 @Composable
 internal fun BatchCaptchaContent(
-    account: SavedBoid?,
+    account: SavedBoidAccount?,
     captcha: String,
     onCaptchaChange: (String) -> Unit,
     onPrimaryClick: () -> Unit,
@@ -261,7 +261,7 @@ internal fun BatchCaptchaContent(
 }
 
 private fun batchResults(
-    accounts: List<SavedBoid>,
+    accounts: List<SavedBoidAccount>,
     retryResolved: Boolean,
 ): List<BatchResult> = accounts.mapIndexed { index, account ->
     when {

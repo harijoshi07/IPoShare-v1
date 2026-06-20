@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,6 +32,14 @@ internal fun ResultsContent(
     onSearchQueryChange: (String) -> Unit,
     onClearSearch: () -> Unit,
     onApplyFilters: (ResultsStatusFilter, ResultsIssueTypeFilter) -> Unit,
+    onBoidChange: (String) -> Unit,
+    onSaveLocallyChange: (Boolean) -> Unit,
+    onSelectAllSavedAccounts: () -> Unit,
+    onClearSavedAccountSelection: () -> Unit,
+    onSavedAccountToggle: (String) -> Unit,
+    onUseSavedAccount: (String) -> Boolean,
+    onPrepareForAnotherBoid: () -> Unit,
+    onSaveSuccessfulBoid: () -> Unit,
     modifier: Modifier = Modifier,
     onSearchActiveChange: (Boolean) -> Unit = {},
     onFilterSheetActiveChange: (Boolean) -> Unit = {},
@@ -44,14 +51,10 @@ internal fun ResultsContent(
     var draftIssueType by rememberSaveable { mutableStateOf(ResultIssueTypeFilters.first()) }
     var resultSheetState by rememberSaveable { mutableStateOf<ResultCheckSheetState?>(null) }
     var selectedResultId by rememberSaveable { mutableStateOf<String?>(null) }
-    var boid by rememberSaveable { mutableStateOf("1301450000123456") }
     var captcha by rememberSaveable { mutableStateOf("") }
-    var saveLocally by rememberSaveable { mutableStateOf(true) }
     var checkAttempt by rememberSaveable { mutableStateOf(0) }
     var nextOutcomeIndex by rememberSaveable { mutableStateOf(0) }
     var pendingOutcomeIndex by rememberSaveable { mutableStateOf(0) }
-    var savedAccounts by remember { mutableStateOf(emptyList<SavedBoid>()) }
-    var selectedAccountEndings by remember { mutableStateOf(emptySet<String>()) }
     var batchRetryResolved by rememberSaveable { mutableStateOf(false) }
 
     fun exitSearch() {
@@ -73,8 +76,8 @@ internal fun ResultsContent(
         if (result.tone != ResultTone.Published) return
 
         selectedResultId = result.providerId
-        selectedAccountEndings = savedAccounts.map { it.ending }.toSet()
-        resultSheetState = if (savedAccounts.isEmpty()) {
+        onSelectAllSavedAccounts()
+        resultSheetState = if (uiState.savedAccounts.isEmpty()) {
             ResultCheckSheetState.BoidInput
         } else {
             ResultCheckSheetState.SavedAccounts
@@ -87,17 +90,9 @@ internal fun ResultsContent(
         resultSheetState = null
         selectedResultId = null
         captcha = ""
-        selectedAccountEndings = emptySet()
+        onClearSavedAccountSelection()
         batchRetryResolved = false
         onResultCheckSheetActiveChange(false)
-    }
-    fun saveCurrentBoid() {
-        if (!saveLocally || boid.length < 4) return
-
-        val ending = boid.takeLast(4)
-        if (savedAccounts.none { it.ending == ending }) {
-            savedAccounts = savedAccounts + SavedBoid(ending = ending)
-        }
     }
     fun startChecking() {
         pendingOutcomeIndex = nextOutcomeIndex
@@ -106,7 +101,7 @@ internal fun ResultsContent(
         resultSheetState = ResultCheckSheetState.Checking
     }
     fun startBatchChecking() {
-        if (selectedAccountEndings.isEmpty()) return
+        if (uiState.selectedAccountIds.isEmpty()) return
 
         checkAttempt += 1
         resultSheetState = ResultCheckSheetState.BatchChecking
@@ -250,6 +245,7 @@ internal fun ResultsContent(
         }
         val activeResultSheetState = resultSheetState
         if (selectedResult != null && activeResultSheetState != null) {
+            val displayedBoid = uiState.activeSavedBoidEnding ?: uiState.boid
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -259,22 +255,16 @@ internal fun ResultsContent(
             ResultCheckSheet(
                 state = activeResultSheetState,
                 result = selectedResult,
-                boid = boid,
+                boid = displayedBoid,
                 captcha = captcha,
-                saveLocally = saveLocally,
-                savedAccounts = savedAccounts,
-                selectedAccountEndings = selectedAccountEndings,
+                saveLocally = uiState.saveLocally,
+                savedAccounts = uiState.savedAccounts,
+                selectedAccountIds = uiState.selectedAccountIds,
                 batchRetryResolved = batchRetryResolved,
-                onBoidChange = { boid = it },
+                onBoidChange = onBoidChange,
                 onCaptchaChange = { captcha = it },
-                onSaveLocallyChange = { saveLocally = it },
-                onSavedAccountToggle = { ending ->
-                    selectedAccountEndings = if (ending in selectedAccountEndings) {
-                        selectedAccountEndings - ending
-                    } else {
-                        selectedAccountEndings + ending
-                    }
-                },
+                onSaveLocallyChange = onSaveLocallyChange,
+                onSavedAccountToggle = onSavedAccountToggle,
                 onPrimaryClick = {
                     when (activeResultSheetState) {
                         ResultCheckSheetState.BoidInput,
@@ -282,14 +272,13 @@ internal fun ResultsContent(
                         ResultCheckSheetState.SourceUnavailable -> startChecking()
                         ResultCheckSheetState.Allotted,
                         ResultCheckSheetState.NotAllotted -> {
-                            saveCurrentBoid()
+                            onSaveSuccessfulBoid()
                             closeResultCheckSheet()
                         }
                         ResultCheckSheetState.SavedAccounts -> {
-                            if (savedAccounts.size == 1) {
-                                val account = savedAccounts.first()
-                                if (account.ending in selectedAccountEndings) {
-                                    boid = account.ending
+                            if (uiState.selectedAccountIds.size == 1) {
+                                val accountId = uiState.selectedAccountIds.first()
+                                if (onUseSavedAccount(accountId)) {
                                     startChecking()
                                 }
                             } else {
@@ -311,19 +300,18 @@ internal fun ResultsContent(
                         ResultCheckSheetState.CaptchaRequired -> captcha = ""
                         ResultCheckSheetState.Allotted,
                         ResultCheckSheetState.NotAllotted -> {
-                            saveCurrentBoid()
-                            boid = ""
+                            onSaveSuccessfulBoid()
+                            onPrepareForAnotherBoid()
                             captcha = ""
                             resultSheetState = ResultCheckSheetState.BoidInput
                         }
                         ResultCheckSheetState.SavedAccounts -> {
-                            boid = ""
-                            saveLocally = true
+                            onPrepareForAnotherBoid()
                             resultSheetState = ResultCheckSheetState.BoidInput
                         }
                         ResultCheckSheetState.BatchSummary -> {
                             if (batchRetryResolved) {
-                                selectedAccountEndings = savedAccounts.map { it.ending }.toSet()
+                                onSelectAllSavedAccounts()
                                 resultSheetState = ResultCheckSheetState.SavedAccounts
                             } else {
                                 captcha = ""
@@ -383,6 +371,14 @@ private fun ResultsScreenPreview() {
             onSearchQueryChange = {},
             onClearSearch = {},
             onApplyFilters = { _, _ -> },
+            onBoidChange = {},
+            onSaveLocallyChange = {},
+            onSelectAllSavedAccounts = {},
+            onClearSavedAccountSelection = {},
+            onSavedAccountToggle = {},
+            onUseSavedAccount = { false },
+            onPrepareForAnotherBoid = {},
+            onSaveSuccessfulBoid = {},
         )
     }
 }

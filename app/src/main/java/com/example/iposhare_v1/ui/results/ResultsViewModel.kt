@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.iposhare_v1.domain.model.IssueType
 import com.example.iposhare_v1.domain.model.PublicIssue
 import com.example.iposhare_v1.domain.model.ResultAvailability
+import com.example.iposhare_v1.domain.model.SavedBoid
 import com.example.iposhare_v1.domain.repository.PublicIssueRepository
+import com.example.iposhare_v1.domain.repository.SavedBoidRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,9 +23,11 @@ private const val STATE_STOP_TIMEOUT_MILLIS = 5_000L
 
 internal class ResultsViewModel(
     private val repository: PublicIssueRepository,
+    private val savedBoidRepository: SavedBoidRepository,
 ) : ViewModel() {
     private val controls = MutableStateFlow(ResultsControls())
     private val refreshState = MutableStateFlow<RefreshState>(RefreshState.Idle)
+    private val resultControls = MutableStateFlow(ResultControls())
     private var hasRequestedInitialRefresh = false
 
     private val catalogLoad = repository.observeIssues()
@@ -31,12 +35,31 @@ internal class ResultsViewModel(
         .onStart { emit(CatalogLoad.Loading) }
         .catch { emit(CatalogLoad.Failed) }
 
+    private val savedBoids = savedBoidRepository.observeSavedBoids()
+        .map<List<SavedBoid>, SavedBoidLoad> { boids -> SavedBoidLoad.Loaded(boids) }
+        .catch { emit(SavedBoidLoad.Failed) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = SavedBoidLoad.Loading,
+        )
+
     val uiState: StateFlow<ResultsUiState> = combine(
         catalogLoad,
         controls,
         refreshState,
-    ) { catalog, currentControls, currentRefresh ->
+        savedBoids,
+        resultControls,
+    ) { catalog, currentControls, currentRefresh, savedBoidLoad, currentResultControls ->
         val issues = (catalog as? CatalogLoad.Loaded)?.issues.orEmpty()
+        val decryptedSavedBoids = (savedBoidLoad as? SavedBoidLoad.Loaded)?.boids.orEmpty()
+        val savedAccounts = decryptedSavedBoids
+            .map { savedBoid ->
+                SavedBoidAccount(
+                    id = savedBoid.id,
+                    ending = savedBoid.value.takeLast(4),
+                )
+            }
         ResultsUiState(
             issues = issues,
             visibleIssues = issues.filterForResults(currentControls),
@@ -50,6 +73,17 @@ internal class ResultsViewModel(
             searchQuery = currentControls.searchQuery,
             statusFilter = currentControls.statusFilter,
             issueTypeFilter = currentControls.issueTypeFilter,
+            boid = currentResultControls.boid,
+            activeSavedBoidEnding = decryptedSavedBoids
+                .firstOrNull { it.id == currentResultControls.activeSavedAccountId }
+                ?.value
+                ?.takeLast(4),
+            saveLocally = currentResultControls.saveLocally,
+            savedAccounts = savedAccounts,
+            selectedAccountIds = currentResultControls.selectedAccountIds
+                .intersect(
+                    savedAccounts.mapTo(mutableSetOf()) { account -> account.id },
+                ),
         )
     }.stateIn(
         scope = viewModelScope,
@@ -96,12 +130,109 @@ internal class ResultsViewModel(
     fun clearSearch() {
         controls.update { current -> current.copy(searchQuery = "") }
     }
+
+    fun onBoidChange(boid: String) {
+        val numericBoid = boid.filter { character -> character.isDigit() }.take(BOID_LENGTH)
+        resultControls.update { current ->
+            current.copy(
+                boid = numericBoid,
+                activeSavedAccountId = null,
+            )
+        }
+    }
+
+    fun onSaveLocallyChange(saveLocally: Boolean) {
+        resultControls.update { current -> current.copy(saveLocally = saveLocally) }
+    }
+
+    fun selectAllSavedAccounts() {
+        val accountIds = currentSavedBoids().mapTo(mutableSetOf()) { savedBoid ->
+            savedBoid.id
+        }
+        resultControls.update { current ->
+            current.copy(
+                selectedAccountIds = accountIds,
+                activeSavedAccountId = null,
+            )
+        }
+    }
+
+    fun clearSavedAccountSelection() {
+        resultControls.update { current ->
+            current.copy(
+                selectedAccountIds = emptySet(),
+                activeSavedAccountId = null,
+            )
+        }
+    }
+
+    fun toggleSavedAccount(accountId: String) {
+        if (currentSavedBoids().none { it.id == accountId }) return
+
+        resultControls.update { current ->
+            val selectedIds = if (accountId in current.selectedAccountIds) {
+                current.selectedAccountIds - accountId
+            } else {
+                current.selectedAccountIds + accountId
+            }
+            current.copy(selectedAccountIds = selectedIds)
+        }
+    }
+
+    fun useSavedAccount(accountId: String): Boolean {
+        if (currentSavedBoids().none { it.id == accountId }) return false
+        resultControls.update { current ->
+            current.copy(
+                boid = "",
+                activeSavedAccountId = accountId,
+            )
+        }
+        return true
+    }
+
+    fun prepareForAnotherBoid() {
+        resultControls.update { current ->
+            current.copy(
+                boid = "",
+                saveLocally = true,
+                selectedAccountIds = emptySet(),
+                activeSavedAccountId = null,
+            )
+        }
+    }
+
+    fun saveBoidAfterSuccessfulLookup() {
+        val current = resultControls.value
+        if (
+            current.activeSavedAccountId != null ||
+            !current.saveLocally ||
+            current.boid.length != BOID_LENGTH
+        ) {
+            return
+        }
+
+        viewModelScope.launch {
+            savedBoidRepository.save(current.boid)
+        }
+    }
+
+    private fun currentSavedBoids(): List<SavedBoid> =
+        (savedBoids.value as? SavedBoidLoad.Loaded)?.boids.orEmpty()
 }
+
+private const val BOID_LENGTH = 16
 
 private data class ResultsControls(
     val searchQuery: String = "",
     val statusFilter: ResultsStatusFilter = ResultsStatusFilter.All,
     val issueTypeFilter: ResultsIssueTypeFilter = ResultsIssueTypeFilter.All,
+)
+
+private data class ResultControls(
+    val boid: String = "",
+    val saveLocally: Boolean = true,
+    val selectedAccountIds: Set<String> = emptySet(),
+    val activeSavedAccountId: String? = null,
 )
 
 private sealed interface CatalogLoad {
@@ -114,6 +245,12 @@ private sealed interface RefreshState {
     data object Idle : RefreshState
     data object Refreshing : RefreshState
     data object Failed : RefreshState
+}
+
+private sealed interface SavedBoidLoad {
+    data object Loading : SavedBoidLoad
+    data class Loaded(val boids: List<SavedBoid>) : SavedBoidLoad
+    data object Failed : SavedBoidLoad
 }
 
 private fun List<PublicIssue>.filterForResults(

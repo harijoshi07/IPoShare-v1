@@ -11,6 +11,11 @@ internal data class ResultsUiState(
     val searchQuery: String = "",
     val statusFilter: ResultsStatusFilter = ResultsStatusFilter.All,
     val issueTypeFilter: ResultsIssueTypeFilter = ResultsIssueTypeFilter.All,
+    val boid: String = "",
+    val activeSavedBoidEnding: String? = null,
+    val saveLocally: Boolean = true,
+    val savedAccounts: List<SavedBoidAccount> = emptyList(),
+    val selectedAccountIds: Set<String> = emptySet(),
 )
 
 internal enum class ResultsStatusFilter {

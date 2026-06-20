@@ -53,8 +53,8 @@ internal fun ResultCheckSheet(
     boid: String,
     captcha: String,
     saveLocally: Boolean,
-    savedAccounts: List<SavedBoid>,
-    selectedAccountEndings: Set<String>,
+    savedAccounts: List<SavedBoidAccount>,
+    selectedAccountIds: Set<String>,
     batchRetryResolved: Boolean,
     onBoidChange: (String) -> Unit,
     onCaptchaChange: (String) -> Unit,
@@ -121,7 +121,7 @@ internal fun ResultCheckSheet(
                 ResultCheckSheetState.SavedAccounts -> SavedAccountsContent(
                     result = result,
                     accounts = savedAccounts,
-                    selectedEndings = selectedAccountEndings,
+                    selectedAccountIds = selectedAccountIds,
                     onAccountToggle = onSavedAccountToggle,
                     onPrimaryClick = onPrimaryClick,
                     onSecondaryClick = onSecondaryClick,
@@ -129,18 +129,18 @@ internal fun ResultCheckSheet(
                 )
                 ResultCheckSheetState.BatchChecking -> BatchCheckingContent(
                     result = result,
-                    accounts = savedAccounts.filter { it.ending in selectedAccountEndings },
+                    accounts = savedAccounts.filter { it.id in selectedAccountIds },
                     onCancelClick = onSecondaryClick,
                 )
                 ResultCheckSheetState.BatchSummary -> BatchSummaryContent(
                     result = result,
-                    accounts = savedAccounts.filter { it.ending in selectedAccountEndings },
+                    accounts = savedAccounts.filter { it.id in selectedAccountIds },
                     retryResolved = batchRetryResolved,
                     onPrimaryClick = onPrimaryClick,
                     onSecondaryClick = onSecondaryClick,
                 )
                 ResultCheckSheetState.BatchCaptcha -> BatchCaptchaContent(
-                    account = savedAccounts.lastOrNull { it.ending in selectedAccountEndings },
+                    account = savedAccounts.lastOrNull { it.id in selectedAccountIds },
                     captcha = captcha,
                     onCaptchaChange = onCaptchaChange,
                     onPrimaryClick = onPrimaryClick,
@@ -185,6 +185,7 @@ private fun BoidInputContent(
         secondaryText = "Cancel",
         onPrimaryClick = onPrimaryClick,
         onSecondaryClick = onSecondaryClick,
+        primaryEnabled = boid.length == 16,
     )
 }
 
