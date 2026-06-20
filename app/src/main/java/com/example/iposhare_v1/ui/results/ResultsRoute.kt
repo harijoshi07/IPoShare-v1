@@ -5,9 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
@@ -21,7 +18,6 @@ fun ResultsScreen(
 ) {
     val viewModel = koinViewModel<ResultsViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var cdscRequest by remember { mutableStateOf<CdscFallbackRequest?>(null) }
 
     LaunchedEffect(viewModel) {
         viewModel.refreshOnFirstOpen()
@@ -35,9 +31,12 @@ fun ResultsScreen(
             onApplyFilters = viewModel::applyFilters,
             onBoidChange = viewModel::onBoidChange,
             onSaveLocallyChange = viewModel::onSaveLocallyChange,
+            onSaveLabelChange = viewModel::onSaveLabelChange,
             onSelectAllSavedAccounts = viewModel::selectAllSavedAccounts,
             onClearSavedAccountSelection = viewModel::clearSavedAccountSelection,
             onSavedAccountToggle = viewModel::toggleSavedAccount,
+            onRenameSavedAccount = viewModel::renameSavedAccount,
+            onDeleteSavedAccount = viewModel::deleteSavedAccount,
             onUseSavedAccount = viewModel::useSavedAccount,
             onPrepareForAnotherBoid = viewModel::prepareForAnotherBoid,
             onSaveSuccessfulBoid = viewModel::saveBoidAfterSuccessfulLookup,
@@ -48,29 +47,34 @@ fun ResultsScreen(
             onCheckSelectedSavedBoids = viewModel::checkSelectedSavedBoids,
             onCancelBatchCheck = viewModel::cancelBatchCheck,
             onResetBatchCheck = viewModel::resetBatchCheck,
-            onBatchCdscFallbackRequested = {
-                cdscRequest = viewModel.nextUnresolvedBatchRequest()
-            },
-            cdscFallbackActive = cdscRequest != null,
-            onCdscFallbackRequested = {
-                cdscRequest = viewModel.currentSingleFallbackRequest()
-            },
+            onBatchCdscFallbackRequested = viewModel::openBatchCdscSelection,
+            cdscFallbackActive = uiState.cdscFlow !is CdscFlowUiState.Idle,
+            onCdscFallbackRequested = viewModel::openSingleCdscSelection,
             modifier = Modifier.fillMaxSize(),
             onSearchActiveChange = onSearchActiveChange,
             onFilterSheetActiveChange = onFilterSheetActiveChange,
             onResultCheckSheetActiveChange = onResultCheckSheetActiveChange,
         )
-        cdscRequest?.let { request ->
-            CdscFallbackScreen(
-                request = request,
+        when (val cdscFlow = uiState.cdscFlow) {
+            CdscFlowUiState.Idle -> Unit
+            is CdscFlowUiState.Selecting -> CdscAccountSelectionScreen(
+                companyName = uiState.activeResultIssue?.companyName.orEmpty(),
+                state = cdscFlow,
+                onAccountToggle = viewModel::toggleCdscAccount,
+                onManualBoidChange = viewModel::onCdscManualBoidChange,
+                onStart = viewModel::startCdscChecks,
+                onClose = viewModel::closeCdscFlow,
+                modifier = Modifier.fillMaxSize(),
+            )
+            is CdscFlowUiState.Active -> CdscFallbackScreen(
+                request = cdscFlow.request,
                 onResult = { outcome, submittedBoid ->
                     viewModel.applyCdscResult(
-                        request = request.copy(boid = submittedBoid),
+                        request = cdscFlow.request.copy(boid = submittedBoid),
                         outcome = outcome,
                     )
-                    cdscRequest = null
                 },
-                onClose = { cdscRequest = null },
+                onClose = viewModel::closeCdscFlow,
                 modifier = Modifier.fillMaxSize(),
             )
         }

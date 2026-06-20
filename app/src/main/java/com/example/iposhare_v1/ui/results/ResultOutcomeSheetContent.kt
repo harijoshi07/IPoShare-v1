@@ -42,6 +42,7 @@ internal fun OutcomeContent(
     outcome: ResultOutcome,
     result: ResultIssue,
     boid: String,
+    account: SavedBoidAccount? = null,
     allottedQuantity: Long? = null,
     onPrimaryClick: () -> Unit,
     onSecondaryClick: () -> Unit,
@@ -63,8 +64,8 @@ internal fun OutcomeContent(
         allottedQuantity?.let { quantity -> MetricGrid(quantity) }
     }
     ResultInfoRow(
-        title = outcome.infoTitle(boid),
-        body = outcome.infoBody,
+        title = account?.displayLabel ?: outcome.infoTitle(boid),
+        body = account?.let { "${it.maskedBoid}\n${outcome.infoBody}" } ?: outcome.infoBody,
     )
     FullSheetActions(
         primaryText = outcome.primaryText,

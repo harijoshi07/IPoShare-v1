@@ -32,9 +32,12 @@ internal fun ResultsContent(
     onApplyFilters: (ResultsStatusFilter, ResultsIssueTypeFilter) -> Unit,
     onBoidChange: (String) -> Unit,
     onSaveLocallyChange: (Boolean) -> Unit,
+    onSaveLabelChange: (String) -> Unit,
     onSelectAllSavedAccounts: () -> Unit,
     onClearSavedAccountSelection: () -> Unit,
     onSavedAccountToggle: (String) -> Unit,
+    onRenameSavedAccount: (String, String) -> Unit,
+    onDeleteSavedAccount: (String) -> Unit,
     onUseSavedAccount: (String) -> Boolean,
     onPrepareForAnotherBoid: () -> Unit,
     onSaveSuccessfulBoid: () -> Unit,
@@ -220,7 +223,7 @@ internal fun ResultsContent(
             ?: uiState.batchCheck.toSheetState()
             ?: resultSheetState
         if (!cdscFallbackActive && selectedResult != null && activeResultSheetState != null) {
-            val displayedBoid = uiState.activeSavedBoidEnding ?: uiState.boid
+            val displayedBoid = uiState.activeSavedAccount?.ending ?: uiState.boid
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -231,7 +234,9 @@ internal fun ResultsContent(
                 state = activeResultSheetState,
                 result = selectedResult,
                 boid = displayedBoid,
+                activeSavedAccount = uiState.activeSavedAccount,
                 saveLocally = uiState.saveLocally,
+                saveLabel = uiState.saveLabel,
                 savedAccounts = uiState.savedAccounts,
                 selectedAccountIds = uiState.selectedAccountIds,
                 batchCheck = uiState.batchCheck,
@@ -242,7 +247,10 @@ internal fun ResultsContent(
                     )?.reason,
                 onBoidChange = onBoidChange,
                 onSaveLocallyChange = onSaveLocallyChange,
+                onSaveLabelChange = onSaveLabelChange,
                 onSavedAccountToggle = onSavedAccountToggle,
+                onRenameSavedAccount = onRenameSavedAccount,
+                onDeleteSavedAccount = onDeleteSavedAccount,
                 onPrimaryClick = {
                     when (activeResultSheetState) {
                         ResultCheckSheetState.BoidInput -> onCheckSingleResult()
@@ -363,9 +371,12 @@ private fun ResultsScreenPreview() {
             onApplyFilters = { _, _ -> },
             onBoidChange = {},
             onSaveLocallyChange = {},
+            onSaveLabelChange = {},
             onSelectAllSavedAccounts = {},
             onClearSavedAccountSelection = {},
             onSavedAccountToggle = {},
+            onRenameSavedAccount = { _, _ -> },
+            onDeleteSavedAccount = {},
             onUseSavedAccount = { false },
             onPrepareForAnotherBoid = {},
             onSaveSuccessfulBoid = {},

@@ -9,6 +9,7 @@ import com.example.iposhare_v1.domain.model.ResultCheckRequest
 import com.example.iposhare_v1.domain.model.ResultCheckUnavailableReason
 import com.example.iposhare_v1.domain.model.ResultAvailability
 import com.example.iposhare_v1.domain.model.SavedBoid
+import com.example.iposhare_v1.domain.repository.DeleteBoidResult
 import com.example.iposhare_v1.domain.repository.PublicIssueRepository
 import com.example.iposhare_v1.domain.repository.ResultCheckRepository
 import com.example.iposhare_v1.domain.repository.SavedBoidRepository
@@ -71,6 +72,7 @@ internal class ResultsViewModel(
             .map { savedBoid ->
                 SavedBoidAccount(
                     id = savedBoid.id,
+                    label = savedBoid.label,
                     ending = savedBoid.value.takeLast(4),
                 )
             }
@@ -88,11 +90,11 @@ internal class ResultsViewModel(
             statusFilter = currentControls.statusFilter,
             issueTypeFilter = currentControls.issueTypeFilter,
             boid = currentResultControls.boid,
-            activeSavedBoidEnding = decryptedSavedBoids
+            activeSavedAccount = decryptedSavedBoids
                 .firstOrNull { it.id == currentResultControls.activeSavedAccountId }
-                ?.value
-                ?.takeLast(4),
+                ?.toUiAccount(),
             saveLocally = currentResultControls.saveLocally,
+            saveLabel = currentResultControls.saveLabel,
             savedAccounts = savedAccounts,
             selectedAccountIds = currentResultControls.selectedAccountIds
                 .intersect(
@@ -103,6 +105,7 @@ internal class ResultsViewModel(
             },
             singleCheck = currentResultControls.singleCheck,
             batchCheck = currentResultControls.batchCheck,
+            cdscFlow = currentResultControls.cdscFlow,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -167,7 +170,7 @@ internal class ResultsViewModel(
                 activeIssueId = issueId,
                 singleCheck = SingleResultCheckUiState.Idle,
                 batchCheck = BatchResultCheckUiState.Idle,
-                offeredBatchFallbackIds = emptySet(),
+                cdscFlow = CdscFlowUiState.Idle,
             )
         }
     }
@@ -184,7 +187,7 @@ internal class ResultsViewModel(
                 activeSavedAccountId = null,
                 singleCheck = SingleResultCheckUiState.Idle,
                 batchCheck = BatchResultCheckUiState.Idle,
-                offeredBatchFallbackIds = emptySet(),
+                cdscFlow = CdscFlowUiState.Idle,
             )
         }
     }
@@ -231,9 +234,6 @@ internal class ResultsViewModel(
         val accounts = currentSavedBoids().filter { savedBoid -> savedBoid.id in selectedIds }
         if (accounts.isEmpty()) return
 
-        resultControls.update { current ->
-            current.copy(offeredBatchFallbackIds = emptySet())
-        }
         batchCheckJob = viewModelScope.launch {
             val completed = mutableListOf<BatchResult>()
             accounts.forEachIndexed { index, savedBoid ->
@@ -293,66 +293,173 @@ internal class ResultsViewModel(
         resultControls.update { current ->
             current.copy(
                 batchCheck = BatchResultCheckUiState.Idle,
-                offeredBatchFallbackIds = emptySet(),
             )
         }
     }
 
-    fun nextUnresolvedBatchRequest(): CdscFallbackRequest? {
+    fun openBatchCdscSelection() {
         val controls = resultControls.value
         val summary = controls.batchCheck as? BatchResultCheckUiState.Summary
-            ?: return null
-        val issue = currentIssue() ?: return null
-        val unresolvedAccountId = summary.results
-            .firstOrNull { result ->
-                result.tone == BatchResultTone.Unresolved &&
-                    result.account.id !in controls.offeredBatchFallbackIds
-            }
-            ?.account
-            ?.id
-            ?: return null
-        val boid = currentSavedBoids()
-            .firstOrNull { savedBoid -> savedBoid.id == unresolvedAccountId }
-            ?.value
-            ?: return null
+            ?: return
+        val savedAccounts = currentSavedBoids().map(SavedBoid::toUiAccount)
+        val availableSelectionIds = savedAccounts
+            .mapTo(mutableSetOf()) { account -> savedCdscSelectionId(account.id) }
+        val unresolvedIds = summary.results
+            .filter { result -> result.tone == BatchResultTone.Unresolved }
+            .mapTo(mutableSetOf()) { result -> savedCdscSelectionId(result.account.id) }
+            .intersect(availableSelectionIds)
+        if (unresolvedIds.isEmpty()) return
         resultControls.update { current ->
             current.copy(
-                offeredBatchFallbackIds =
-                    current.offeredBatchFallbackIds + unresolvedAccountId,
+                cdscFlow = CdscFlowUiState.Selecting(
+                    origin = CdscFlowOrigin.Batch,
+                    savedAccounts = savedAccounts,
+                    selectedIds = unresolvedIds,
+                    manualBoid = "",
+                ),
             )
         }
-        return issue.toCdscRequest(boid = boid, accountId = unresolvedAccountId)
     }
 
-    fun currentSingleFallbackRequest(): CdscFallbackRequest? {
-        val issue = currentIssue() ?: return null
-        val boid = currentBoid() ?: return null
-        return issue.toCdscRequest(boid = boid, accountId = null)
+    fun openSingleCdscSelection() {
+        currentIssue() ?: return
+        val controls = resultControls.value
+        val activeSavedId = controls.activeSavedAccountId
+        val savedAccounts = currentSavedBoids().map(SavedBoid::toUiAccount)
+        val manualBoid = controls.boid.takeIf { boid -> boid.length == BOID_LENGTH }.orEmpty()
+        val selectedIds = when {
+            activeSavedId != null -> setOf(savedCdscSelectionId(activeSavedId))
+            manualBoid.isNotEmpty() -> setOf(MANUAL_CDSC_SELECTION_ID)
+            else -> emptySet()
+        }
+        resultControls.update { current ->
+            current.copy(
+                cdscFlow = CdscFlowUiState.Selecting(
+                    origin = CdscFlowOrigin.Single,
+                    savedAccounts = savedAccounts,
+                    selectedIds = selectedIds,
+                    manualBoid = manualBoid,
+                ),
+            )
+        }
+    }
+
+    fun toggleCdscAccount(selectionId: String) {
+        resultControls.update { current ->
+            val selecting = current.cdscFlow as? CdscFlowUiState.Selecting
+                ?: return@update current
+            val validSavedIds = selecting.savedAccounts
+                .mapTo(mutableSetOf()) { account -> savedCdscSelectionId(account.id) }
+            if (selectionId != MANUAL_CDSC_SELECTION_ID && selectionId !in validSavedIds) {
+                return@update current
+            }
+            val selectedIds = if (selectionId in selecting.selectedIds) {
+                selecting.selectedIds - selectionId
+            } else {
+                selecting.selectedIds + selectionId
+            }
+            current.copy(cdscFlow = selecting.copy(selectedIds = selectedIds))
+        }
+    }
+
+    fun onCdscManualBoidChange(boid: String) {
+        val numericBoid = boid.filter(Char::isDigit).take(BOID_LENGTH)
+        resultControls.update { current ->
+            val selecting = current.cdscFlow as? CdscFlowUiState.Selecting
+                ?: return@update current
+            current.copy(cdscFlow = selecting.copy(manualBoid = numericBoid))
+        }
+    }
+
+    fun startCdscChecks() {
+        val issue = currentIssue() ?: return
+        val controls = resultControls.value
+        val selecting = controls.cdscFlow as? CdscFlowUiState.Selecting ?: return
+        val savedById = currentSavedBoids().associateBy(SavedBoid::id)
+        val queue = buildList {
+            selecting.savedAccounts.forEach { account ->
+                val selectionId = savedCdscSelectionId(account.id)
+                val savedBoid = savedById[account.id]
+                if (selectionId in selecting.selectedIds && savedBoid != null) {
+                    add(
+                        CdscQueueAccount(
+                            selectionId = selectionId,
+                            savedAccount = account,
+                            boid = savedBoid.value,
+                            batchAccountId = account.id.takeIf {
+                                selecting.origin == CdscFlowOrigin.Batch
+                            },
+                        ),
+                    )
+                }
+            }
+            if (
+                MANUAL_CDSC_SELECTION_ID in selecting.selectedIds &&
+                selecting.manualBoid.length == BOID_LENGTH
+            ) {
+                add(
+                    CdscQueueAccount(
+                        selectionId = MANUAL_CDSC_SELECTION_ID,
+                        savedAccount = null,
+                        boid = selecting.manualBoid,
+                        batchAccountId = null,
+                    ),
+                )
+            }
+        }
+        val firstAccount = queue.firstOrNull() ?: return
+        resultControls.update { current ->
+            current.copy(
+                cdscFlow = CdscFlowUiState.Active(
+                    origin = selecting.origin,
+                    queue = queue,
+                    currentIndex = 0,
+                    request = issue.toCdscRequest(
+                        boid = firstAccount.boid,
+                        accountId = firstAccount.batchAccountId,
+                    ),
+                ),
+            )
+        }
+    }
+
+    fun closeCdscFlow() {
+        resultControls.update { current -> current.copy(cdscFlow = CdscFlowUiState.Idle) }
     }
 
     fun applyCdscResult(
         request: CdscFallbackRequest,
         outcome: CdscResultOutcome,
     ) {
+        val activeFlow = resultControls.value.cdscFlow as? CdscFlowUiState.Active
+            ?: return
         val singleState = outcome.toSingleState()
-        if (request.accountId == null) {
+        if (activeFlow.origin == CdscFlowOrigin.Single) {
             resultControls.update { current ->
                 current.copy(
                     boid = request.boid,
                     activeSavedAccountId = null,
                     singleCheck = singleState,
+                    cdscFlow = CdscFlowUiState.Idle,
                 )
             }
             return
         }
 
         val accountId = request.accountId
+        if (accountId == null) {
+            closeCdscFlow()
+            return
+        }
         resultControls.update { current ->
             val summary = current.batchCheck as? BatchResultCheckUiState.Summary
                 ?: return@update current
             val replacement = outcome.toBatchResult(
                 SavedBoidAccount(
                     id = accountId,
+                    label = currentSavedBoids()
+                        .firstOrNull { savedBoid -> savedBoid.id == accountId }
+                        ?.label,
                     ending = request.boid.takeLast(4),
                 ),
             )
@@ -362,6 +469,7 @@ internal class ResultsViewModel(
                         if (result.account.id == accountId) replacement else result
                     },
                 ),
+                cdscFlow = CdscFlowUiState.Idle,
             )
         }
     }
@@ -377,6 +485,34 @@ internal class ResultsViewModel(
 
     fun onSaveLocallyChange(saveLocally: Boolean) {
         resultControls.update { current -> current.copy(saveLocally = saveLocally) }
+    }
+
+    fun onSaveLabelChange(label: String) {
+        resultControls.update { current ->
+            current.copy(saveLabel = label.take(MAX_SAVED_BOID_LABEL_LENGTH))
+        }
+    }
+
+    fun renameSavedAccount(accountId: String, label: String) {
+        if (currentSavedBoids().none { savedBoid -> savedBoid.id == accountId }) return
+        viewModelScope.launch {
+            savedBoidRepository.rename(accountId, label)
+        }
+    }
+
+    fun deleteSavedAccount(accountId: String) {
+        if (currentSavedBoids().none { savedBoid -> savedBoid.id == accountId }) return
+        viewModelScope.launch {
+            if (savedBoidRepository.delete(accountId) == DeleteBoidResult.Deleted) {
+                resultControls.update { current ->
+                    current.copy(
+                        selectedAccountIds = current.selectedAccountIds - accountId,
+                        activeSavedAccountId = current.activeSavedAccountId
+                            ?.takeUnless { id -> id == accountId },
+                    )
+                }
+            }
+        }
     }
 
     fun selectAllSavedAccounts() {
@@ -430,6 +566,7 @@ internal class ResultsViewModel(
             current.copy(
                 boid = "",
                 saveLocally = true,
+                saveLabel = "",
                 selectedAccountIds = emptySet(),
                 activeSavedAccountId = null,
                 singleCheck = SingleResultCheckUiState.Idle,
@@ -457,7 +594,7 @@ internal class ResultsViewModel(
         }
 
         viewModelScope.launch {
-            savedBoidRepository.save(current.boid)
+            savedBoidRepository.save(current.boid, current.saveLabel)
         }
     }
 
@@ -482,6 +619,7 @@ internal class ResultsViewModel(
 }
 
 private const val BOID_LENGTH = 16
+private const val MAX_SAVED_BOID_LABEL_LENGTH = 40
 
 private fun PublicIssue.toCdscRequest(
     boid: String,
@@ -530,13 +668,15 @@ private data class ResultsControls(
 private data class ResultControls(
     val boid: String = "",
     val saveLocally: Boolean = true,
+    val saveLabel: String = "",
     val selectedAccountIds: Set<String> = emptySet(),
     val activeSavedAccountId: String? = null,
     val activeIssueId: String? = null,
     val singleCheck: SingleResultCheckUiState = SingleResultCheckUiState.Idle,
     val batchCheck: BatchResultCheckUiState = BatchResultCheckUiState.Idle,
-    val offeredBatchFallbackIds: Set<String> = emptySet(),
+    val cdscFlow: CdscFlowUiState = CdscFlowUiState.Idle,
 )
+
 
 private fun ResultCheckOutcome.toUiState(): SingleResultCheckUiState = when (this) {
     is ResultCheckOutcome.Allotted -> SingleResultCheckUiState.Allotted(quantity)
@@ -553,6 +693,7 @@ private fun ResultCheckOutcome.toUiState(): SingleResultCheckUiState = when (thi
 
 private fun SavedBoid.toUiAccount() = SavedBoidAccount(
     id = id,
+    label = label,
     ending = value.takeLast(4),
 )
 

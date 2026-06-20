@@ -12,13 +12,15 @@ internal data class ResultsUiState(
     val statusFilter: ResultsStatusFilter = ResultsStatusFilter.All,
     val issueTypeFilter: ResultsIssueTypeFilter = ResultsIssueTypeFilter.All,
     val boid: String = "",
-    val activeSavedBoidEnding: String? = null,
+    val activeSavedAccount: SavedBoidAccount? = null,
     val saveLocally: Boolean = true,
+    val saveLabel: String = "",
     val savedAccounts: List<SavedBoidAccount> = emptyList(),
     val selectedAccountIds: Set<String> = emptySet(),
     val activeResultIssue: PublicIssue? = null,
     val singleCheck: SingleResultCheckUiState = SingleResultCheckUiState.Idle,
     val batchCheck: BatchResultCheckUiState = BatchResultCheckUiState.Idle,
+    val cdscFlow: CdscFlowUiState = CdscFlowUiState.Idle,
 )
 
 internal enum class ResultsStatusFilter {
@@ -56,6 +58,40 @@ internal sealed interface SingleResultCheckUiState {
 internal enum class CdscFallbackReason {
     UnsupportedProvider,
     TechnicalFailure,
+}
+
+internal sealed interface CdscFlowUiState {
+    data object Idle : CdscFlowUiState
+
+    data class Selecting(
+        val origin: CdscFlowOrigin,
+        val savedAccounts: List<SavedBoidAccount>,
+        val selectedIds: Set<String>,
+        val manualBoid: String,
+    ) : CdscFlowUiState {
+        val canStart: Boolean =
+            savedAccounts.any { account ->
+                savedCdscSelectionId(account.id) in selectedIds
+            } ||
+                (
+                    MANUAL_CDSC_SELECTION_ID in selectedIds &&
+                        manualBoid.length == 16
+                    )
+    }
+
+    data class Active(
+        val origin: CdscFlowOrigin,
+        val queue: List<CdscQueueAccount>,
+        val currentIndex: Int,
+        val request: CdscFallbackRequest,
+    ) : CdscFlowUiState {
+        val currentAccount: CdscQueueAccount = queue[currentIndex]
+    }
+}
+
+internal enum class CdscFlowOrigin {
+    Single,
+    Batch,
 }
 
 internal sealed interface BatchResultCheckUiState {

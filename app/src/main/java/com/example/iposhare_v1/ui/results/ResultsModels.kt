@@ -23,8 +23,11 @@ internal data class ResultIssue(
 
 internal data class SavedBoidAccount(
     val id: String,
+    val label: String?,
     val ending: String,
 ) {
+    val displayLabel: String = label ?: "Account •$ending"
+    val maskedBoid: String = "•••• •••• •••• $ending"
     val avatar: String = ending.takeLast(2)
 }
 
@@ -49,6 +52,20 @@ internal data class CdscFallbackRequest(
     val boid: String,
     val accountId: String?,
 )
+
+internal data class CdscQueueAccount(
+    val selectionId: String,
+    val savedAccount: SavedBoidAccount?,
+    val boid: String,
+    val batchAccountId: String?,
+) {
+    val displayLabel: String = savedAccount?.displayLabel ?: "Entered BOID"
+    val maskedBoid: String = savedAccount?.maskedBoid ?: "•••• •••• •••• ${boid.takeLast(4)}"
+}
+
+internal const val MANUAL_CDSC_SELECTION_ID = "manual"
+
+internal fun savedCdscSelectionId(accountId: String): String = "saved:$accountId"
 
 internal enum class CdscResultOutcome {
     Allotted,

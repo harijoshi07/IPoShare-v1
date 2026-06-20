@@ -49,7 +49,9 @@ internal fun ResultCheckSheet(
     state: ResultCheckSheetState,
     result: ResultIssue,
     boid: String,
+    activeSavedAccount: SavedBoidAccount?,
     saveLocally: Boolean,
+    saveLabel: String,
     savedAccounts: List<SavedBoidAccount>,
     selectedAccountIds: Set<String>,
     batchCheck: BatchResultCheckUiState,
@@ -57,7 +59,10 @@ internal fun ResultCheckSheet(
     fallbackReason: CdscFallbackReason?,
     onBoidChange: (String) -> Unit,
     onSaveLocallyChange: (Boolean) -> Unit,
+    onSaveLabelChange: (String) -> Unit,
     onSavedAccountToggle: (String) -> Unit,
+    onRenameSavedAccount: (String, String) -> Unit,
+    onDeleteSavedAccount: (String) -> Unit,
     onPrimaryClick: () -> Unit,
     onSecondaryClick: () -> Unit,
     onCloseClick: () -> Unit,
@@ -76,8 +81,10 @@ internal fun ResultCheckSheet(
                     result = result,
                     boid = boid,
                     saveLocally = saveLocally,
+                    saveLabel = saveLabel,
                     onBoidChange = onBoidChange,
                     onSaveLocallyChange = onSaveLocallyChange,
+                    onSaveLabelChange = onSaveLabelChange,
                     onPrimaryClick = onPrimaryClick,
                     onSecondaryClick = onSecondaryClick,
                     onCloseClick = onCloseClick,
@@ -85,12 +92,14 @@ internal fun ResultCheckSheet(
                 ResultCheckSheetState.Checking -> CheckingContent(
                     result = result,
                     boid = boid,
+                    account = activeSavedAccount,
                     onCancelClick = onSecondaryClick,
                 )
                 ResultCheckSheetState.Allotted -> OutcomeContent(
                     outcome = ResultOutcome.Allotted,
                     result = result,
                     boid = boid,
+                    account = activeSavedAccount,
                     allottedQuantity = allottedQuantity,
                     onPrimaryClick = onPrimaryClick,
                     onSecondaryClick = onSecondaryClick,
@@ -99,6 +108,7 @@ internal fun ResultCheckSheet(
                     outcome = ResultOutcome.NotAllotted,
                     result = result,
                     boid = boid,
+                    account = activeSavedAccount,
                     onPrimaryClick = onPrimaryClick,
                     onSecondaryClick = onSecondaryClick,
                 )
@@ -106,6 +116,7 @@ internal fun ResultCheckSheet(
                     outcome = ResultOutcome.NotFound,
                     result = result,
                     boid = boid,
+                    account = activeSavedAccount,
                     allottedQuantity = null,
                     onPrimaryClick = onPrimaryClick,
                     onSecondaryClick = onSecondaryClick,
@@ -113,6 +124,7 @@ internal fun ResultCheckSheet(
                 ResultCheckSheetState.ConfirmCdscFallback -> CdscFallbackConfirmationContent(
                     result = result,
                     boid = boid,
+                    account = activeSavedAccount,
                     reason = fallbackReason ?: CdscFallbackReason.TechnicalFailure,
                     onPrimaryClick = onPrimaryClick,
                     onSecondaryClick = onSecondaryClick,
@@ -123,6 +135,8 @@ internal fun ResultCheckSheet(
                     accounts = savedAccounts,
                     selectedAccountIds = selectedAccountIds,
                     onAccountToggle = onSavedAccountToggle,
+                    onRenameAccount = onRenameSavedAccount,
+                    onDeleteAccount = onDeleteSavedAccount,
                     onPrimaryClick = onPrimaryClick,
                     onSecondaryClick = onSecondaryClick,
                     onCloseClick = onCloseClick,
@@ -148,8 +162,10 @@ private fun BoidInputContent(
     result: ResultIssue,
     boid: String,
     saveLocally: Boolean,
+    saveLabel: String,
     onBoidChange: (String) -> Unit,
     onSaveLocallyChange: (Boolean) -> Unit,
+    onSaveLabelChange: (String) -> Unit,
     onPrimaryClick: () -> Unit,
     onSecondaryClick: () -> Unit,
     onCloseClick: () -> Unit,
@@ -171,6 +187,20 @@ private fun BoidInputContent(
         selected = saveLocally,
         onClick = { onSaveLocallyChange(!saveLocally) },
     )
+    if (saveLocally) {
+        ResultTextField(
+            label = "Account label (optional)",
+            value = saveLabel,
+            onValueChange = onSaveLabelChange,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        Text(
+            text = "${saveLabel.length}/40 • Leave blank to use Account •${boid.takeLast(4)}",
+            modifier = Modifier.padding(start = 2.dp, top = 6.dp, end = 2.dp),
+            style = ResultsBodyStyle.copy(fontSize = 11.sp, lineHeight = 15.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     SheetActions(
         primaryText = "Check result",
         secondaryText = "Cancel",
@@ -184,6 +214,7 @@ private fun BoidInputContent(
 private fun CheckingContent(
     result: ResultIssue,
     boid: String,
+    account: SavedBoidAccount?,
     onCancelClick: () -> Unit,
 ) {
     Box(
@@ -208,7 +239,9 @@ private fun CheckingContent(
         textAlign = TextAlign.Center,
     )
     Text(
-        text = "Looking up ${result.company} for BOID ending ${boid.takeLast(4)}.",
+        text = account?.let {
+            "Looking up ${result.company} for ${it.displayLabel}\n${it.maskedBoid}"
+        } ?: "Looking up ${result.company} for BOID ending ${boid.takeLast(4)}.",
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 6.dp),
@@ -233,6 +266,7 @@ private fun CheckingContent(
 private fun CdscFallbackConfirmationContent(
     result: ResultIssue,
     boid: String,
+    account: SavedBoidAccount?,
     reason: CdscFallbackReason,
     onPrimaryClick: () -> Unit,
     onSecondaryClick: () -> Unit,
@@ -254,7 +288,9 @@ private fun CdscFallbackConfirmationContent(
         warning = true,
     )
     Text(
-        text = "CDSC requires a manual captcha. BOID ending ${boid.takeLast(4)} will be shown for copying.",
+        text = account?.let {
+            "CDSC requires a manual captcha for ${it.displayLabel} (${it.maskedBoid})."
+        } ?: "CDSC requires a manual captcha. BOID ending ${boid.takeLast(4)} will be shown for copying.",
         modifier = Modifier.padding(top = 12.dp),
         style = ResultsBodyStyle.copy(fontSize = 12.sp, lineHeight = 17.sp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,

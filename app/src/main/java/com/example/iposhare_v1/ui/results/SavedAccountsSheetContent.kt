@@ -12,11 +12,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,11 +41,17 @@ internal fun SavedAccountsContent(
     accounts: List<SavedBoidAccount>,
     selectedAccountIds: Set<String>,
     onAccountToggle: (String) -> Unit,
+    onRenameAccount: (String, String) -> Unit,
+    onDeleteAccount: (String) -> Unit,
     onPrimaryClick: () -> Unit,
     onSecondaryClick: () -> Unit,
     onCloseClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var renamingAccount by remember { mutableStateOf<SavedBoidAccount?>(null) }
+    var deletingAccount by remember { mutableStateOf<SavedBoidAccount?>(null) }
+    var renameLabel by remember { mutableStateOf("") }
+
     Column(modifier = modifier) {
         SavedAccountsHeader(
             title = if (accounts.size == 1) "Check result" else "Check saved accounts",
@@ -52,8 +66,12 @@ internal fun SavedAccountsContent(
                 SavedAccountRow(
                     account = account,
                     selected = account.id in selectedAccountIds,
-                    singleAccount = accounts.size == 1,
                     onClick = { onAccountToggle(account.id) },
+                    onRenameClick = {
+                        renameLabel = account.label.orEmpty()
+                        renamingAccount = account
+                    },
+                    onDeleteClick = { deletingAccount = account },
                 )
             }
         }
@@ -75,6 +93,72 @@ internal fun SavedAccountsContent(
             onPrimaryClick = onPrimaryClick,
             onSecondaryClick = onSecondaryClick,
             primaryEnabled = selectedAccountIds.isNotEmpty(),
+        )
+    }
+    renamingAccount?.let { account ->
+        AlertDialog(
+            onDismissRequest = { renamingAccount = null },
+            title = { Text("Rename saved account") },
+            text = {
+                Column {
+                    Text(
+                        text = account.maskedBoid,
+                        style = ResultsBodyStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = renameLabel,
+                        onValueChange = { renameLabel = it.take(40) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                        label = { Text("Account label") },
+                        supportingText = { Text("${renameLabel.length}/40 • Blank uses the generated label") },
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onRenameAccount(account.id, renameLabel)
+                        renamingAccount = null
+                    },
+                ) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { renamingAccount = null }) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
+    deletingAccount?.let { account ->
+        AlertDialog(
+            onDismissRequest = { deletingAccount = null },
+            title = { Text("Delete saved account?") },
+            text = {
+                Text(
+                    text = "${account.displayLabel}\n${account.maskedBoid}\n\nThis removes the BOID from this device.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteAccount(account.id)
+                        deletingAccount = null
+                    },
+                ) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingAccount = null }) {
+                    Text("Cancel")
+                }
+            },
         )
     }
 }
@@ -112,8 +196,9 @@ private fun SavedAccountsHeader(
 private fun SavedAccountRow(
     account: SavedBoidAccount,
     selected: Boolean,
-    singleAccount: Boolean,
     onClick: () -> Unit,
+    onRenameClick: () -> Unit,
+    onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -148,15 +233,31 @@ private fun SavedAccountRow(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "BOID ending ${account.ending}",
+                    text = account.displayLabel,
                     style = ResultsBodyStyle.copy(fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = if (singleAccount) "Saved on this device" else "Selected for this issue",
+                    text = account.maskedBoid,
                     modifier = Modifier.padding(top = 2.dp),
                     style = ResultsBodyStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onRenameClick, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_edit),
+                    contentDescription = "Rename ${account.displayLabel}",
+                    modifier = Modifier.size(19.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+            IconButton(onClick = onDeleteClick, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_delete),
+                    contentDescription = "Delete ${account.displayLabel}",
+                    modifier = Modifier.size(19.dp),
+                    tint = MaterialTheme.colorScheme.error,
                 )
             }
             Surface(

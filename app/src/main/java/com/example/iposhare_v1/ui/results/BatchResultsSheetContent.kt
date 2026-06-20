@@ -76,8 +76,8 @@ internal fun BatchCheckingContent(
             progress = (state.currentIndex + 1f) / state.totalCount.coerceAtLeast(1),
         )
         ResultSourceRow(
-            title = "Issue manager • No captcha",
-            body = "Current account: BOID ending ${state.currentAccount.ending}",
+            title = state.currentAccount.displayLabel,
+            body = "${state.currentAccount.maskedBoid} • Issue manager • No captcha",
         )
         TextButton(
             onClick = onCancelClick,
@@ -200,12 +200,12 @@ private fun BatchSummaryRow(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "BOID ending ${result.account.ending}",
+                    text = result.account.displayLabel,
                     style = ResultsBodyStyle.copy(fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = result.detail,
+                    text = "${result.account.maskedBoid} • ${result.detail}",
                     modifier = Modifier.padding(top = 2.dp),
                     style = ResultsBodyStyle.copy(fontSize = 11.sp, lineHeight = 15.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

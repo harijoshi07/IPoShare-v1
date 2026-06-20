@@ -115,14 +115,16 @@ Results is complete for V1. It uses:
 - Search and an advanced filter sheet for status and issue type.
 - Published card actions that open result checking.
 - BOID/demat entry in a focused bottom sheet.
-- Optional saved BOIDs for faster future checks.
+- Optional saved BOIDs for faster future checks, with optional local labels.
+- Saved BOIDs display a label above the masked number and can be renamed or deleted
+  with confirmation inside Results.
 - Multiple saved accounts selected by default for batch checking.
 
 Supported result-check states include validating, checking, allotted, not allotted, unavailable, not found, retry/error, and captcha-required fallback.
 
 Direct checking uses only verified issue-manager adapters. Muktinath Capital and Prabhu Capital are confirmed captcha-free providers. Unsupported providers, ambiguous offering matches, and technical failures may offer a CDSC captcha fallback.
 
-The CDSC fallback follows Results board state 17 and never displays CDSC website UI. Opening it replaces the active result sheet rather than stacking over it. The native bottom sheet contains an editable BOID field, a captcha text field, the provider captcha PNG at the right of that field, and a reload action. A hidden same-origin browser session is used only to satisfy CDSC browser enforcement, retrieve captcha JSON, and submit the check. Completed checks return to the existing single-result or batch-summary sheet. Captcha identifiers, images, and entered text are ephemeral and must not be persisted or logged.
+The CDSC fallback follows Results board state 17 and never displays CDSC website UI. Opening it replaces the active result sheet rather than stacking over it. Before captcha loading, users choose from saved accounts and an optional manually entered BOID; fallback-triggering accounts are preselected, and starting the flow snapshots the chosen accounts in saved-account order. The native captcha sheet and hidden same-origin browser session are used only to satisfy CDSC browser enforcement, retrieve captcha JSON, and submit the check. Captcha identifiers, images, and entered text are ephemeral and must not be persisted or logged.
 
 ### Portfolio
 

@@ -107,8 +107,8 @@ agent turn:
 1. Add optional encrypted saved-BOID labels, Room migration `2 → 3`, and label-aware
    save, rename, and delete repository operations. Done.
 2. Show labels and masked BOIDs throughout Results, add label input, and add rename
-   and confirmed-delete controls.
-3. Move CDSC account selection and queue state into `ResultsViewModel`.
+   and confirmed-delete controls. Done.
+3. Move CDSC account selection and queue state into `ResultsViewModel`. Done.
 4. Implement one-captcha-per-account sequential CDSC checks without a combined CDSC
    summary.
 5. Finish Results error/source states, reset behavior, and documentation, then resume
