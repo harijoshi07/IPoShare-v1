@@ -155,7 +155,7 @@ internal fun BatchSummaryContent(
             text = if (state.cancelled) {
                 "${state.results.size} completed results were preserved."
             } else {
-                "${result.company} results from issue manager."
+                "${result.company} results from available result sources."
             },
             modifier = Modifier.padding(top = 4.dp),
             style = ResultsBodyStyle.copy(fontSize = 13.sp, lineHeight = 18.sp),

@@ -19,5 +19,6 @@ The verified Muktinath and Prabhu contracts support captcha-free offering lookup
 - The CDSC fallback uses native BOID and captcha fields with the provider captcha image.
 - CDSC website UI is never embedded.
 - Captcha loading and reload use a hidden same-origin WebView with `evaluateJavascript` and no JavaScript bridge.
+- The CDSC sheet replaces the originating result sheet and returns successful checks to the existing single-result or batch-summary state.
 - Captcha identifiers, images, entered text, and responses remain in memory only.
 - BOIDs, query strings, captcha data, cookies, provider bodies, and result history are neither logged nor persisted.

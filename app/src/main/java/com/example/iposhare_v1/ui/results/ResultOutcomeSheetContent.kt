@@ -223,7 +223,7 @@ private val ResultOutcome.secondaryText: String
 
 private val ResultOutcome.infoBody: String
     get() = when (this) {
-        ResultOutcome.Allotted -> "Checked from issue manager result source."
+        ResultOutcome.Allotted -> "Checked from the available result source."
         ResultOutcome.NotAllotted -> "Application record was found, but no units were allotted."
         ResultOutcome.NotFound -> "No application record was returned for this BOID."
     }

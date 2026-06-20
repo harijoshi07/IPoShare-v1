@@ -97,7 +97,7 @@ Implement the Results data integration in exactly one numbered step per agent tu
 21. Implement Muktinath single-result checks and map provider responses and technical failures into domain outcomes. Done.
 22. Wire real single checking into `ResultsViewModel`, replacing fake delays/outcomes and requiring confirmation before CDSC fallback. Done.
 23. Implement sequential saved-BOID batch checking with cancellation, partial results, and unresolved-account fallback. Done.
-24. Add the native Results state-17 CDSC fallback with BOID/captcha fields, live provider captcha loading, and reload. Done.
+24. Add the native Results state-17 CDSC fallback with exclusive sheet presentation, live captcha/reload, result submission, and return to single or batch result sheets. Done.
 25. Add the verified Prabhu Capital adapter from the supplied captures. Done.
 26. Add further verified capital adapters one capital per atomic turn; unsupported providers continue to use CDSC fallback.
 
@@ -134,6 +134,8 @@ CDSC:
 - The supplied contract returns a base64 PNG captcha, captcha identifier, company list, and captcha-backed result response.
 - State 17 is native UI only: editable BOID, captcha entry, provider captcha image, and reload. Do not show CDSC website UI.
 - Use a hidden same-origin browser session only to satisfy CDSC browser enforcement and fetch captcha JSON; do not render it to the user or expose a JavaScript bridge.
+- Resolve one CDSC company-share entry from symbol, audience, and normalized company name before submitting.
+- Map the CDSC response into the existing single-result outcome or replace the matching unresolved batch row.
 - Keep captcha identifiers, image data, entered captcha text, and result responses in memory only.
 - A separate implementation step must verify a reliable first-party request strategy before wiring live CDSC requests.
 

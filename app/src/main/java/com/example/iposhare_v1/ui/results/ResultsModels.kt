@@ -42,6 +42,20 @@ internal data class BatchResult(
     val tone: BatchResultTone,
 )
 
+internal data class CdscFallbackRequest(
+    val companyName: String,
+    val symbol: String,
+    val announcementUrl: String?,
+    val boid: String,
+    val accountId: String?,
+)
+
+internal enum class CdscResultOutcome {
+    Allotted,
+    NotAllotted,
+    NotFound,
+}
+
 internal val ResultFilters = listOf("All", "Published", "Expected soon", "Pending")
 internal val ResultIssueTypeFilters = listOf(
     "All types",

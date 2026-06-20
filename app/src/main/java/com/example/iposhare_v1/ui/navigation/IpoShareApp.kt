@@ -22,7 +22,6 @@ import com.example.iposhare_v1.ui.accounts.AccountsScreen
 import com.example.iposhare_v1.ui.dashboard.DashboardScreen
 import com.example.iposhare_v1.ui.issues.IssuesScreen
 import com.example.iposhare_v1.ui.portfolio.PortfolioScreen
-import com.example.iposhare_v1.ui.results.CdscFallbackScreen
 import com.example.iposhare_v1.ui.results.ResultsScreen
 import com.example.iposhare_v1.ui.theme.IpoSharev1Theme
 
@@ -32,7 +31,6 @@ fun IpoShareApp() {
     var resultsSearchActive by remember { mutableStateOf(false) }
     var resultsFilterSheetActive by remember { mutableStateOf(false) }
     var resultsCheckSheetActive by remember { mutableStateOf(false) }
-    var cdscFallbackBoid by remember { mutableStateOf<String?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -42,8 +40,7 @@ fun IpoShareApp() {
                 if (
                     !resultsSearchActive &&
                     !resultsFilterSheetActive &&
-                    !resultsCheckSheetActive &&
-                    cdscFallbackBoid == null
+                    !resultsCheckSheetActive
                 ) {
                     IpoShareBottomBar(
                         selectedRoute = topLevelBackStack.topLevelKey,
@@ -81,9 +78,6 @@ fun IpoShareApp() {
                                 onResultCheckSheetActiveChange = { active ->
                                     resultsCheckSheetActive = active
                                 },
-                                onCdscFallbackRequested = { boid ->
-                                    cdscFallbackBoid = boid
-                                },
                             )
                         }
                         entry<PortfolioRoute> {
@@ -95,13 +89,6 @@ fun IpoShareApp() {
                     },
                 )
             }
-        }
-        cdscFallbackBoid?.let { boid ->
-            CdscFallbackScreen(
-                boid = boid,
-                onClose = { cdscFallbackBoid = null },
-                modifier = Modifier.fillMaxSize(),
-            )
         }
     }
 }

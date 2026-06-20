@@ -46,6 +46,7 @@ internal fun ResultsContent(
     onCancelBatchCheck: () -> Unit,
     onResetBatchCheck: () -> Unit,
     onBatchCdscFallbackRequested: () -> Unit,
+    cdscFallbackActive: Boolean,
     modifier: Modifier = Modifier,
     onSearchActiveChange: (Boolean) -> Unit = {},
     onFilterSheetActiveChange: (Boolean) -> Unit = {},
@@ -98,7 +99,7 @@ internal fun ResultsContent(
     BackHandler(enabled = filterSheetVisible && !searchActive) {
         closeFilterSheet()
     }
-    BackHandler(enabled = resultSheetState != null && !searchActive) {
+    BackHandler(enabled = resultSheetState != null && !searchActive && !cdscFallbackActive) {
         closeResultCheckSheet()
     }
 
@@ -218,7 +219,7 @@ internal fun ResultsContent(
         val activeResultSheetState = uiState.singleCheck.toSheetState()
             ?: uiState.batchCheck.toSheetState()
             ?: resultSheetState
-        if (selectedResult != null && activeResultSheetState != null) {
+        if (!cdscFallbackActive && selectedResult != null && activeResultSheetState != null) {
             val displayedBoid = uiState.activeSavedBoidEnding ?: uiState.boid
             Box(
                 modifier = Modifier
@@ -253,7 +254,6 @@ internal fun ResultsContent(
                         }
                         ResultCheckSheetState.ConfirmCdscFallback -> {
                             onCdscFallbackRequested()
-                            closeResultCheckSheet()
                         }
                         ResultCheckSheetState.SavedAccounts -> {
                             if (uiState.selectedAccountIds.size == 1) {
@@ -377,6 +377,7 @@ private fun ResultsScreenPreview() {
             onCancelBatchCheck = {},
             onResetBatchCheck = {},
             onBatchCdscFallbackRequested = {},
+            cdscFallbackActive = false,
         )
     }
 }

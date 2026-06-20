@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.coroutines.resume
@@ -35,14 +34,31 @@ internal sealed interface CdscCaptchaUiState {
     data object Error : CdscCaptchaUiState
 }
 
+internal sealed interface CdscSubmitUiState {
+    data object Idle : CdscSubmitUiState
+    data object Submitting : CdscSubmitUiState
+    data class Error(val message: String) : CdscSubmitUiState
+}
+
+internal data class CdscSubmission(
+    val boid: String,
+    val captcha: String,
+    val nonce: Int,
+)
+
 @Composable
 internal fun CdscCaptchaSession(
+    request: CdscFallbackRequest,
     reloadRequest: Int,
+    submission: CdscSubmission?,
     onStateChange: (CdscCaptchaUiState) -> Unit,
+    onSubmitStateChange: (CdscSubmitUiState) -> Unit,
+    onResult: (CdscResultOutcome) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val webViewState = remember { mutableStateOf<WebView?>(null) }
     val captchaIdentifier = remember { mutableStateOf<String?>(null) }
+    val companyShareId = remember { mutableStateOf<Long?>(null) }
     var pageReady by remember { mutableStateOf(false) }
 
     LaunchedEffect(pageReady, reloadRequest) {
@@ -53,13 +69,51 @@ internal fun CdscCaptchaSession(
             null -> onStateChange(CdscCaptchaUiState.Error)
             else -> {
                 captchaIdentifier.value = response.identifier
+                if (response.companies.isNotEmpty()) {
+                    companyShareId.value = response.companies.resolveCompanyId(request)
+                }
                 onStateChange(CdscCaptchaUiState.Ready(response.image))
+            }
+        }
+    }
+    LaunchedEffect(submission?.nonce) {
+        val currentSubmission = submission ?: return@LaunchedEffect
+        val webView = webViewState.value
+        val identifier = captchaIdentifier.value
+        val shareId = companyShareId.value
+        if (webView == null || identifier == null) {
+            onSubmitStateChange(
+                CdscSubmitUiState.Error("Captcha session expired. Reload and try again."),
+            )
+            return@LaunchedEffect
+        }
+        if (shareId == null) {
+            onSubmitStateChange(
+                CdscSubmitUiState.Error(
+                    "Could not match this issue on CDSC. Try again after the result is listed.",
+                ),
+            )
+            return@LaunchedEffect
+        }
+        onSubmitStateChange(CdscSubmitUiState.Submitting)
+        when (
+            val result = webView.submitResult(
+                companyShareId = shareId,
+                boid = currentSubmission.boid,
+                captcha = currentSubmission.captcha,
+                captchaIdentifier = identifier,
+            )
+        ) {
+            is CdscSubmitResult.Success -> onResult(result.outcome)
+            is CdscSubmitResult.Failure -> {
+                onSubmitStateChange(CdscSubmitUiState.Error(result.message))
             }
         }
     }
     DisposableEffect(Unit) {
         onDispose {
             captchaIdentifier.value = null
+            companyShareId.value = null
             webViewState.value?.destroy()
             webViewState.value = null
         }
@@ -133,7 +187,8 @@ private suspend fun WebView.fetchCaptcha(identifier: String?): CdscCaptchaRespon
                 success: payload?.success === true,
                 body: {
                   captcha: source?.captcha ?? null,
-                  captchaIdentifier: source?.captchaIdentifier ?? null
+                  captchaIdentifier: source?.captchaIdentifier ?? null,
+                  companyShareList: payload?.body?.companyShareList ?? []
                 }
               });
             })
@@ -172,10 +227,60 @@ private fun String.toCaptchaResponse(): CdscCaptchaResponse? {
     val image = captcha?.captcha?.decodeCaptchaImage()
     val captchaId = captcha?.captchaIdentifier?.takeIf(String::isNotBlank)
     return if (payload?.success == true && image != null && captchaId != null) {
-        CdscCaptchaResponse(captchaId, image)
+        CdscCaptchaResponse(captchaId, image, payload.body?.companyShareList.orEmpty())
     } else {
         null
     }
+}
+
+private suspend fun WebView.submitResult(
+    companyShareId: Long,
+    boid: String,
+    captcha: String,
+    captchaIdentifier: String,
+): CdscSubmitResult {
+    val requestBody = JSON.encodeToString(
+        CdscResultRequest(
+            companyShareId = companyShareId,
+            boid = boid,
+            userCaptcha = captcha,
+            captchaIdentifier = captchaIdentifier,
+        ),
+    )
+    val script = """
+        (() => {
+          window.$RESULT_RESPONSE_KEY = null;
+          fetch('/result/result/check', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Security-Request': 'required'
+              },
+              body: JSON.stringify($requestBody)
+            })
+            .then(response => response.json())
+            .then(payload => {
+              window.$RESULT_RESPONSE_KEY = JSON.stringify({
+                success: payload?.success === true,
+                message: payload?.message ?? ''
+              });
+            })
+            .catch(() => { window.$RESULT_RESPONSE_KEY = ''; });
+          return true;
+        })();
+    """.trimIndent()
+    evaluateString(script)
+
+    repeat(RESULT_POLL_ATTEMPTS) {
+        delay(RESULT_POLL_DELAY_MILLIS)
+        val responseText = evaluateString("window.$RESULT_RESPONSE_KEY || ''")
+        if (responseText.isEmpty()) return@repeat
+        val response = runCatching {
+            JSON.decodeFromString<CdscResultResponse>(responseText)
+        }.getOrNull() ?: return CdscSubmitResult.Failure("CDSC returned an invalid response.")
+        return response.toSubmitResult()
+    }
+    return CdscSubmitResult.Failure("CDSC did not respond. Try again.")
 }
 
 private fun String.decodeCaptchaImage(): ImageBitmap? = runCatching {
@@ -183,40 +288,18 @@ private fun String.decodeCaptchaImage(): ImageBitmap? = runCatching {
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
 }.getOrNull()
 
-@Serializable
-private data class CdscCaptchaEnvelope(
-    val success: Boolean = false,
-    val body: CdscCaptchaBody? = null,
-)
-
-@Serializable
-private data class CdscCaptchaBody(
-    val captchaData: CdscCaptchaData? = null,
-    val captcha: String? = null,
-    val captchaIdentifier: String? = null,
-) {
-    fun asCaptchaData(): CdscCaptchaData? =
-        if (captcha != null || captchaIdentifier != null) {
-            CdscCaptchaData(captcha = captcha, captchaIdentifier = captchaIdentifier)
-        } else {
-            null
-        }
-}
-
-@Serializable
-private data class CdscCaptchaData(
-    val captcha: String? = null,
-    val captchaIdentifier: String? = null,
-)
-
 private data class CdscCaptchaResponse(
     val identifier: String,
     val image: ImageBitmap,
+    val companies: List<CdscCompanyShare>,
 )
 
 private const val CDSC_ORIGIN = "https://iporesult.cdsc.com.np/"
 private const val CDSC_HOST = "iporesult.cdsc.com.np"
 private const val CAPTCHA_RESULT_KEY = "__ipoShareCaptcha"
+private const val RESULT_RESPONSE_KEY = "__ipoShareResult"
 private const val CAPTCHA_POLL_ATTEMPTS = 30
 private const val CAPTCHA_POLL_DELAY_MILLIS = 250L
+private const val RESULT_POLL_ATTEMPTS = 40
+private const val RESULT_POLL_DELAY_MILLIS = 250L
 private val JSON = Json { ignoreUnknownKeys = true }

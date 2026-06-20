@@ -298,10 +298,11 @@ internal class ResultsViewModel(
         }
     }
 
-    fun nextUnresolvedBatchBoid(): String? {
+    fun nextUnresolvedBatchRequest(): CdscFallbackRequest? {
         val controls = resultControls.value
         val summary = controls.batchCheck as? BatchResultCheckUiState.Summary
             ?: return null
+        val issue = currentIssue() ?: return null
         val unresolvedAccountId = summary.results
             .firstOrNull { result ->
                 result.tone == BatchResultTone.Unresolved &&
@@ -320,10 +321,50 @@ internal class ResultsViewModel(
                     current.offeredBatchFallbackIds + unresolvedAccountId,
             )
         }
-        return boid
+        return issue.toCdscRequest(boid = boid, accountId = unresolvedAccountId)
     }
 
-    fun currentSingleBoidForFallback(): String? = currentBoid()
+    fun currentSingleFallbackRequest(): CdscFallbackRequest? {
+        val issue = currentIssue() ?: return null
+        val boid = currentBoid() ?: return null
+        return issue.toCdscRequest(boid = boid, accountId = null)
+    }
+
+    fun applyCdscResult(
+        request: CdscFallbackRequest,
+        outcome: CdscResultOutcome,
+    ) {
+        val singleState = outcome.toSingleState()
+        if (request.accountId == null) {
+            resultControls.update { current ->
+                current.copy(
+                    boid = request.boid,
+                    activeSavedAccountId = null,
+                    singleCheck = singleState,
+                )
+            }
+            return
+        }
+
+        val accountId = request.accountId
+        resultControls.update { current ->
+            val summary = current.batchCheck as? BatchResultCheckUiState.Summary
+                ?: return@update current
+            val replacement = outcome.toBatchResult(
+                SavedBoidAccount(
+                    id = accountId,
+                    ending = request.boid.takeLast(4),
+                ),
+            )
+            current.copy(
+                batchCheck = summary.copy(
+                    results = summary.results.map { result ->
+                        if (result.account.id == accountId) replacement else result
+                    },
+                ),
+            )
+        }
+    }
 
     private suspend fun checkResult(request: ResultCheckRequest): ResultCheckOutcome =
         try {
@@ -441,6 +482,44 @@ internal class ResultsViewModel(
 }
 
 private const val BOID_LENGTH = 16
+
+private fun PublicIssue.toCdscRequest(
+    boid: String,
+    accountId: String?,
+) = CdscFallbackRequest(
+    companyName = companyName,
+    symbol = symbol,
+    announcementUrl = announcementUrl,
+    boid = boid,
+    accountId = accountId,
+)
+
+private fun CdscResultOutcome.toSingleState(): SingleResultCheckUiState = when (this) {
+    CdscResultOutcome.Allotted -> SingleResultCheckUiState.Allotted(quantity = null)
+    CdscResultOutcome.NotAllotted -> SingleResultCheckUiState.NotAllotted
+    CdscResultOutcome.NotFound -> SingleResultCheckUiState.NotFound
+}
+
+private fun CdscResultOutcome.toBatchResult(account: SavedBoidAccount): BatchResult = when (this) {
+    CdscResultOutcome.Allotted -> BatchResult(
+        account = account,
+        detail = "Allotted quantity unavailable",
+        label = "Allotted",
+        tone = BatchResultTone.Allotted,
+    )
+    CdscResultOutcome.NotAllotted -> BatchResult(
+        account = account,
+        detail = "Application found, no units allotted",
+        label = "Not allotted",
+        tone = BatchResultTone.NotAllotted,
+    )
+    CdscResultOutcome.NotFound -> BatchResult(
+        account = account,
+        detail = "No application record found",
+        label = "Not found",
+        tone = BatchResultTone.NotFound,
+    )
+}
 
 private data class ResultsControls(
     val searchQuery: String = "",

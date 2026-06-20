@@ -34,6 +34,7 @@ internal fun CdscFallbackSheet(
     boid: String,
     captcha: String,
     captchaState: CdscCaptchaUiState,
+    submitState: CdscSubmitUiState,
     onBoidChange: (String) -> Unit,
     onCaptchaChange: (String) -> Unit,
     onReloadCaptcha: () -> Unit,
@@ -108,14 +109,27 @@ internal fun CdscFallbackSheet(
                 )
             }
             SheetActions(
-                primaryText = "Continue",
+                primaryText = if (submitState is CdscSubmitUiState.Submitting) {
+                    "Checking…"
+                } else {
+                    "Continue"
+                },
                 secondaryText = "Cancel",
                 onPrimaryClick = onContinue,
                 onSecondaryClick = onClose,
                 primaryEnabled = boid.length == 16 &&
                     captcha.isNotBlank() &&
-                    captchaState is CdscCaptchaUiState.Ready,
+                    captchaState is CdscCaptchaUiState.Ready &&
+                    submitState !is CdscSubmitUiState.Submitting,
             )
+            if (submitState is CdscSubmitUiState.Error) {
+                Text(
+                    text = submitState.message,
+                    modifier = Modifier.padding(top = 8.dp),
+                    style = ResultsBodyStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
         }
     }
 }

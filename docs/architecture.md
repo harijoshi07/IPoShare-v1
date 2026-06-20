@@ -113,7 +113,7 @@ Result-check domain APIs must:
 - Require one unambiguous offering match before sending a BOID.
 - Map validation, transport, timeout, and malformed-response failures to technical failures, not allotment outcomes.
 
-Use CDSC only as a user-confirmed captcha fallback in native Compose UI. Show an editable BOID field, captcha entry, provider-supplied captcha PNG, and reload; never display CDSC website UI. A hidden same-origin WebView may satisfy browser enforcement and fetch JSON through `evaluateJavascript`, but must not expose a JavaScript bridge or render provider UI. Keep captcha identifiers, images, entered text, and responses in memory only.
+Use CDSC only as a user-confirmed captcha fallback in native Compose UI. Show an editable BOID field, captcha entry, provider-supplied captcha PNG, and reload; never display CDSC website UI or stack it over another result sheet. A hidden same-origin WebView may satisfy browser enforcement and exchange JSON through `evaluateJavascript`, but must not expose a JavaScript bridge or render provider UI. Resolve one company-share entry before submission and map the response back into the existing single or batch result state. Keep captcha identifiers, images, entered text, and responses in memory only.
 
 Never log complete result-check URLs or query parameters. Never persist provider sessions, captcha state, or result-check history.
 
