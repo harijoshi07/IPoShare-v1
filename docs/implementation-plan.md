@@ -62,12 +62,45 @@ Use AndroidX Lifecycle ViewModel plus immutable `UiState` once state moves beyon
 
 ## Phase 4: Data Integration
 
-- Add repositories behind the existing UI models instead of letting screens depend on remote DTOs.
-- Use Ktor Client with the OkHttp engine and Kotlinx Serialization for remote APIs.
-- Use Room for structured local data and DataStore for small preferences/settings.
-- Store MeroShare credentials, CRN, MPIN, and sensitive applicant data only through AndroidX Security Crypto / Android Keystore-backed encryption.
-- Use AndroidX Biometric for sensitive apply submission confirmation when saved MPIN is used.
-- Add real result-source behavior and captcha handling only after source behavior is confirmed.
+Use ShareSansar as the sole V1 public issue catalog. Keep Nepalipaisa as a possible future fallback; merging providers is out of scope.
+
+Map ShareSansar catalog status as follows:
+
+- Open issues remain in the shared catalog but are excluded from Results.
+- Closed issue with `final_date <= today` in Nepal time: `Published`.
+- Closed issue with a future `final_date`: `ExpectedSoon`.
+- Closed issue without `final_date`: `Pending`.
+- Unknown or malformed status: `Unknown`.
+
+Implement the Results data integration in exactly one numbered step per agent turn:
+
+1. Add Koin, Lifecycle Compose, Ktor, Room/KSP, Kotlinx datetime/JSON, Kermit, and Jsoup dependencies. Done.
+2. Record the atomic workflow in `AGENTS.md` and this implementation checklist. Done.
+3. Add only the Android `INTERNET` permission.
+4. Bootstrap the application class and initially empty Koin module.
+5. Define platform-neutral public catalog domain models and repository contract.
+6. Configure one Ktor `HttpClient` with OkHttp, Kotlinx JSON, timeouts, and metadata-only Kermit logging.
+7. Model confirmed ShareSansar `/existing-issues` response fields and pagination metadata.
+8. Add the paginated ShareSansar remote source and extract company text from HTML with Jsoup.
+9. Map ShareSansar DTOs into normalized domain models using the agreed status rules.
+10. Add the Room public-issue cache, DAO, transactional replacement, and refresh metadata.
+11. Implement the cache-first catalog repository with complete-response replacement.
+12. Register the database, DAO, remote source, mapper, and repository in Koin.
+13. Add immutable `ResultsUiState` and a `ResultsViewModel` for catalog state, refresh, search, and filters.
+14. Connect cached real issues to a ViewModel-backed Results route while preserving existing visuals.
+15. Add Android Keystore AES-GCM BOID encryption and exclude the database from backup/device transfer.
+16. Add encrypted saved-BOID Room persistence, validation, duplicate detection, and repository.
+17. Move BOID input, saved selection, and persistence into `ResultsViewModel`.
+18. Analyze the user-supplied result-check HAR for provider contracts without storing sensitive values.
+19. Implement direct single BOID checks and replace the fake single-check outcome.
+20. Implement sequential batch and provider-dependent captcha flows, then remove remaining fake outcomes.
+
+Repository and security constraints:
+
+- Keep remote DTOs inside the data package and expose repositories through domain contracts.
+- Replace cached catalog records only after every required page succeeds; retain old cache on failure.
+- Never log bodies, credentials, authorization values, cookies, BOIDs, captcha values, or encrypted payloads.
+- Never persist captcha text, provider session state, or result-check history.
 - Keep Portfolio limited to confirmed MeroShare fields unless a reliable external data source is added.
 
 ## Manual Verification

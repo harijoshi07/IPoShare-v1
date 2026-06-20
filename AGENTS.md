@@ -94,6 +94,14 @@ Project workflow constraints:
 - Keep files as short as practical; composable files should generally stay around 100-200 lines or be split.
 - Never build from the agent session. The user will build manually.
 
+Atomic implementation protocol:
+
+- Implement exactly one numbered implementation-plan step per agent turn.
+- Stop after that step so the user can inspect, build, and commit manually.
+- Never combine later steps, even when they are closely related.
+- After each step, report changed files, manual checks, and one Conventional Commit message.
+- Never commit HAR files or copy captured response values into the repo.
+
 Current locked choices:
 
 - UI: Jetpack Compose with Material 3 and IPO Share Warm Native tokens.
