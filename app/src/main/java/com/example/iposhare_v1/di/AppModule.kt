@@ -9,12 +9,16 @@ import com.example.iposhare_v1.data.network.createHttpClient
 import com.example.iposhare_v1.data.remote.muktinath.MUKTINATH_RESULT_PROVIDER_REGISTRATION
 import com.example.iposhare_v1.data.remote.muktinath.MuktinathOfferingRemoteSource
 import com.example.iposhare_v1.data.remote.muktinath.MuktinathOfferingResolver
+import com.example.iposhare_v1.data.remote.muktinath.MuktinathResultAdapter
+import com.example.iposhare_v1.data.remote.muktinath.MuktinathResultRemoteSource
 import com.example.iposhare_v1.data.remote.sharesansar.ShareSansarIssueRemoteSource
 import com.example.iposhare_v1.data.repository.DefaultPublicIssueRepository
+import com.example.iposhare_v1.data.repository.DefaultResultCheckRepository
 import com.example.iposhare_v1.data.repository.DefaultSavedBoidRepository
 import com.example.iposhare_v1.data.security.AndroidKeystoreBoidCipher
 import com.example.iposhare_v1.data.security.BoidCipher
 import com.example.iposhare_v1.domain.repository.PublicIssueRepository
+import com.example.iposhare_v1.domain.repository.ResultCheckRepository
 import com.example.iposhare_v1.domain.repository.SavedBoidRepository
 import com.example.iposhare_v1.domain.result.ResultCheckProviderRegistry
 import com.example.iposhare_v1.ui.results.ResultsViewModel
@@ -39,6 +43,14 @@ val appModule = module {
     single { ShareSansarIssueMapper() }
     single { MuktinathOfferingRemoteSource(get()) }
     single { MuktinathOfferingResolver() }
+    single { MuktinathResultRemoteSource(get()) }
+    single {
+        MuktinathResultAdapter(
+            offeringSource = get(),
+            offeringResolver = get(),
+            resultSource = get(),
+        )
+    }
     single {
         ResultCheckProviderRegistry(
             registrations = listOf(MUKTINATH_RESULT_PROVIDER_REGISTRATION),
@@ -49,6 +61,12 @@ val appModule = module {
             dao = get(),
             remoteSource = get(),
             mapper = get(),
+        )
+    }
+    single<ResultCheckRepository> {
+        DefaultResultCheckRepository(
+            providerRegistry = get(),
+            adapters = listOf(get<MuktinathResultAdapter>()),
         )
     }
     single<BoidCipher> { AndroidKeystoreBoidCipher() }

@@ -25,7 +25,8 @@
 - `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: Accounts state 1 empty applicant shell.
 - `app/src/main/java/com/example/iposhare_v1/ui/theme/`: IPO Share Warm Native Material 3 theme tokens, typography, shapes, and theme preview.
 - `app/src/main/java/com/example/iposhare_v1/domain/`: Platform-neutral issue, saved-BOID, and result-check models, repository contracts, and provider alias registry.
-- `app/src/main/java/com/example/iposhare_v1/data/remote/muktinath/`: Muktinath provider aliases, offering DTO/source, and conservative offering resolver.
+- `app/src/main/java/com/example/iposhare_v1/data/remote/result/`: Internal adapter contract shared by verified capital result providers.
+- `app/src/main/java/com/example/iposhare_v1/data/remote/muktinath/`: Muktinath provider aliases, offering resolution, result DTOs/source, and domain response adapter.
 - `app/src/test/`: local unit test source set.
 - `app/src/androidTest/`: instrumented Android test source set.
 

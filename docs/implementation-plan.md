@@ -94,7 +94,7 @@ Implement the Results data integration in exactly one numbered step per agent tu
 18. Analyze the user-supplied result-check HAR for provider contracts without storing sensitive values. Done; the sanitized findings are recorded below and in ADR 0008.
 19. Add the result-check domain foundation: repository contract, request context, outcome models, and an issue-manager alias registry. Done.
 20. Implement Muktinath offering resolution with conservative company/audience matching and an unambiguous-match requirement. Done.
-21. Implement Muktinath single-result checks and map provider responses and technical failures into domain outcomes.
+21. Implement Muktinath single-result checks and map provider responses and technical failures into domain outcomes. Done.
 22. Wire real single checking into `ResultsViewModel`, replacing fake delays/outcomes and requiring confirmation before CDSC fallback.
 23. Implement sequential saved-BOID batch checking with cancellation, partial results, and unresolved-account fallback.
 24. Add the restricted CDSC WebView manual fallback and clear all WebView state when it closes.
