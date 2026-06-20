@@ -133,11 +133,10 @@ CDSC:
 - The three supplied CDSC captures describe the same contract.
 - The supplied contract returns a base64 PNG captcha, captcha identifier, company list, and captcha-backed result response.
 - State 17 is native UI only: editable BOID, captcha entry, provider captcha image, and reload. Do not show CDSC website UI.
-- Use a hidden same-origin browser session only to satisfy CDSC browser enforcement and fetch captcha JSON; do not render it to the user or expose a JavaScript bridge.
-- Resolve one CDSC company-share entry from symbol, audience, and normalized company name before submitting.
+- Use the proven IPOManagerz hidden-WebView transport: load the CDSC origin with its desktop Chrome user agent, send same-origin requests with included credentials, and return sanitized response envelopes through a narrowly scoped JavaScript bridge.
+- Generate a captcha UUID before the first reload request and resolve one CDSC company-share entry inside the same captcha script using symbol, audience, and normalized company name.
 - Map the CDSC response into the existing single-result outcome or replace the matching unresolved batch row.
 - Keep captcha identifiers, image data, entered captcha text, and result responses in memory only.
-- A separate implementation step must verify a reliable first-party request strategy before wiring live CDSC requests.
 
 Provider selection and privacy:
 
