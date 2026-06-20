@@ -8,7 +8,9 @@ import com.example.iposhare_v1.data.network.createHttpClient
 import com.example.iposhare_v1.data.remote.sharesansar.ShareSansarIssueRemoteSource
 import com.example.iposhare_v1.data.repository.DefaultPublicIssueRepository
 import com.example.iposhare_v1.domain.repository.PublicIssueRepository
+import com.example.iposhare_v1.ui.results.ResultsViewModel
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 val appModule = module {
@@ -30,4 +32,5 @@ val appModule = module {
             mapper = get(),
         )
     }
+    viewModelOf(::ResultsViewModel)
 }
