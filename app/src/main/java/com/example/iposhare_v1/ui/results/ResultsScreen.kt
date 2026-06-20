@@ -28,21 +28,22 @@ import com.example.iposhare_v1.ui.theme.IpoSharev1Theme
 import kotlinx.coroutines.delay
 
 @Composable
-fun ResultsScreen(
+internal fun ResultsContent(
+    uiState: ResultsUiState,
+    onSearchQueryChange: (String) -> Unit,
+    onClearSearch: () -> Unit,
+    onApplyFilters: (ResultsStatusFilter, ResultsIssueTypeFilter) -> Unit,
     modifier: Modifier = Modifier,
     onSearchActiveChange: (Boolean) -> Unit = {},
     onFilterSheetActiveChange: (Boolean) -> Unit = {},
     onResultCheckSheetActiveChange: (Boolean) -> Unit = {},
 ) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
-    var query by rememberSaveable { mutableStateOf("") }
     var filterSheetVisible by rememberSaveable { mutableStateOf(false) }
-    var appliedStatus by rememberSaveable { mutableStateOf(ResultFilters.first()) }
-    var appliedIssueType by rememberSaveable { mutableStateOf(ResultIssueTypeFilters.first()) }
     var draftStatus by rememberSaveable { mutableStateOf(ResultFilters.first()) }
     var draftIssueType by rememberSaveable { mutableStateOf(ResultIssueTypeFilters.first()) }
     var resultSheetState by rememberSaveable { mutableStateOf<ResultCheckSheetState?>(null) }
-    var selectedResultIndex by rememberSaveable { mutableStateOf(-1) }
+    var selectedResultId by rememberSaveable { mutableStateOf<String?>(null) }
     var boid by rememberSaveable { mutableStateOf("1301450000123456") }
     var captcha by rememberSaveable { mutableStateOf("") }
     var saveLocally by rememberSaveable { mutableStateOf(true) }
@@ -55,12 +56,12 @@ fun ResultsScreen(
 
     fun exitSearch() {
         searchActive = false
-        query = ""
+        onClearSearch()
         onSearchActiveChange(false)
     }
     fun openFilterSheet() {
-        draftStatus = appliedStatus
-        draftIssueType = appliedIssueType
+        draftStatus = uiState.statusFilter.toLabel()
+        draftIssueType = uiState.issueTypeFilter.toLabel()
         filterSheetVisible = true
         onFilterSheetActiveChange(true)
     }
@@ -71,7 +72,7 @@ fun ResultsScreen(
     fun openResultCheckSheet(result: ResultIssue) {
         if (result.tone != ResultTone.Published) return
 
-        selectedResultIndex = ResultsHomeIssues.indexOf(result)
+        selectedResultId = result.providerId
         selectedAccountEndings = savedAccounts.map { it.ending }.toSet()
         resultSheetState = if (savedAccounts.isEmpty()) {
             ResultCheckSheetState.BoidInput
@@ -84,7 +85,7 @@ fun ResultsScreen(
     }
     fun closeResultCheckSheet() {
         resultSheetState = null
-        selectedResultIndex = -1
+        selectedResultId = null
         captcha = ""
         selectedAccountEndings = emptySet()
         batchRetryResolved = false
@@ -131,15 +132,12 @@ fun ResultsScreen(
         }
     }
 
-    val visibleResults = if (searchActive) {
-        ResultsHomeIssues.filter { result -> result.matchesQuery(query) && query.isNotBlank() }
-    } else {
-        ResultsHomeIssues.filter { result -> result.matchesFilters(appliedStatus, appliedIssueType) }
-    }
+    val allResults = uiState.issues.map { issue -> issue.toResultIssue() }
+    val visibleResults = uiState.visibleIssues.map { issue -> issue.toResultIssue() }
     val subtitle = resultsSubtitle(
         count = visibleResults.size,
-        statusFilter = appliedStatus,
-        issueTypeFilter = appliedIssueType,
+        statusFilter = uiState.statusFilter.toLabel(),
+        issueTypeFilter = uiState.issueTypeFilter.toLabel(),
     )
 
     Box(
@@ -150,8 +148,8 @@ fun ResultsScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             if (searchActive) {
                 ResultsSearchTopBar(
-                    query = query,
-                    onQueryChange = { query = it },
+                    query = uiState.searchQuery,
+                    onQueryChange = onSearchQueryChange,
                     onBackClick = { exitSearch() },
                 )
             } else {
@@ -166,8 +164,10 @@ fun ResultsScreen(
             }
             if (!searchActive) {
                 ResultsFilters(
-                    selectedStatus = appliedStatus,
-                    onStatusSelected = { appliedStatus = it },
+                    selectedStatus = uiState.statusFilter.toLabel(),
+                    onStatusSelected = { label ->
+                        onApplyFilters(label.toStatusFilter(), uiState.issueTypeFilter)
+                    },
                 )
             }
             LazyColumn(
@@ -180,12 +180,34 @@ fun ResultsScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (searchActive && query.isBlank()) {
+                val showCatalogLoading = uiState.issues.isEmpty() &&
+                    (uiState.isInitialLoading || uiState.isRefreshing)
+                val showCatalogError = uiState.issues.isEmpty() &&
+                    uiState.refreshError != null &&
+                    !showCatalogLoading
+                if (showCatalogLoading) {
+                    item {
+                        ResultsCatalogMessage(
+                            message = "Loading public issues…",
+                            isLoading = true,
+                        )
+                    }
+                } else if (showCatalogError) {
+                    item {
+                        ResultsCatalogMessage(
+                            message = "Could not load public issues. Check your connection and reopen Results.",
+                            isLoading = false,
+                        )
+                    }
+                } else if (searchActive && uiState.searchQuery.isBlank()) {
                     // Empty search canvas: the active field is enough guidance.
                 } else if (visibleResults.isEmpty()) {
                     item { EmptySearchResult() }
                 } else {
-                    items(visibleResults) { result ->
+                    items(
+                        items = visibleResults,
+                        key = ResultIssue::providerId,
+                    ) { result ->
                         ResultIssueCard(
                             result = result,
                             onActionClick = { openResultCheckSheet(result) },
@@ -211,8 +233,10 @@ fun ResultsScreen(
                     draftIssueType = ResultIssueTypeFilters.first()
                 },
                 onApplyClick = {
-                    appliedStatus = draftStatus
-                    appliedIssueType = draftIssueType
+                    onApplyFilters(
+                        draftStatus.toStatusFilter(),
+                        draftIssueType.toIssueTypeFilter(),
+                    )
                     closeFilterSheet()
                 },
                 onCloseClick = { closeFilterSheet() },
@@ -221,7 +245,9 @@ fun ResultsScreen(
                     .fillMaxWidth(),
             )
         }
-        val selectedResult = ResultsHomeIssues.getOrNull(selectedResultIndex)
+        val selectedResult = allResults.firstOrNull { result ->
+            result.providerId == selectedResultId
+        }
         val activeResultSheetState = resultSheetState
         if (selectedResult != null && activeResultSheetState != null) {
             Box(
@@ -352,6 +378,11 @@ private val ResultOutcomeStates = listOf(
 @Composable
 private fun ResultsScreenPreview() {
     IpoSharev1Theme {
-        ResultsScreen()
+        ResultsContent(
+            uiState = ResultsUiState(isInitialLoading = false),
+            onSearchQueryChange = {},
+            onClearSearch = {},
+            onApplyFilters = { _, _ -> },
+        )
     }
 }

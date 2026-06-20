@@ -24,6 +24,7 @@ internal class ResultsViewModel(
 ) : ViewModel() {
     private val controls = MutableStateFlow(ResultsControls())
     private val refreshState = MutableStateFlow<RefreshState>(RefreshState.Idle)
+    private var hasRequestedInitialRefresh = false
 
     private val catalogLoad = repository.observeIssues()
         .map<List<PublicIssue>, CatalogLoad> { issues -> CatalogLoad.Loaded(issues) }
@@ -67,6 +68,13 @@ internal class ResultsViewModel(
                 RefreshState.Failed
             }
         }
+    }
+
+    fun refreshOnFirstOpen() {
+        if (hasRequestedInitialRefresh) return
+
+        hasRequestedInitialRefresh = true
+        refresh()
     }
 
     fun onSearchQueryChange(query: String) {
@@ -125,6 +133,7 @@ private fun PublicIssue.matchesQuery(query: String): Boolean {
     val initials = words.mapNotNull { word -> word.firstOrNull() }.joinToString("").lowercase()
     return companyName.lowercase().contains(normalizedQuery) ||
         symbol.lowercase().startsWith(normalizedQuery) ||
+        issueManager?.lowercase()?.contains(normalizedQuery) == true ||
         initials.startsWith(normalizedQuery)
 }
 

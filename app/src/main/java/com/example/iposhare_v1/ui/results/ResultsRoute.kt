@@ -1,0 +1,34 @@
+package com.example.iposhare_v1.ui.results
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.viewmodel.koinViewModel
+
+@Composable
+fun ResultsScreen(
+    modifier: Modifier = Modifier,
+    onSearchActiveChange: (Boolean) -> Unit = {},
+    onFilterSheetActiveChange: (Boolean) -> Unit = {},
+    onResultCheckSheetActiveChange: (Boolean) -> Unit = {},
+) {
+    val viewModel = koinViewModel<ResultsViewModel>()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(viewModel) {
+        viewModel.refreshOnFirstOpen()
+    }
+
+    ResultsContent(
+        uiState = uiState,
+        onSearchQueryChange = viewModel::onSearchQueryChange,
+        onClearSearch = viewModel::clearSearch,
+        onApplyFilters = viewModel::applyFilters,
+        modifier = modifier,
+        onSearchActiveChange = onSearchActiveChange,
+        onFilterSheetActiveChange = onFilterSheetActiveChange,
+        onResultCheckSheetActiveChange = onResultCheckSheetActiveChange,
+    )
+}

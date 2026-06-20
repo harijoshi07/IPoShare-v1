@@ -139,11 +139,13 @@ private fun ResultAction(
 private fun ResultIssue.accentColor(): Color = when (tone) {
     ResultTone.Published -> IpoSuccess
     ResultTone.Soon -> IpoWarning
-    ResultTone.Pending -> Color(0xFF8D867D)
+    ResultTone.Pending,
+    ResultTone.Unknown -> Color(0xFF8D867D)
 }
 
 private fun ResultIssue.statusColor(): Color = when (tone) {
     ResultTone.Published -> IpoSuccess
     ResultTone.Soon -> IpoWarning
-    ResultTone.Pending -> Neutral
+    ResultTone.Pending,
+    ResultTone.Unknown -> Neutral
 }
