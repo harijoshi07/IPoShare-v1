@@ -18,13 +18,17 @@
 - `app/src/main/res/drawable/ic_*.xml`: Reusable vector drawable app icons exported or translated from the design boards and rendered from Compose with `Icon(painterResource(...))`.
 - `app/src/main/java/com/example/iposhare_v1/MainActivity.kt`: Compose entry point that enables edge-to-edge and hosts `IpoShareApp`.
 - `app/src/main/java/com/example/iposhare_v1/ui/navigation/`: Navigation 3 top-level shell, HTML-aligned bottom bar, serializable route keys, five-tab destination list, and top-level back stack state.
+- `app/src/main/java/com/example/iposhare_v1/ui/components/`: Reusable app-level Compose behavior, including full-screen modal scrims and Material 3 pull-to-refresh.
 - `app/src/main/java/com/example/iposhare_v1/ui/dashboard/`: Dashboard first-run shell, compact components, and local fake UI models.
 - `app/src/main/java/com/example/iposhare_v1/ui/issues/`: Issues state 1 list shell, issue card components, and local fake UI models.
-- `app/src/main/java/com/example/iposhare_v1/ui/results/`: Results catalog UI, encrypted labeled saved-BOID management, ViewModel-backed capital checks, explicit result-source/error states, and a saved/manual CDSC queue that runs one fresh hidden-WebView captcha session per account without a combined CDSC summary.
+- `app/src/main/java/com/example/iposhare_v1/ui/results/`: Offline-first Results catalog UI, stale-aware refresh coordination, atomic encrypted saved-account editing, ViewModel-backed capital checks, explicit result-source/error states, and a saved/manual CDSC queue that runs one fresh hidden-WebView captcha session per account without a combined CDSC summary.
 - `app/src/main/java/com/example/iposhare_v1/ui/portfolio/`: Portfolio state 1 pre-login shell.
 - `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: Accounts state 1 empty applicant shell.
 - `app/src/main/java/com/example/iposhare_v1/ui/theme/`: IPO Share Warm Native Material 3 theme tokens, typography, shapes, and theme preview.
-- `app/src/main/java/com/example/iposhare_v1/domain/`: Platform-neutral issue, saved-BOID, and result-check models, repository contracts, and provider alias registry.
+- `app/src/main/java/com/example/iposhare_v1/domain/`: Platform-neutral issue, saved-BOID, result-check, refresh-policy, and connectivity contracts plus provider alias registry.
+- `app/src/main/java/com/example/iposhare_v1/data/connectivity/`: Android validated-internet implementation behind the domain connectivity contract.
+- `app/src/main/java/com/example/iposhare_v1/data/local/database/`: Room entities, DAOs, migrations, issue-cache metadata, and encrypted saved-BOID persistence.
+- `app/src/main/java/com/example/iposhare_v1/data/repository/`: Cache-first catalog, result-check, and saved-BOID repository implementations.
 - `app/src/main/java/com/example/iposhare_v1/data/remote/result/`: Internal adapter contract shared by verified capital result providers.
 - `app/src/main/java/com/example/iposhare_v1/data/remote/muktinath/`: Muktinath provider aliases, offering resolution, result DTOs/source, and domain response adapter.
 - `app/src/main/java/com/example/iposhare_v1/data/remote/prabhu/`: Prabhu provider aliases, company resolution, result DTOs/source, and domain response adapter.
@@ -67,6 +71,6 @@ The app remains Android-only in a single `:app` module for now, but domain model
 
 - Android Gradle Plugin version is declared in `gradle/libs.versions.toml`.
 - Compose is enabled in `app/build.gradle.kts`.
-- The app currently depends on Activity Compose, Compose UI, Material 3, Lifecycle runtime, Navigation 3 runtime/ui, Kotlinx Serialization core, and standard test dependencies.
-- No lifecycle ViewModel Navigation 3 add-on, persistence, networking, or dependency injection libraries are currently configured.
+- The app uses Activity Compose, Material 3, Lifecycle ViewModel/Compose, Navigation 3,
+  Koin, Room/KSP, Ktor with OkHttp, Kotlinx Serialization/datetime, Kermit, and Jsoup.
 - Architecture decisions for future dependencies are documented in `docs/architecture.md`; dependencies should be added only when implementation needs them.

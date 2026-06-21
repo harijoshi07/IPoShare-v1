@@ -12,5 +12,6 @@ The V1 boards are Android Material-style screens with dense financial workflows,
 
 - Do not build a custom design system from scratch.
 - Use small reusable wrappers only for repeated app patterns.
+- Use the shared Material 3 pull-to-refresh wrapper for refreshable lists.
+- Custom modal surfaces must use the app scrim utilities so content and both system bars dim together.
 - Match the finalized HTML boards through tokens and layout choices, not by recreating HTML/CSS mechanics.
-

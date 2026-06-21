@@ -12,6 +12,7 @@ IPO Share has multi-step flows, sensitive data, result checking, applicants, por
 
 - Screens render UI models and send callbacks.
 - ViewModels own screen state and coordinate use cases.
+- Keep persistent UI state in immutable `UiState`; deliver single-consumer snackbar effects through buffered channel-backed flows.
 - Domain models stay platform-neutral.
 - Repositories hide remote, local, and platform-specific details.
-
+- Android connectivity is exposed through a platform-neutral validated-internet contract.

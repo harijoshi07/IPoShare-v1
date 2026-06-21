@@ -115,6 +115,17 @@ agent turn:
 5. Finish Results error/source states, reset behavior, and documentation, then resume
    additional capital adapters. Done.
 
+Complete Results UX and refresh hardening in exactly one numbered step per agent turn:
+
+1. Add numeric keyboards and digit filtering for BOID and captcha inputs. Done.
+2. Add reusable app-wide modal dimming across content and both system bars. Done.
+3. Add validated connectivity monitoring, offline network guards, and buffered snackbar effects. Done.
+4. Replace label-only rename with atomic saved-account BOID and label editing. Done.
+5. Add cache timestamps, two-hour entry freshness, 15-minute reconnect freshness,
+   request coalescing, manual cooldown, stale-cache retention, and delayed empty-cache loading. Done.
+6. Add reusable Material 3 `AppPullToRefresh` and wire forced Results refresh. Done.
+7. Update architecture, ADR, product, implementation, and repository documentation. Done.
+
 Next Results work resumes step 26: add one verified capital adapter per atomic turn.
 
 ### Confirmed Result-Check Contracts
@@ -167,6 +178,11 @@ Repository and security constraints:
 
 - Keep remote DTOs inside the data package and expose repositories through domain contracts.
 - Replace cached catalog records only after every required page succeeds; retain old cache on failure.
+- Render cached catalog data immediately and refresh it with the documented two-hour
+  entry and 15-minute reconnect thresholds.
+- Coalesce refresh requests; pull-to-refresh forces a request after a short cooldown.
+- Conditional `ETag` or `Last-Modified` validation remains future work until stable
+  ShareSansar response headers are verified.
 - Never log bodies, credentials, authorization values, cookies, BOIDs, captcha values, or encrypted payloads.
 - Never persist captcha text, provider session state, or result-check history.
 - Keep Portfolio limited to confirmed MeroShare fields unless a reliable external data source is added.
@@ -178,5 +194,7 @@ The current project preference is no automated testing. Verify implementation by
 ## Open Decisions
 
 - Contracts, throttling, and captcha behavior for capital providers other than Muktinath.
+- Whether ShareSansar provides stable `ETag` or `Last-Modified` validators suitable
+  for conditional catalog requests.
 - Portfolio sync cadence and stored snapshot schema.
 - Whether settings/help live directly under Accounts or behind a separate secondary route.

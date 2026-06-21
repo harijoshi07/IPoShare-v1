@@ -43,7 +43,7 @@ Canonical V1 screen handoff files:
 - `app/src/main/java/com/example/iposhare_v1/design_screens/d. portfolio_screen.html`
 - `app/src/main/java/com/example/iposhare_v1/design_screens/e. accounts_screen.html`
 
-The current app implementation is still the default Compose starter. The HTML boards are design handoff artifacts and should be translated into Compose screen contracts, state models, and reusable components.
+The app now contains an implemented Results vertical slice plus early shells for the other destinations. The HTML boards remain design handoff artifacts and should continue guiding Compose screen contracts, state models, and reusable components.
 
 ## Design Direction
 
@@ -116,9 +116,15 @@ Results is complete for V1. It uses:
 - Published card actions that open result checking.
 - BOID/demat entry in a focused bottom sheet.
 - Optional saved BOIDs for faster future checks, with optional local labels.
-- Saved BOIDs display a label above the masked number and can be renamed or deleted
-  with confirmation inside Results.
+- Saved BOIDs display a label above the masked number and can be edited atomically
+  (BOID and label) or deleted with confirmation inside Results.
 - Multiple saved accounts selected by default for batch checking.
+- Cached issues remain available offline. Result checking requires validated internet
+  and gives snackbar feedback without opening the checker when offline.
+- Results uses stale-while-revalidate: cached content appears immediately, automatic
+  refresh respects freshness thresholds, and pull-to-refresh forces an update while
+  leaving cached content usable.
+- Focused Results overlays dim content and both system bars until the final modal closes.
 
 Supported result-check states include validating, checking, allotted, not allotted, unavailable, not found, retry/error, and captcha-required fallback.
 
@@ -173,7 +179,9 @@ Current prices, daily value change, percentage change, recommendations, and broa
 ## Current State
 
 - The repo is an Android/Compose project.
-- Production implementation has not meaningfully started beyond the default starter screen.
+- Results has a ViewModel-backed Compose implementation with Room catalog caching,
+  encrypted saved BOIDs, verified capital adapters, CDSC fallback, connectivity guards,
+  account editing, and stale-aware refresh.
 - HTML/CSS prototypes are the current design artifacts.
 - The canonical finalized V1 screen handoff folder is `app/src/main/java/com/example/iposhare_v1/design_screens/`.
 - IPO Share's product scope covers V1 `Dashboard`, `Issues`, `Results`, `Portfolio`, and `Accounts`.
@@ -193,6 +201,8 @@ Recommended implementation targets:
 Future refinements:
 
 - Backend/API integration details.
+- Conditional catalog requests if ShareSansar is verified to expose stable `ETag` or
+  `Last-Modified` headers.
 - Additional verified capital result adapters and provider-specific edge cases.
 - Portfolio trend persistence.
 - Production security decisions for stored MeroShare credentials and MPIN.

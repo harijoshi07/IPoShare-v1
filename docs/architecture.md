@@ -43,6 +43,12 @@ Core Warm Native tokens:
 
 Prefer Material 3 behavior and accessibility first. Customize with tokens, spacing, shapes, and wrappers only where the V1 boards require it.
 
+Reusable interaction rules:
+
+- Use `AppPullToRefresh` for refreshable top-level lists so cached content remains interactive while a subtle Material 3 indicator shows refresh progress.
+- Use the app modal scrim utilities for custom sheets and dialogs. Modal dimming must cover app content, status bar, and navigation bar, and restore when the final modal closes.
+- Use numeric keyboards plus digit filtering for BOID and numeric captcha fields.
+
 ## State And ViewModels
 
 Use AndroidX Lifecycle ViewModel with Koin ViewModel injection.
@@ -52,6 +58,7 @@ State holder rules:
 - ViewModels expose immutable `UiState` through observable state.
 - Screens send user intent through explicit callbacks or event functions.
 - Keep one-shot effects separate from persistent screen state.
+- Deliver single-consumer snackbar effects through a buffered channel-backed flow.
 - Keep domain rules out of Composables.
 - Keep navigation decisions at the screen/app shell boundary, not inside repositories.
 
@@ -101,6 +108,25 @@ Networking rules:
 - Treat captcha, result-source behavior, and MeroShare session handling as explicit data-layer concerns.
 - Do not copy sensitive request/response values into docs, tests, logs, or sample data.
 
+## Connectivity And Offline-First Data
+
+Expose connectivity through a platform-neutral `ConnectivityMonitor`. The Android implementation may use `ConnectivityManager`, but online means the active network has both internet and validated capabilities.
+
+Results catalog behavior is stale-while-revalidate:
+
+- Render Room data immediately.
+- On Results entry, refresh only when the last successful catalog fetch is at least two hours old.
+- On validated connectivity recovery while Results is visible, refresh only when the cache is at least 15 minutes old.
+- User pull-to-refresh bypasses freshness checks and uses a short repeat cooldown.
+- Coalesce concurrent triggers into one active request and recheck freshness under the repository refresh mutex.
+- Keep the previous cache when fetching, pagination, mapping, or persistence fails.
+- Delay empty-cache loading UI briefly so cached launches do not flash a spinner.
+- Do not add periodic background synchronization.
+
+Offline users may browse cached catalog data. Block result-check, CDSC startup, and network refresh requests when validated internet is unavailable, and report the failure through a snackbar.
+
+The public-issue repository exposes cache metadata and stale-aware/forced refresh policies. Conditional HTTP validation remains future work until ShareSansar is verified to return stable `ETag` or `Last-Modified` headers.
+
 ## Result Checking
 
 Use verified capital-specific adapters as the primary direct result source. Resolve an adapter from normalized issue-manager aliases; each adapter owns its remote DTOs, offering lookup, conservative matching rules, and response mapping.
@@ -138,6 +164,8 @@ Persistence rules:
 - Keep domain models independent of Room annotations and Android types.
 - Prefer explicit mappers between entities, DTOs, domain models, and UI models.
 - Keep storage choices replaceable for a later KMP/CMP port.
+- Update saved BOID and label fields atomically. Validate the 16-digit BOID, optional trimmed 40-character label, duplicate values, and missing records before reporting success.
+- Re-encrypt edited BOIDs and labels with fresh AES-GCM IVs while preserving record ID, creation timestamp, ordering, and UI selection.
 
 ## Security And Sensitive Data
 

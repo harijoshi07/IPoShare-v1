@@ -13,6 +13,7 @@ Room and DataStore are strong Android defaults for the current single-module app
 - Room/DataStore remain Android implementation details behind interfaces.
 - Credentials and MPIN must never be stored in plain text.
 - Persist ciphertext and IV only; never persist or export the Keystore key.
+- Saved BOID edits update BOID and label atomically, use fresh AES-GCM IVs, and preserve record identity and creation order.
 - Databases containing encrypted personal values are excluded from cloud backup and device transfer.
 - Real sensitive values must not appear in logs, docs, prototypes, screenshots, or sample data.
 - If encryption is not ready, secret persistence must be deferred.
