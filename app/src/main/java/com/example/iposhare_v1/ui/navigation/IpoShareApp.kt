@@ -19,7 +19,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.example.iposhare_v1.ui.accounts.AccountsScreen
+import com.example.iposhare_v1.ui.accounts.AccountsModalScrimColor
 import com.example.iposhare_v1.ui.components.AppModalSystemBarScrim
+import com.example.iposhare_v1.ui.components.AppModalScrimColor
 import com.example.iposhare_v1.ui.dashboard.DashboardScreen
 import com.example.iposhare_v1.ui.issues.IssuesScreen
 import com.example.iposhare_v1.ui.portfolio.PortfolioScreen
@@ -35,6 +37,7 @@ fun IpoShareApp() {
     var resultsCheckSheetActive by remember { mutableStateOf(false) }
     var resultsCdscModalActive by remember { mutableStateOf(false) }
     var applicantSetupActive by remember { mutableStateOf(false) }
+    var applicantModalActive by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -109,6 +112,9 @@ fun IpoShareApp() {
                                 onApplicantSetupActiveChange = { active ->
                                     applicantSetupActive = active
                                 },
+                                onApplicantModalActiveChange = { active ->
+                                    applicantModalActive = active
+                                },
                             )
                         }
                     },
@@ -118,7 +124,13 @@ fun IpoShareApp() {
         AppModalSystemBarScrim(
             visible = resultsFilterSheetActive ||
                 resultsCheckSheetActive ||
-                resultsCdscModalActive,
+                resultsCdscModalActive ||
+                applicantModalActive,
+            color = if (applicantModalActive) {
+                AccountsModalScrimColor
+            } else {
+                AppModalScrimColor
+            },
         )
     }
 }

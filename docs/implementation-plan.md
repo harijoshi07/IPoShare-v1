@@ -162,7 +162,8 @@ adding persistence, repositories, or a ViewModel:
 1. Preserve the existing empty Accounts state and add the full-screen state 2 applicant
    setup form, including Add entry points, Back handling, bottom-bar coordination,
    exact Login/Apply field grouping, and the fixed save action area. Done.
-2. Add state 3, the tall searchable DP picker sheet.
+2. Add state 3, the tall searchable DP picker sheet with static participant rows,
+   local selection, scrim dismissal, Back handling, and system-bar dimming. Done.
 3. Add state 4, the one-applicant resting list.
 4. Add state 5, the one-applicant edit sheet.
 5. Add state 6, the multiple-applicant resting list.

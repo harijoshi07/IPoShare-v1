@@ -1,9 +1,11 @@
 package com.example.iposhare_v1.ui.accounts
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+internal val AccountsModalScrimColor = Color(0x52211F1A)
 internal val AccountsTitleStyle = TextStyle(
     fontSize = 22.sp,
     lineHeight = 28.sp,

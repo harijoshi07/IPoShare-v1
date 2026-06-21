@@ -28,9 +28,10 @@
   search/status filtering, refresh states, and issue card components.
 - `app/src/main/java/com/example/iposhare_v1/ui/results/`: Offline-first Results catalog UI, stale-aware refresh coordination, atomic encrypted saved-account editing, ViewModel-backed capital checks, explicit result-source/error states, and a saved/manual CDSC queue that runs one fresh hidden-WebView captcha session per account without a combined CDSC summary.
 - `app/src/main/java/com/example/iposhare_v1/ui/portfolio/`: Portfolio state 1 pre-login shell.
-- `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: Accounts board states 1-2,
+- `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: Accounts board states 1-3,
   including the empty applicant home, shared top bars/styles, and full-screen static
-  applicant setup form with shell bottom-bar coordination.
+  applicant setup form with a tall searchable DP picker, modal dimming, and shell
+  bottom-bar coordination.
 - `app/src/main/java/com/example/iposhare_v1/ui/theme/`: IPO Share Warm Native Material 3 theme tokens, typography, shapes, and theme preview.
 - `app/src/main/java/com/example/iposhare_v1/domain/`: Platform-neutral issue
   models including `ComingSoon`, saved-BOID and result-check models,

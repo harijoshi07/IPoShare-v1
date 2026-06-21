@@ -15,17 +15,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
-private val ModalScrimColor = Color(0x571F1C18)
+internal val AppModalScrimColor = Color(0x571F1C18)
 
 @Composable
 fun AppModalScrim(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    color: Color = AppModalScrimColor,
 ) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(ModalScrimColor)
+            .background(color)
             .clickable(onClick = onDismiss),
     )
 }
@@ -34,6 +35,7 @@ fun AppModalScrim(
 fun AppModalSystemBarScrim(
     visible: Boolean,
     modifier: Modifier = Modifier,
+    color: Color = AppModalScrimColor,
 ) {
     if (!visible) return
 
@@ -43,14 +45,14 @@ fun AppModalSystemBarScrim(
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .windowInsetsTopHeight(WindowInsets.statusBars)
-                .background(ModalScrimColor),
+                .background(color),
         )
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .windowInsetsBottomHeight(WindowInsets.navigationBars)
-                .background(ModalScrimColor),
+                .background(color),
         )
     }
 }

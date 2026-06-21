@@ -17,18 +17,30 @@ import com.example.iposhare_v1.ui.theme.IpoSharev1Theme
 fun AccountsScreen(
     modifier: Modifier = Modifier,
     onApplicantSetupActiveChange: (Boolean) -> Unit = {},
+    onApplicantModalActiveChange: (Boolean) -> Unit = {},
 ) {
     var destination by rememberSaveable { mutableStateOf(AccountsDestination.Home) }
+    var dpPickerVisible by rememberSaveable { mutableStateOf(false) }
     val setupActive = destination == AccountsDestination.AddApplicant
     val currentSetupActiveChange by rememberUpdatedState(onApplicantSetupActiveChange)
+    val currentModalActiveChange by rememberUpdatedState(onApplicantModalActiveChange)
 
     LaunchedEffect(setupActive) {
         currentSetupActiveChange(setupActive)
     }
-    DisposableEffect(Unit) {
-        onDispose { currentSetupActiveChange(false) }
+    LaunchedEffect(dpPickerVisible) {
+        currentModalActiveChange(dpPickerVisible)
     }
-    BackHandler(enabled = setupActive) {
+    DisposableEffect(Unit) {
+        onDispose {
+            currentSetupActiveChange(false)
+            currentModalActiveChange(false)
+        }
+    }
+    BackHandler(enabled = dpPickerVisible) {
+        dpPickerVisible = false
+    }
+    BackHandler(enabled = setupActive && !dpPickerVisible) {
         destination = AccountsDestination.Home
     }
 
@@ -42,6 +54,13 @@ fun AccountsScreen(
         AccountsDestination.AddApplicant -> ApplicantSetupScreen(
             onBack = {
                 destination = AccountsDestination.Home
+            },
+            dpPickerVisible = dpPickerVisible,
+            onOpenDpPicker = {
+                dpPickerVisible = true
+            },
+            onDismissDpPicker = {
+                dpPickerVisible = false
             },
             modifier = modifier,
         )

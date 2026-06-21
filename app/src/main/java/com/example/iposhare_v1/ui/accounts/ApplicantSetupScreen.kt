@@ -2,6 +2,7 @@ package com.example.iposhare_v1.ui.accounts
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,44 +25,69 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.iposhare_v1.ui.components.AppModalScrim
 
 @Composable
 internal fun ApplicantSetupScreen(
     onBack: () -> Unit,
+    dpPickerVisible: Boolean = false,
+    onOpenDpPicker: () -> Unit = {},
+    onDismissDpPicker: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        ApplicantSetupTopBar(onBack = onBack)
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
         ) {
-            ApplicantFormSection(
-                title = "Login",
-                caption = "MeroShare",
-                fields = listOf(
-                    ApplicantField("Depository participant", "Select DP", focused = true),
-                    ApplicantField("MeroShare ID", "Enter username"),
-                    ApplicantField("Password", "Enter password"),
-                ),
+            ApplicantSetupTopBar(onBack = onBack)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ApplicantFormSection(
+                    title = "Login",
+                    caption = "MeroShare",
+                    fields = listOf(
+                        ApplicantField(
+                            label = "Depository participant",
+                            value = "Select DP",
+                            focused = true,
+                            onClick = onOpenDpPicker,
+                        ),
+                        ApplicantField("MeroShare ID", "Enter username"),
+                        ApplicantField("Password", "Enter password"),
+                    ),
+                )
+                ApplicantFormSection(
+                    title = "Apply",
+                    caption = "ASBA",
+                    fields = listOf(
+                        ApplicantField("CRN", "Enter CRN number"),
+                        ApplicantField("4-digit MPIN", "Enter 4-digit MPIN"),
+                    ),
+                )
+            }
+            ApplicantSetupBottomAction()
+        }
+        if (dpPickerVisible) {
+            AppModalScrim(
+                onDismiss = onDismissDpPicker,
+                color = AccountsModalScrimColor,
             )
-            ApplicantFormSection(
-                title = "Apply",
-                caption = "ASBA",
-                fields = listOf(
-                    ApplicantField("CRN", "Enter CRN number"),
-                    ApplicantField("4-digit MPIN", "Enter 4-digit MPIN"),
-                ),
+            DepositoryParticipantSheet(
+                onUseSelected = onDismissDpPicker,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 46.dp),
             )
         }
-        ApplicantSetupBottomAction()
     }
 }
 
@@ -110,7 +136,12 @@ private fun ApplicantFormField(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp),
+            .defaultMinSize(minHeight = 56.dp)
+            .then(
+                field.onClick?.let { onClick ->
+                    Modifier.clickable(onClick = onClick)
+                } ?: Modifier,
+            ),
         shape = RoundedCornerShape(14.dp),
         color = if (field.focused) Color(0xFFF7FFFC) else Color(0xFFFFFDF8),
         border = BorderStroke(
@@ -191,4 +222,5 @@ private data class ApplicantField(
     val label: String,
     val value: String,
     val focused: Boolean = false,
+    val onClick: (() -> Unit)? = null,
 )
