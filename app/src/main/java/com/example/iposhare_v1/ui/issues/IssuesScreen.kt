@@ -1,158 +1,202 @@
 package com.example.iposhare_v1.ui.issues
 
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.iposhare_v1.R
-import com.example.iposhare_v1.ui.theme.IpoPrimaryContainer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.iposhare_v1.ui.components.AppPullToRefresh
 import com.example.iposhare_v1.ui.theme.IpoSharev1Theme
-
-private val PrimaryOn = Color(0xFF003731)
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun IssuesScreen(modifier: Modifier = Modifier) {
+fun IssuesScreen(
+    modifier: Modifier = Modifier,
+    onSearchActiveChange: (Boolean) -> Unit = {},
+) {
+    val viewModel = koinViewModel<IssuesViewModel>()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(viewModel, snackbarHostState) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is IssuesEffect.ShowSnackbar -> snackbarHostState.showSnackbar(effect.message)
+            }
+        }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.onIssuesEntered()
+    }
+    LaunchedEffect(viewModel, uiState.isOnline) {
+        viewModel.onConnectivityChanged(uiState.isOnline)
+    }
+    DisposableEffect(Unit) {
+        onDispose { onSearchActiveChange(false) }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        IssuesContent(
+            uiState = uiState,
+            onSearchQueryChange = viewModel::onSearchQueryChange,
+            onClearSearch = viewModel::clearSearch,
+            onStatusFilterChange = viewModel::onStatusFilterChange,
+            onRefresh = viewModel::refresh,
+            onSearchActiveChange = onSearchActiveChange,
+            modifier = Modifier.fillMaxSize(),
+        )
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(16.dp),
+        )
+    }
+}
+
+@Composable
+internal fun IssuesContent(
+    uiState: IssuesUiState,
+    onSearchQueryChange: (String) -> Unit,
+    onClearSearch: () -> Unit,
+    onStatusFilterChange: (IssuesStatusFilter) -> Unit,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    onSearchActiveChange: (Boolean) -> Unit = {},
+) {
+    var searchActive by rememberSaveable { mutableStateOf(false) }
+    val currentSearchActiveChange by rememberUpdatedState(onSearchActiveChange)
+
+    fun exitSearch() {
+        searchActive = false
+        onClearSearch()
+    }
+
+    LaunchedEffect(searchActive) {
+        currentSearchActiveChange(searchActive)
+    }
+    BackHandler(enabled = searchActive) { exitSearch() }
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        IssuesTopBar()
-        IssuesFilters()
-        LazyColumn(
+        if (searchActive) {
+            IssuesSearchTopBar(
+                query = uiState.searchQuery,
+                onQueryChange = onSearchQueryChange,
+                onBackClick = { exitSearch() },
+            )
+        } else {
+            IssuesTopBar(
+                openCount = uiState.openCount,
+                upcomingCount = uiState.upcomingCount,
+                onSearchClick = {
+                    searchActive = true
+                },
+            )
+            IssuesFilters(
+                selectedFilter = uiState.statusFilter,
+                onFilterSelected = onStatusFilterChange,
+            )
+        }
+        AppPullToRefresh(
+            isRefreshing = uiState.isRefreshing,
+            enabled = !searchActive,
+            onRefresh = onRefresh,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(StateOneIssues) { issue ->
+            IssuesList(uiState = uiState, searchActive = searchActive)
+        }
+    }
+}
+
+@Composable
+private fun IssuesList(
+    uiState: IssuesUiState,
+    searchActive: Boolean,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            top = if (searchActive) 16.dp else 14.dp,
+            end = 16.dp,
+            bottom = 24.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val showLoading = uiState.issues.isEmpty() &&
+            (uiState.isInitialLoading || uiState.isCatalogReady && uiState.isRefreshing)
+        val showError = uiState.issues.isEmpty() &&
+            uiState.refreshError != null &&
+            !showLoading
+
+        when {
+            !uiState.isCatalogReady && !uiState.isInitialLoading -> Unit
+            showLoading -> item {
+                IssuesCatalogMessage("Loading public issues…", isLoading = true)
+            }
+            showError -> item {
+                IssuesCatalogMessage(
+                    "Could not load public issues. Check your connection and reopen Issues.",
+                    isLoading = false,
+                )
+            }
+            uiState.visibleIssues.isEmpty() -> item {
+                IssuesEmptyMessage(searchActive = searchActive)
+            }
+            else -> items(
+                items = uiState.visibleIssues,
+                key = IssueCardModel::providerId,
+            ) { issue ->
                 IssueCard(issue = issue)
             }
         }
     }
 }
 
-@Composable
-private fun IssuesTopBar() {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .padding(start = 18.dp, top = 4.dp, end = 18.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text("Issues", style = IssuesTitleStyle, color = MaterialTheme.colorScheme.onBackground)
-            Text(
-                text = "2 open • 4 upcoming",
-                modifier = Modifier.padding(top = 1.dp),
-                style = IssuesBodyStyle.copy(lineHeight = 16.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TopIcon(R.drawable.ic_search, "Search company or symbol")
-            TopIcon(R.drawable.ic_filter, "Filter issues")
-        }
-    }
-}
-
-@Composable
-private fun TopIcon(
-    @DrawableRes iconRes: Int,
-    contentDescription: String,
-) {
-    Surface(
-        modifier = Modifier.size(40.dp),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-        contentColor = MaterialTheme.colorScheme.primary,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable(onClick = {}),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = contentDescription,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun IssuesFilters() {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(start = 16.dp, top = 6.dp, end = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        IssueFilters.forEachIndexed { index, label ->
-            FilterChip(label = label, selected = index == 0)
-        }
-    }
-}
-
-@Composable
-private fun FilterChip(
-    label: String,
-    selected: Boolean,
-) {
-    Surface(
-        modifier = Modifier.defaultMinSize(minHeight = 34.dp),
-        shape = CircleShape,
-        color = if (selected) IpoPrimaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-        contentColor = if (selected) PrimaryOn else Color(0xFF4E4942),
-        border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 13.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(label, style = IssuesBodyStyle.copy(fontWeight = FontWeight.Bold, lineHeight = 16.sp))
-        }
-    }
-}
-
 @Preview(showBackground = true)
 @Composable
-private fun IssuesScreenPreview() {
+private fun IssuesContentPreview() {
     IpoSharev1Theme {
-        IssuesScreen()
+        IssuesContent(
+            uiState = IssuesUiState(
+                issues = PreviewIssues,
+                visibleIssues = PreviewIssues,
+                openCount = 1,
+                upcomingCount = 1,
+                isCatalogReady = true,
+            ),
+            onSearchQueryChange = {},
+            onClearSearch = {},
+            onStatusFilterChange = {},
+            onRefresh = {},
+        )
     }
 }

@@ -19,6 +19,7 @@ data class PublicIssue(
 )
 
 enum class IssueStatus {
+    ComingSoon,
     Open,
     Closed,
     Unknown,

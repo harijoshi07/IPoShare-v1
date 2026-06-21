@@ -112,11 +112,11 @@ Networking rules:
 
 Expose connectivity through a platform-neutral `ConnectivityMonitor`. The Android implementation may use `ConnectivityManager`, but online means the active network has both internet and validated capabilities.
 
-Results catalog behavior is stale-while-revalidate:
+The shared public-issue catalog behavior is stale-while-revalidate in Issues and Results:
 
-- Render Room data immediately.
-- On Results entry, refresh only when the last successful catalog fetch is at least two hours old.
-- On validated connectivity recovery while Results is visible, refresh only when the cache is at least 15 minutes old.
+- Render Room data immediately in both destinations.
+- On Issues or Results entry, refresh only when the last successful catalog fetch is at least two hours old.
+- On validated connectivity recovery while either catalog screen is visible, refresh only when the cache is at least 15 minutes old.
 - User pull-to-refresh bypasses freshness checks and uses a short repeat cooldown.
 - Coalesce concurrent triggers into one active request and recheck freshness under the repository refresh mutex.
 - Keep the previous cache when fetching, pagination, mapping, or persistence fails.
@@ -126,6 +126,12 @@ Results catalog behavior is stale-while-revalidate:
 Offline users may browse cached catalog data. Block result-check, CDSC startup, and network refresh requests when validated internet is unavailable, and report the failure through a snackbar.
 
 The public-issue repository exposes cache metadata and stale-aware/forced refresh policies. Conditional HTTP validation remains future work until ShareSansar is verified to return stable `ETag` or `Last-Modified` headers.
+
+ShareSansar status normalization is shared domain state: `-2` maps to
+`ComingSoon`, `0` to `Open`, `1` to `Closed`, and other values to `Unknown`.
+Issues renders only `Open` and `ComingSoon`; Results continues to render only
+records with applicable result availability. Room stores the enum name as text,
+so adding `ComingSoon` does not require a schema migration.
 
 ## Result Checking
 

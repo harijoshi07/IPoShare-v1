@@ -98,6 +98,16 @@ Issues supports active/upcoming IPO discovery and saved-applicant apply preparat
 
 Current direction:
 
+- The list is backed by the shared Room public-issue catalog and displays only
+  ShareSansar `Open` and `ComingSoon` records.
+- Cached issues appear immediately; entry, reconnect, and pull-to-refresh follow
+  the same stale-aware policy as Results.
+- `All`, `Open`, and `Upcoming` chips plus company-or-symbol search filter the
+  visible catalog. Header counts come from the open/upcoming catalog.
+- Open issues show `Apply now`. Upcoming issues show a Nepal-calendar day count
+  only when the opening date is in the future; otherwise they show `Apply soon`.
+- Cards use confirmed symbol, issue type, price, units, relevant date, and issue
+  manager data without inventing an audience label.
 - Issue cards route to detail.
 - Upcoming issues do not expose reminder CTAs.
 - Open issue details use `Apply`.
@@ -182,6 +192,8 @@ Current prices, daily value change, percentage change, recommendations, and broa
 - Results has a ViewModel-backed Compose implementation with Room catalog caching,
   encrypted saved BOIDs, verified capital adapters, CDSC fallback, connectivity guards,
   account editing, and stale-aware refresh.
+- Issues has a ViewModel-backed open/upcoming catalog using the same Room cache,
+  refresh policies, connectivity feedback, search, and status filtering.
 - HTML/CSS prototypes are the current design artifacts.
 - The canonical finalized V1 screen handoff folder is `app/src/main/java/com/example/iposhare_v1/design_screens/`.
 - IPO Share's product scope covers V1 `Dashboard`, `Issues`, `Results`, `Portfolio`, and `Accounts`.

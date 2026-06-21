@@ -29,6 +29,7 @@ import com.example.iposhare_v1.ui.theme.IpoSharev1Theme
 @Composable
 fun IpoShareApp() {
     val topLevelBackStack = remember { TopLevelBackStack<IpoShareRoute>(DashboardRoute) }
+    var issuesSearchActive by remember { mutableStateOf(false) }
     var resultsSearchActive by remember { mutableStateOf(false) }
     var resultsFilterSheetActive by remember { mutableStateOf(false) }
     var resultsCheckSheetActive by remember { mutableStateOf(false) }
@@ -40,6 +41,7 @@ fun IpoShareApp() {
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 if (
+                    !issuesSearchActive &&
                     !resultsSearchActive &&
                     !resultsFilterSheetActive &&
                     !resultsCheckSheetActive &&
@@ -68,7 +70,11 @@ fun IpoShareApp() {
                             DashboardScreen()
                         }
                         entry<IssuesRoute> {
-                            IssuesScreen()
+                            IssuesScreen(
+                                onSearchActiveChange = { active ->
+                                    issuesSearchActive = active
+                                },
+                            )
                         }
                         entry<ResultsRoute> {
                             ResultsScreen(

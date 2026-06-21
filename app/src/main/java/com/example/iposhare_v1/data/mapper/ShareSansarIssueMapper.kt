@@ -10,6 +10,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
+private const val SHARE_SANSAR_STATUS_COMING_SOON = -2
 private const val SHARE_SANSAR_STATUS_OPEN = 0
 private const val SHARE_SANSAR_STATUS_CLOSED = 1
 private val nepalTimeZone = TimeZone.of("Asia/Kathmandu")
@@ -61,6 +62,7 @@ private fun ShareSansarIssueDto.toProviderIssueId(): String = listOf(
 ).joinToString("|")
 
 private fun Int.toIssueStatus(): IssueStatus = when (this) {
+    SHARE_SANSAR_STATUS_COMING_SOON -> IssueStatus.ComingSoon
     SHARE_SANSAR_STATUS_OPEN -> IssueStatus.Open
     SHARE_SANSAR_STATUS_CLOSED -> IssueStatus.Closed
     else -> IssueStatus.Unknown
@@ -81,6 +83,7 @@ private fun IssueStatus.toResultAvailability(
     finalDate: DateValue,
     today: LocalDate,
 ): ResultAvailability = when (this) {
+    IssueStatus.ComingSoon,
     IssueStatus.Open -> ResultAvailability.NotApplicable
     IssueStatus.Unknown -> ResultAvailability.Unknown
     IssueStatus.Closed -> when {

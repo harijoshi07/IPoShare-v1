@@ -20,12 +20,16 @@
 - `app/src/main/java/com/example/iposhare_v1/ui/navigation/`: Navigation 3 top-level shell, HTML-aligned bottom bar, serializable route keys, five-tab destination list, and top-level back stack state.
 - `app/src/main/java/com/example/iposhare_v1/ui/components/`: Reusable app-level Compose behavior, including full-screen modal scrims and Material 3 pull-to-refresh.
 - `app/src/main/java/com/example/iposhare_v1/ui/dashboard/`: Dashboard first-run shell, compact components, and local fake UI models.
-- `app/src/main/java/com/example/iposhare_v1/ui/issues/`: Issues state 1 list shell, issue card components, and local fake UI models.
+- `app/src/main/java/com/example/iposhare_v1/ui/issues/`: ViewModel-backed
+  open/upcoming Issues catalog, screen-specific mapping, Nepal-date actions,
+  search/status filtering, refresh states, and issue card components.
 - `app/src/main/java/com/example/iposhare_v1/ui/results/`: Offline-first Results catalog UI, stale-aware refresh coordination, atomic encrypted saved-account editing, ViewModel-backed capital checks, explicit result-source/error states, and a saved/manual CDSC queue that runs one fresh hidden-WebView captcha session per account without a combined CDSC summary.
 - `app/src/main/java/com/example/iposhare_v1/ui/portfolio/`: Portfolio state 1 pre-login shell.
 - `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: Accounts state 1 empty applicant shell.
 - `app/src/main/java/com/example/iposhare_v1/ui/theme/`: IPO Share Warm Native Material 3 theme tokens, typography, shapes, and theme preview.
-- `app/src/main/java/com/example/iposhare_v1/domain/`: Platform-neutral issue, saved-BOID, result-check, refresh-policy, and connectivity contracts plus provider alias registry.
+- `app/src/main/java/com/example/iposhare_v1/domain/`: Platform-neutral issue
+  models including `ComingSoon`, saved-BOID and result-check models,
+  refresh-policy/connectivity contracts, and provider alias registry.
 - `app/src/main/java/com/example/iposhare_v1/data/connectivity/`: Android validated-internet implementation behind the domain connectivity contract.
 - `app/src/main/java/com/example/iposhare_v1/data/local/database/`: Room entities, DAOs, migrations, issue-cache metadata, and encrypted saved-BOID persistence.
 - `app/src/main/java/com/example/iposhare_v1/data/repository/`: Cache-first catalog, result-check, and saved-BOID repository implementations.

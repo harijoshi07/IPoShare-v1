@@ -66,7 +66,11 @@ Use ShareSansar as the sole V1 public issue catalog. Keep Nepalipaisa as a possi
 
 Map ShareSansar catalog status as follows:
 
+- Status `-2`: `ComingSoon`.
+- Status `0`: `Open`.
+- Status `1`: `Closed`.
 - Open issues remain in the shared catalog but are excluded from Results.
+- Coming-soon issues remain in the shared catalog but are excluded from Results.
 - Closed issue with `final_date <= today` in Nepal time: `Published`.
 - Closed issue with a future `final_date`: `ExpectedSoon`.
 - Closed issue without `final_date`: `Pending`.
@@ -127,6 +131,14 @@ Complete Results UX and refresh hardening in exactly one numbered step per agent
 7. Update architecture, ADR, product, implementation, and repository documentation. Done.
 
 Next Results work resumes step 26: add one verified capital adapter per atomic turn.
+
+Implement the Issues data integration in exactly one numbered step per agent turn:
+
+1. Wire the shared Room-backed public issue catalog into Issues, including
+   `-2 → ComingSoon`, open/upcoming filtering and sorting, Nepal-date actions,
+   company/symbol search, status chips, header counts, stale-aware refresh,
+   offline feedback, loading/error/empty states, and shell search coordination.
+   Done.
 
 ### Confirmed Result-Check Contracts
 

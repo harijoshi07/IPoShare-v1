@@ -31,6 +31,7 @@ import com.example.iposhare_v1.domain.repository.PublicIssueRepository
 import com.example.iposhare_v1.domain.repository.ResultCheckRepository
 import com.example.iposhare_v1.domain.repository.SavedBoidRepository
 import com.example.iposhare_v1.domain.result.ResultCheckProviderRegistry
+import com.example.iposhare_v1.ui.issues.IssuesViewModel
 import com.example.iposhare_v1.ui.results.ResultsViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModelOf
@@ -108,5 +109,6 @@ val appModule = module {
             cipher = get(),
         )
     }
+    viewModelOf(::IssuesViewModel)
     viewModelOf(::ResultsViewModel)
 }

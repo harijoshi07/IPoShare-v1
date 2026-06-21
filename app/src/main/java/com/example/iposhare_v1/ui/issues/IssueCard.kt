@@ -190,12 +190,10 @@ private fun IssueAction(issue: IssueCardModel) {
 
 private fun IssueCardModel.accentColor(): Color = when (tone) {
     IssueTone.Open -> IpoSuccess
-    IssueTone.Closing -> IpoWarning
     IssueTone.Upcoming -> IpoWarning
 }
 
 private fun IssueCardModel.statusColor(): Color = when (tone) {
     IssueTone.Open -> IpoSuccess
-    IssueTone.Closing -> IpoWarning
     IssueTone.Upcoming -> Neutral
 }
