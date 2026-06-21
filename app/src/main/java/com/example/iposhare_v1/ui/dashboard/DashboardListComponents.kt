@@ -35,7 +35,12 @@ private val SuccessSoft = Color(0xFFDFF4E5)
 private val WarningSoft = Color(0xFFFFF0C8)
 
 @Composable
-internal fun SummaryStrip(modifier: Modifier = Modifier) {
+internal fun SummaryStrip(
+    openCount: Int,
+    recentResultCount: Int,
+    applicantCount: Int,
+    modifier: Modifier = Modifier,
+) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -45,11 +50,11 @@ internal fun SummaryStrip(modifier: Modifier = Modifier) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.82f)),
     ) {
         Row {
-            SummaryMetric("Open", "2", "applications", Modifier.weight(1f))
+            SummaryMetric("Open", openCount.toString(), "issues", Modifier.weight(1f))
             VerticalRule()
-            SummaryMetric("Results", "1 new", "published", Modifier.weight(1f))
+            SummaryMetric("Results", recentResultCount.toString(), "last 7 days", Modifier.weight(1f))
             VerticalRule()
-            SummaryMetric("Applicants", "0", "not set", Modifier.weight(1f))
+            SummaryMetric("Applicants", applicantCount.toString(), "not set", Modifier.weight(1f))
         }
     }
 }
@@ -80,7 +85,10 @@ private fun SummaryMetric(
 }
 
 @Composable
-internal fun FeatureList(modifier: Modifier = Modifier) {
+internal fun FeatureList(
+    features: List<DashboardFeature>,
+    modifier: Modifier = Modifier,
+) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -88,7 +96,7 @@ internal fun FeatureList(modifier: Modifier = Modifier) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.82f)),
     ) {
         Column {
-            DashboardFeatures.forEachIndexed { index, feature ->
+            features.forEachIndexed { index, feature ->
                 if (index > 0) {
                     Box(
                         modifier = Modifier

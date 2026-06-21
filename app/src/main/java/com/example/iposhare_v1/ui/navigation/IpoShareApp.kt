@@ -67,7 +67,14 @@ fun IpoShareApp() {
                     onBack = { topLevelBackStack.removeLast() },
                     entryProvider = entryProvider {
                         entry<DashboardRoute> {
-                            DashboardScreen()
+                            DashboardScreen(
+                                onIssuesClick = {
+                                    topLevelBackStack.addTopLevel(IssuesRoute)
+                                },
+                                onResultsClick = {
+                                    topLevelBackStack.addTopLevel(ResultsRoute)
+                                },
+                            )
                         }
                         entry<IssuesRoute> {
                             IssuesScreen(

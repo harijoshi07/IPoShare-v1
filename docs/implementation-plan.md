@@ -18,7 +18,11 @@ Follow `docs/architecture.md` for locked library and architecture choices.
 - Replace the default Material theme colors with the Warm Native palette from `docs/product-design-plan.md`. Done.
 - Keep Material 3 as the UI system. Done.
 - Add a Navigation 3 top-level shell with five destinations: Dashboard, Issues, Results, Portfolio, Accounts. Done for the first shell slice with serializable top-level route keys, separate top-level stacks, and short placeholder screens.
-- Next foundation checkpoint: continue translating the static HTML boards into Compose screen shells with local fake data. Dashboard first-run shell, Issues state 1, Portfolio state 1, and Accounts state 1 are started; Results states 1-17 are implemented.
+- Next foundation checkpoint: continue translating the static HTML boards into Compose
+  screen shells. Dashboard and Issues are catalog-backed, Results states 1-17 are
+  implemented, and Portfolio and Accounts state 1 remain static.
+- Dashboard's pre-login shell now reads the shared Room public-issue catalog through
+  `DashboardViewModel`; Portfolio and Accounts remain static first-state shells.
 - Add Koin setup when the first ViewModel/repository dependency is introduced.
 - Create simple UI model types for each destination before wiring repositories.
 - Keep the first implementation local/fake-data driven so screen structure can be validated quickly.
@@ -139,6 +143,18 @@ Implement the Issues data integration in exactly one numbered step per agent tur
    company/symbol search, status chips, header counts, stale-aware refresh,
    offline feedback, loading/error/empty states, and shell search coordination.
    Done.
+
+Implement the pre-login Dashboard data integration in exactly one numbered step per
+agent turn:
+
+1. Replace Dashboard fake data with a Room-backed `DashboardViewModel`; add open and
+   seven-day Nepal-calendar result counts, deterministic open/imminent/result hero
+   priority, stale-aware entry/reconnect/manual refresh, offline snackbar feedback,
+   explicit hero navigation to Issues and Results, fixed zero applicants, and
+   informational non-clickable summary/feature rows with `0 saved` for MeroShare.
+   Done.
+2. Prioritize nearest-closing open issues, then issues opening within three Nepal
+   calendar days, then the latest published result for Dashboard hero content. Done.
 
 ### Confirmed Result-Check Contracts
 

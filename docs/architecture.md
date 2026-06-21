@@ -112,12 +112,15 @@ Networking rules:
 
 Expose connectivity through a platform-neutral `ConnectivityMonitor`. The Android implementation may use `ConnectivityManager`, but online means the active network has both internet and validated capabilities.
 
-The shared public-issue catalog behavior is stale-while-revalidate in Issues and Results:
+The shared public-issue catalog behavior is stale-while-revalidate in Dashboard,
+Issues, and Results:
 
-- Render Room data immediately in both destinations.
-- On Issues or Results entry, refresh only when the last successful catalog fetch is at least two hours old.
-- On validated connectivity recovery while either catalog screen is visible, refresh only when the cache is at least 15 minutes old.
-- User pull-to-refresh bypasses freshness checks and uses a short repeat cooldown.
+- Render Room data immediately in all three destinations.
+- On Dashboard, Issues, or Results entry, refresh only when the last successful
+  catalog fetch is at least two hours old.
+- On validated connectivity recovery while any catalog screen is visible, refresh
+  only when the cache is at least 15 minutes old.
+- User-triggered refresh bypasses freshness checks and uses a short repeat cooldown.
 - Coalesce concurrent triggers into one active request and recheck freshness under the repository refresh mutex.
 - Keep the previous cache when fetching, pagination, mapping, or persistence fails.
 - Delay empty-cache loading UI briefly so cached launches do not flash a spinner.
@@ -132,6 +135,14 @@ ShareSansar status normalization is shared domain state: `-2` maps to
 Issues renders only `Open` and `ComingSoon`; Results continues to render only
 records with applicable result availability. Room stores the enum name as text,
 so adding `ComingSoon` does not require a schema migration.
+
+Dashboard maps the same domain catalog into screen-specific state. Its pre-login
+summary counts open issues and results published during today plus the previous six
+Nepal calendar dates. Hero selection is deterministic: nearest-closing open issue,
+nearest upcoming issue opening within three Nepal calendar days, latest published
+result regardless of age, then discovery fallback.
+Applicants remains zero until applicant persistence exists. Dashboard navigation stays
+at the route boundary through explicit Issues and Results callbacks.
 
 ## Result Checking
 

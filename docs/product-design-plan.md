@@ -90,6 +90,23 @@ Dashboard/Home is the finalized synthesis screen for V1. It has two canonical st
 - First install: latest event hero, compact status strip, Issues/Results entry points, and MeroShare guidance.
 - Logged-in daily home: latest-event card, open/results/applicants strip, portfolio trend from stored sync snapshots, and event timeline.
 
+The current pre-login Dashboard is backed by the shared Room public-issue catalog:
+
+- Cached catalog content renders immediately and follows the same two-hour entry,
+  15-minute reconnect, forced-refresh, connectivity, and snackbar behavior as Issues
+  and Results.
+- `Open` counts open public issues. `Results` counts published results dated today
+  or within the previous six Nepal calendar dates. `Applicants` remains `0` until
+  applicant persistence exists.
+- Hero priority is the open issue with the nearest closing date, then the nearest
+  upcoming issue opening within three Nepal calendar days, then the latest published
+  result regardless of age, then a neutral discovery fallback.
+- Only the two hero actions and top-right refresh are interactive. Summary metrics
+  and the Issues, Results, and Add MeroShare rows are informational; Add MeroShare
+  shows `0 saved` until applicant persistence exists.
+- Hero actions switch to the Issues or Results top-level destination. The bottom bar
+  remains the only general navigation surface.
+
 Dashboard must not imply live market data, profit/loss, recommendations, watchlists, or unsupported finance insights.
 
 ### Issues
@@ -198,6 +215,8 @@ Current prices, daily value change, percentage change, recommendations, and broa
   account editing, and stale-aware refresh.
 - Issues has a ViewModel-backed open/upcoming catalog using the same Room cache,
   refresh policies, connectivity feedback, search, and status filtering.
+- Dashboard has a ViewModel-backed pre-login synthesis of the shared Room catalog,
+  with seven-day result counts, prioritized hero content, and focused hero navigation.
 - HTML/CSS prototypes are the current design artifacts.
 - The canonical finalized V1 screen handoff folder is `app/src/main/java/com/example/iposhare_v1/design_screens/`.
 - IPO Share's product scope covers V1 `Dashboard`, `Issues`, `Results`, `Portfolio`, and `Accounts`.
@@ -210,7 +229,7 @@ Current prices, daily value change, percentage change, recommendations, and broa
 Recommended implementation targets:
 
 1. Translate static HTML boards into Compose screen contracts, state models, and navigation destinations.
-2. Define active/upcoming issue, result status, saved applicant, saved BOID, portfolio snapshot, and dashboard timeline UI models.
+2. Define saved applicant, portfolio snapshot, and logged-in dashboard timeline UI models.
 3. Implement static Compose shells first.
 4. Wire search/filter, result-check, applicant setup, portfolio sync, and dashboard synthesis flows incrementally.
 

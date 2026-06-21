@@ -31,6 +31,7 @@ import com.example.iposhare_v1.domain.repository.PublicIssueRepository
 import com.example.iposhare_v1.domain.repository.ResultCheckRepository
 import com.example.iposhare_v1.domain.repository.SavedBoidRepository
 import com.example.iposhare_v1.domain.result.ResultCheckProviderRegistry
+import com.example.iposhare_v1.ui.dashboard.DashboardViewModel
 import com.example.iposhare_v1.ui.issues.IssuesViewModel
 import com.example.iposhare_v1.ui.results.ResultsViewModel
 import org.koin.android.ext.koin.androidContext
@@ -107,6 +108,12 @@ val appModule = module {
         DefaultSavedBoidRepository(
             dao = get(),
             cipher = get(),
+        )
+    }
+    viewModel {
+        DashboardViewModel(
+            repository = get(),
+            connectivityMonitor = get(),
         )
     }
     viewModel {

@@ -19,7 +19,10 @@
 - `app/src/main/java/com/example/iposhare_v1/MainActivity.kt`: Compose entry point that enables edge-to-edge and hosts `IpoShareApp`.
 - `app/src/main/java/com/example/iposhare_v1/ui/navigation/`: Navigation 3 top-level shell, HTML-aligned bottom bar, serializable route keys, five-tab destination list, and top-level back stack state.
 - `app/src/main/java/com/example/iposhare_v1/ui/components/`: Reusable app-level Compose behavior, including full-screen modal scrims and Material 3 pull-to-refresh.
-- `app/src/main/java/com/example/iposhare_v1/ui/dashboard/`: Dashboard first-run shell, compact components, and local fake UI models.
+- `app/src/main/java/com/example/iposhare_v1/ui/dashboard/`: ViewModel-backed
+  pre-login Dashboard synthesis of the shared Room catalog, including Nepal-calendar
+  result counts, prioritized hero mapping, stale-aware refresh, snackbar effects,
+  and compact informational components.
 - `app/src/main/java/com/example/iposhare_v1/ui/issues/`: ViewModel-backed
   open/upcoming Issues catalog, screen-specific mapping, Nepal-date actions,
   search/status filtering, refresh states, and issue card components.

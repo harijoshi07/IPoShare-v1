@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -27,12 +28,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.iposhare_v1.R
 
 @Composable
-internal fun DashboardTopBar(modifier: Modifier = Modifier) {
+internal fun DashboardTopBar(
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -60,21 +67,37 @@ internal fun DashboardTopBar(modifier: Modifier = Modifier) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clickable(onClick = {}),
+                    .clickable(onClick = onRefresh),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_refresh),
-                    contentDescription = "Refresh dashboard",
-                    modifier = Modifier.size(20.dp),
-                )
+                if (isRefreshing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .semantics {
+                                contentDescription = "Refreshing dashboard"
+                            },
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_refresh),
+                        contentDescription = "Refresh dashboard",
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-internal fun LatestEventCard(modifier: Modifier = Modifier) {
+internal fun LatestEventCard(
+    hero: DashboardHero,
+    onIssuesClick: () -> Unit,
+    onResultsClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -90,18 +113,18 @@ internal fun LatestEventCard(modifier: Modifier = Modifier) {
         ) {
             Column {
                 Text(
-                    text = "Latest event".uppercase(),
+                    text = hero.eyebrow.uppercase(),
                     style = DashEyebrowStyle,
                     color = Color.White.copy(alpha = 0.72f),
                 )
                 Text(
-                    text = "Mabilung Energy result published",
+                    text = hero.title,
                     modifier = Modifier.padding(top = 4.dp),
                     style = DashHeroTitleStyle,
                     color = Color.White,
                 )
                 Text(
-                    text = "Check result now or browse two applications still open.",
+                    text = hero.description,
                     modifier = Modifier.padding(top = 4.dp),
                     style = DashBodyStyle,
                     color = Color.White.copy(alpha = 0.80f),
@@ -111,30 +134,48 @@ internal fun LatestEventCard(modifier: Modifier = Modifier) {
                 modifier = Modifier.padding(top = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                HeroButton("Check result")
-                HeroButton("Open issues", secondary = true)
+                HeroButton(
+                    action = hero.primaryAction,
+                    onIssuesClick = onIssuesClick,
+                    onResultsClick = onResultsClick,
+                )
+                HeroButton(
+                    action = hero.secondaryAction,
+                    onIssuesClick = onIssuesClick,
+                    onResultsClick = onResultsClick,
+                    secondary = true,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun HeroButton(text: String, secondary: Boolean = false) {
+private fun HeroButton(
+    action: DashboardHeroAction,
+    onIssuesClick: () -> Unit,
+    onResultsClick: () -> Unit,
+    secondary: Boolean = false,
+) {
+    val onClick = when (action) {
+        DashboardHeroAction.Issues -> onIssuesClick
+        DashboardHeroAction.Results -> onResultsClick
+    }
     val shape = CircleShape
     val minHeight = Modifier.defaultMinSize(minHeight = 42.dp)
     if (secondary) {
         OutlinedButton(
-            onClick = {},
+            onClick = onClick,
             modifier = minHeight,
             shape = shape,
             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.44f)),
         ) {
-            Text(text, style = DashPillStyle.copy(fontSize = 13.sp, lineHeight = 18.sp))
+            Text(action.label, style = DashPillStyle.copy(fontSize = 13.sp, lineHeight = 18.sp))
         }
     } else {
         Button(
-            onClick = {},
+            onClick = onClick,
             modifier = minHeight,
             shape = shape,
             colors = ButtonDefaults.buttonColors(
@@ -142,7 +183,7 @@ private fun HeroButton(text: String, secondary: Boolean = false) {
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ),
         ) {
-            Text(text, style = DashPillStyle.copy(fontSize = 13.sp, lineHeight = 18.sp))
+            Text(action.label, style = DashPillStyle.copy(fontSize = 13.sp, lineHeight = 18.sp))
         }
     }
 }
