@@ -84,7 +84,7 @@ internal class MeroShareVerificationRemoteSource(
 
 private fun JsonObject.indicatesSuccess(): Boolean {
     val success = (this["success"] as? JsonPrimitive)?.booleanOrNull
-    val statusPrimitive = this["status"] as? JsonPrimitive
+    val statusPrimitive = (this["statusCode"] ?: this["status"]) as? JsonPrimitive
     val statusCode = statusPrimitive?.intOrNull
     val statusText = statusPrimitive?.content?.trim()?.lowercase()
     val statusSucceeded =
@@ -95,20 +95,15 @@ private fun JsonObject.indicatesSuccess(): Boolean {
 }
 
 private fun JsonObject.hasAccountBlocker(): Boolean {
-    return entries.any { (key, value) ->
-        val normalizedKey = key.lowercase().filter(Char::isLetterOrDigit)
-        val describesProtectedAccountState =
-            "account" in normalizedKey ||
-                "password" in normalizedKey ||
-                "demat" in normalizedKey ||
-                "meroshare" in normalizedKey ||
-                "transactionpin" in normalizedKey
-        val describesBlocker =
-            "expired" in normalizedKey ||
-                "changerequired" in normalizedKey ||
-                "resetrequired" in normalizedKey
-        describesProtectedAccountState && describesBlocker && value.isTrue()
-    }
+    val blockerKeys = setOf(
+        "accountExpired",
+        "changePassword",
+        "dematExpired",
+        "isTransactionPINNotSetBefore",
+        "isTransactionPINReset",
+        "passwordExpired",
+    )
+    return blockerKeys.any { key -> this[key]?.isTrue() == true }
 }
 
 private fun JsonElement.isTrue(): Boolean =
