@@ -106,8 +106,12 @@ Current direction:
   visible catalog. Header counts come from the open/upcoming catalog.
 - Open issues show `Apply now`. Upcoming issues show a Nepal-calendar day count
   only when the opening date is in the future; otherwise they show `Apply soon`.
+- Open closing dates include Nepal-calendar urgency such as `(today)`,
+  `(in 1 day)`, or `(in N days)`. Missing confirmed card values use an em dash.
 - Cards use confirmed symbol, issue type, price, units, relevant date, and issue
   manager data without inventing an audience label.
+- Unit counts use compact Nepal-market notation: `K` below one lakh, `L` below
+  one crore, and `Cr` from one crore upward, truncated to at most two decimals.
 - Issue cards route to detail.
 - Upcoming issues do not expose reminder CTAs.
 - Open issue details use `Apply`.

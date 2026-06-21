@@ -29,8 +29,8 @@ internal val PreviewIssues = listOf(
         tone = IssueTone.Open,
         facts = listOf(
             IssueFact("Price", "Rs. 100"),
-            IssueFact("Closes", "Jun 2"),
-            IssueFact("Units", "1.2M"),
+            IssueFact("Closes", "Jun 2 (in 2 days)"),
+            IssueFact("Units", "12L"),
             IssueFact("Manager", "Issue manager"),
         ),
         action = "Apply now",
@@ -43,8 +43,8 @@ internal val PreviewIssues = listOf(
         tone = IssueTone.Upcoming,
         facts = listOf(
             IssueFact("Price", "Rs. 100"),
-            IssueFact("Opens", "Jun 12"),
-            IssueFact("Units", "1.8M"),
+            IssueFact("Opens", "—"),
+            IssueFact("Units", "18L"),
             IssueFact("Manager", "Issue manager"),
         ),
         action = "Apply in 14 days",

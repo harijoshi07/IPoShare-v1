@@ -113,7 +113,8 @@ private fun String.toDecimalOrNull(): Double? = normalizedText()
 private fun String.toWholeNumberOrNull(): Long? = normalizedText()
     .replace(",", "")
     .replace(" ", "")
-    .toLongOrNull()
+    .toBigDecimalOrNull()
+    ?.let { value -> runCatching { value.longValueExact() }.getOrNull() }
     ?.takeIf { it >= 0L }
 
 private fun String.normalizedText(): String = trim().replace(Regex("\\s+"), " ")
