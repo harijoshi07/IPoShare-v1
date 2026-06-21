@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.iposhare_v1.R
@@ -40,17 +42,20 @@ internal fun SavedAccountsContent(
     result: ResultIssue,
     accounts: List<SavedBoidAccount>,
     selectedAccountIds: Set<String>,
+    accountEdit: SavedAccountEditUiState,
     onAccountToggle: (String) -> Unit,
-    onRenameAccount: (String, String) -> Unit,
+    onEditAccount: (String) -> Unit,
+    onEditBoidChange: (String) -> Unit,
+    onEditLabelChange: (String) -> Unit,
+    onSaveEdit: () -> Unit,
+    onDismissEdit: () -> Unit,
     onDeleteAccount: (String) -> Unit,
     onPrimaryClick: () -> Unit,
     onSecondaryClick: () -> Unit,
     onCloseClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var renamingAccount by remember { mutableStateOf<SavedBoidAccount?>(null) }
     var deletingAccount by remember { mutableStateOf<SavedBoidAccount?>(null) }
-    var renameLabel by remember { mutableStateOf("") }
 
     Column(modifier = modifier) {
         SavedAccountsHeader(
@@ -67,10 +72,7 @@ internal fun SavedAccountsContent(
                     account = account,
                     selected = account.id in selectedAccountIds,
                     onClick = { onAccountToggle(account.id) },
-                    onRenameClick = {
-                        renameLabel = account.label.orEmpty()
-                        renamingAccount = account
-                    },
+                    onEditClick = { onEditAccount(account.id) },
                     onDeleteClick = { deletingAccount = account },
                 )
             }
@@ -95,41 +97,67 @@ internal fun SavedAccountsContent(
             primaryEnabled = selectedAccountIds.isNotEmpty(),
         )
     }
-    renamingAccount?.let { account ->
+    (accountEdit as? SavedAccountEditUiState.Editing)?.let { editing ->
         AlertDialog(
-            onDismissRequest = { renamingAccount = null },
-            title = { Text("Rename saved account") },
+            onDismissRequest = {
+                if (!editing.isSaving) onDismissEdit()
+            },
+            title = { Text("Edit saved account") },
             text = {
                 Column {
-                    Text(
-                        text = account.maskedBoid,
-                        style = ResultsBodyStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                     OutlinedTextField(
-                        value = renameLabel,
-                        onValueChange = { renameLabel = it.take(40) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp),
-                        label = { Text("Account label") },
-                        supportingText = { Text("${renameLabel.length}/40 • Blank uses the generated label") },
+                        value = editing.boid,
+                        onValueChange = onEditBoidChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("BOID or demat number") },
+                        supportingText = editing.boidError?.let { error ->
+                            { Text(error) }
+                        },
+                        enabled = !editing.isSaving,
+                        isError = editing.boidError != null,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                     )
+                    OutlinedTextField(
+                        value = editing.label,
+                        onValueChange = onEditLabelChange,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                        label = { Text("Account label") },
+                        supportingText = {
+                            Text(
+                                editing.labelError
+                                    ?: "${editing.label.length}/40 • Blank uses the generated label",
+                            )
+                        },
+                        enabled = !editing.isSaving,
+                        isError = editing.labelError != null,
+                        singleLine = true,
+                    )
+                    editing.generalError?.let { error ->
+                        Text(
+                            text = error,
+                            modifier = Modifier.padding(top = 8.dp),
+                            color = MaterialTheme.colorScheme.error,
+                            style = ResultsBodyStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                        )
+                    }
                 }
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
-                        onRenameAccount(account.id, renameLabel)
-                        renamingAccount = null
-                    },
+                    onClick = onSaveEdit,
+                    enabled = !editing.isSaving,
                 ) {
-                    Text("Save")
+                    Text(if (editing.isSaving) "Saving…" else "Save")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { renamingAccount = null }) {
+                TextButton(
+                    onClick = onDismissEdit,
+                    enabled = !editing.isSaving,
+                ) {
                     Text("Cancel")
                 }
             },
@@ -197,7 +225,7 @@ private fun SavedAccountRow(
     account: SavedBoidAccount,
     selected: Boolean,
     onClick: () -> Unit,
-    onRenameClick: () -> Unit,
+    onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -244,10 +272,10 @@ private fun SavedAccountRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = onRenameClick, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = onEditClick, modifier = Modifier.size(36.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_edit),
-                    contentDescription = "Rename ${account.displayLabel}",
+                    contentDescription = "Edit ${account.displayLabel}",
                     modifier = Modifier.size(19.dp),
                     tint = MaterialTheme.colorScheme.primary,
                 )

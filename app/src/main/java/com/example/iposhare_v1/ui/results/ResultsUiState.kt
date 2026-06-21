@@ -18,11 +18,26 @@ internal data class ResultsUiState(
     val saveLabel: String = "",
     val savedAccounts: List<SavedBoidAccount> = emptyList(),
     val selectedAccountIds: Set<String> = emptySet(),
+    val accountEdit: SavedAccountEditUiState = SavedAccountEditUiState.Closed,
     val activeResultIssue: PublicIssue? = null,
     val singleCheck: SingleResultCheckUiState = SingleResultCheckUiState.Idle,
     val batchCheck: BatchResultCheckUiState = BatchResultCheckUiState.Idle,
     val cdscFlow: CdscFlowUiState = CdscFlowUiState.Idle,
 )
+
+internal sealed interface SavedAccountEditUiState {
+    data object Closed : SavedAccountEditUiState
+
+    data class Editing(
+        val accountId: String,
+        val boid: String,
+        val label: String,
+        val boidError: String? = null,
+        val labelError: String? = null,
+        val generalError: String? = null,
+        val isSaving: Boolean = false,
+    ) : SavedAccountEditUiState
+}
 
 internal sealed interface ResultsEffect {
     data class ShowSnackbar(val message: String) : ResultsEffect

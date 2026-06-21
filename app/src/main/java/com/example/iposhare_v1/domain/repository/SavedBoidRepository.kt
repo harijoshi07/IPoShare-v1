@@ -8,7 +8,7 @@ interface SavedBoidRepository {
 
     suspend fun save(boid: String, label: String? = null): SaveBoidResult
 
-    suspend fun rename(id: String, label: String?): RenameBoidResult
+    suspend fun update(id: String, boid: String, label: String?): UpdateBoidResult
 
     suspend fun delete(id: String): DeleteBoidResult
 }
@@ -21,11 +21,13 @@ sealed interface SaveBoidResult {
     data object Failed : SaveBoidResult
 }
 
-sealed interface RenameBoidResult {
-    data class Renamed(val savedBoid: SavedBoid) : RenameBoidResult
-    data object InvalidLabel : RenameBoidResult
-    data object NotFound : RenameBoidResult
-    data object Failed : RenameBoidResult
+sealed interface UpdateBoidResult {
+    data class Updated(val savedBoid: SavedBoid) : UpdateBoidResult
+    data object InvalidFormat : UpdateBoidResult
+    data object InvalidLabel : UpdateBoidResult
+    data object Duplicate : UpdateBoidResult
+    data object NotFound : UpdateBoidResult
+    data object Failed : UpdateBoidResult
 }
 
 sealed interface DeleteBoidResult {

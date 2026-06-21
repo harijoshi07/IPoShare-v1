@@ -19,12 +19,17 @@ internal interface SavedBoidDao {
     @Query(
         """
         UPDATE saved_boids
-        SET label_ciphertext = :labelCiphertext, label_iv = :labelIv
+        SET ciphertext = :ciphertext,
+            iv = :iv,
+            label_ciphertext = :labelCiphertext,
+            label_iv = :labelIv
         WHERE id = :id
         """,
     )
-    suspend fun updateLabel(
+    suspend fun update(
         id: String,
+        ciphertext: ByteArray,
+        iv: ByteArray,
         labelCiphertext: ByteArray?,
         labelIv: ByteArray?,
     ): Int

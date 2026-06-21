@@ -6,9 +6,9 @@ import com.example.iposhare_v1.data.security.BoidCipher
 import com.example.iposhare_v1.data.security.EncryptedBoid
 import com.example.iposhare_v1.domain.model.SavedBoid
 import com.example.iposhare_v1.domain.repository.DeleteBoidResult
-import com.example.iposhare_v1.domain.repository.RenameBoidResult
 import com.example.iposhare_v1.domain.repository.SaveBoidResult
 import com.example.iposhare_v1.domain.repository.SavedBoidRepository
+import com.example.iposhare_v1.domain.repository.UpdateBoidResult
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -74,27 +74,41 @@ internal class DefaultSavedBoidRepository(
         }
     }
 
-    override suspend fun rename(id: String, label: String?): RenameBoidResult {
+    override suspend fun update(
+        id: String,
+        boid: String,
+        label: String?,
+    ): UpdateBoidResult {
+        if (!validBoidPattern.matches(boid)) return UpdateBoidResult.InvalidFormat
         val normalizedLabel = normalizeLabel(label)
-            ?: if (label.isNullOrBlank()) null else return RenameBoidResult.InvalidLabel
+            ?: if (label.isNullOrBlank()) null else return UpdateBoidResult.InvalidLabel
 
         return mutationMutex.withLock {
             try {
-                val existing = dao.getSavedBoids().firstOrNull { entity -> entity.id == id }
-                    ?: return@withLock RenameBoidResult.NotFound
+                val entities = dao.getSavedBoids()
+                val existing = entities.firstOrNull { entity -> entity.id == id }
+                    ?: return@withLock UpdateBoidResult.NotFound
+                val isDuplicate = entities.any { entity ->
+                    entity.id != id && entity.decryptValue() == boid
+                }
+                if (isDuplicate) return@withLock UpdateBoidResult.Duplicate
+
+                val encryptedBoid = cipher.encrypt(boid)
                 val encryptedLabel = normalizedLabel?.let(cipher::encrypt)
-                val updatedRows = dao.updateLabel(
+                val updatedRows = dao.update(
                     id = id,
+                    ciphertext = encryptedBoid.ciphertext,
+                    iv = encryptedBoid.iv,
                     labelCiphertext = encryptedLabel?.ciphertext,
                     labelIv = encryptedLabel?.iv,
                 )
                 if (updatedRows == 0) {
-                    RenameBoidResult.NotFound
+                    UpdateBoidResult.NotFound
                 } else {
-                    RenameBoidResult.Renamed(
+                    UpdateBoidResult.Updated(
                         SavedBoid(
                             id = existing.id,
-                            value = existing.decryptValue(),
+                            value = boid,
                             label = normalizedLabel,
                             createdAtEpochMillis = existing.createdAtEpochMillis,
                         ),
@@ -103,7 +117,7 @@ internal class DefaultSavedBoidRepository(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                RenameBoidResult.Failed
+                UpdateBoidResult.Failed
             }
         }
     }

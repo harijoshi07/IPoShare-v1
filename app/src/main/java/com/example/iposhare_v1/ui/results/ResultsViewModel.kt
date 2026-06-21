@@ -14,6 +14,7 @@ import com.example.iposhare_v1.domain.repository.DeleteBoidResult
 import com.example.iposhare_v1.domain.repository.PublicIssueRepository
 import com.example.iposhare_v1.domain.repository.ResultCheckRepository
 import com.example.iposhare_v1.domain.repository.SavedBoidRepository
+import com.example.iposhare_v1.domain.repository.UpdateBoidResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -116,6 +117,7 @@ internal class ResultsViewModel(
                 .intersect(
                     savedAccounts.mapTo(mutableSetOf()) { account -> account.id },
                 ),
+            accountEdit = currentResultControls.accountEdit,
             activeResultIssue = issues.firstOrNull { issue ->
                 issue.providerId == currentResultControls.activeIssueId
             },
@@ -204,6 +206,7 @@ internal class ResultsViewModel(
                 activeIssueId = null,
                 selectedAccountIds = emptySet(),
                 activeSavedAccountId = null,
+                accountEdit = SavedAccountEditUiState.Closed,
                 singleCheck = SingleResultCheckUiState.Idle,
                 batchCheck = BatchResultCheckUiState.Idle,
                 cdscFlow = CdscFlowUiState.Idle,
@@ -553,10 +556,133 @@ internal class ResultsViewModel(
         }
     }
 
-    fun renameSavedAccount(accountId: String, label: String) {
-        if (currentSavedBoids().none { savedBoid -> savedBoid.id == accountId }) return
+    fun openSavedAccountEdit(accountId: String) {
+        val account = currentSavedBoids().firstOrNull { savedBoid ->
+            savedBoid.id == accountId
+        } ?: return
+        resultControls.update { current ->
+            current.copy(
+                accountEdit = SavedAccountEditUiState.Editing(
+                    accountId = account.id,
+                    boid = account.value,
+                    label = account.label.orEmpty(),
+                ),
+            )
+        }
+    }
+
+    fun onSavedAccountEditBoidChange(boid: String) {
+        val numericBoid = boid.filter(Char::isDigit).take(BOID_LENGTH)
+        resultControls.update { current ->
+            val editing = current.accountEdit as? SavedAccountEditUiState.Editing
+                ?: return@update current
+            current.copy(
+                accountEdit = editing.copy(
+                    boid = numericBoid,
+                    boidError = null,
+                    generalError = null,
+                ),
+            )
+        }
+    }
+
+    fun onSavedAccountEditLabelChange(label: String) {
+        resultControls.update { current ->
+            val editing = current.accountEdit as? SavedAccountEditUiState.Editing
+                ?: return@update current
+            current.copy(
+                accountEdit = editing.copy(
+                    label = label.take(MAX_SAVED_BOID_LABEL_LENGTH),
+                    labelError = null,
+                    generalError = null,
+                ),
+            )
+        }
+    }
+
+    fun dismissSavedAccountEdit() {
+        resultControls.update { current ->
+            current.copy(accountEdit = SavedAccountEditUiState.Closed)
+        }
+    }
+
+    fun saveSavedAccountEdit() {
+        val editing = resultControls.value.accountEdit as? SavedAccountEditUiState.Editing
+            ?: return
+        if (editing.isSaving) return
+        if (editing.boid.length != BOID_LENGTH) {
+            resultControls.update { current ->
+                current.copy(
+                    accountEdit = editing.copy(
+                        boidError = "Enter a valid 16-digit BOID.",
+                    ),
+                )
+            }
+            return
+        }
+        resultControls.update { current ->
+            current.copy(accountEdit = editing.copy(isSaving = true))
+        }
         viewModelScope.launch {
-            savedBoidRepository.rename(accountId, label)
+            when (
+                savedBoidRepository.update(
+                    id = editing.accountId,
+                    boid = editing.boid,
+                    label = editing.label,
+                )
+            ) {
+                is UpdateBoidResult.Updated -> closeAccountEditIfCurrent(editing.accountId)
+                UpdateBoidResult.InvalidFormat -> updateAccountEditError(
+                    accountId = editing.accountId,
+                    boidError = "Enter a valid 16-digit BOID.",
+                )
+                UpdateBoidResult.InvalidLabel -> updateAccountEditError(
+                    accountId = editing.accountId,
+                    labelError = "Use 40 characters or fewer.",
+                )
+                UpdateBoidResult.Duplicate -> updateAccountEditError(
+                    accountId = editing.accountId,
+                    boidError = "This BOID is already saved.",
+                )
+                UpdateBoidResult.NotFound -> updateAccountEditError(
+                    accountId = editing.accountId,
+                    generalError = "This saved account no longer exists.",
+                )
+                UpdateBoidResult.Failed -> updateAccountEditError(
+                    accountId = editing.accountId,
+                    generalError = "Could not save changes. Try again.",
+                )
+            }
+        }
+    }
+
+    private fun updateAccountEditError(
+        accountId: String,
+        boidError: String? = null,
+        labelError: String? = null,
+        generalError: String? = null,
+    ) {
+        resultControls.update { current ->
+            val editing = current.accountEdit as? SavedAccountEditUiState.Editing
+                ?: return@update current
+            if (editing.accountId != accountId) return@update current
+            current.copy(
+                accountEdit = editing.copy(
+                    boidError = boidError,
+                    labelError = labelError,
+                    generalError = generalError,
+                    isSaving = false,
+                ),
+            )
+        }
+    }
+
+    private fun closeAccountEditIfCurrent(accountId: String) {
+        resultControls.update { current ->
+            val editing = current.accountEdit as? SavedAccountEditUiState.Editing
+                ?: return@update current
+            if (editing.accountId != accountId) return@update current
+            current.copy(accountEdit = SavedAccountEditUiState.Closed)
         }
     }
 
@@ -716,6 +842,7 @@ private data class ResultControls(
     val selectedAccountIds: Set<String> = emptySet(),
     val activeSavedAccountId: String? = null,
     val activeIssueId: String? = null,
+    val accountEdit: SavedAccountEditUiState = SavedAccountEditUiState.Closed,
     val singleCheck: SingleResultCheckUiState = SingleResultCheckUiState.Idle,
     val batchCheck: BatchResultCheckUiState = BatchResultCheckUiState.Idle,
     val cdscFlow: CdscFlowUiState = CdscFlowUiState.Idle,
