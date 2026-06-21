@@ -87,7 +87,7 @@ internal fun CdscFallbackSheet(
                         label = "Captcha",
                         value = captcha,
                         onValueChange = onCaptchaChange,
-                        keyboardType = KeyboardType.Text,
+                        keyboardType = KeyboardType.Number,
                         modifier = Modifier.weight(1f),
                     )
                     CaptchaImageBox(

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -175,6 +177,7 @@ private fun BoidInputContent(
         label = "BOID or demat number",
         value = boid,
         onValueChange = onBoidChange,
+        keyboardType = KeyboardType.Number,
         modifier = Modifier.padding(top = 14.dp),
     )
     Text(
@@ -348,6 +351,7 @@ private fun ResultTextField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
+    keyboardType: KeyboardType = KeyboardType.Text,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -370,6 +374,7 @@ private fun ResultTextField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
                 singleLine = true,
                 textStyle = ResultsBodyStyle.copy(
                     fontSize = 15.sp,

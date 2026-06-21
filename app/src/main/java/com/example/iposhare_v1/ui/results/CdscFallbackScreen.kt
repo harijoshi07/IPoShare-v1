@@ -64,7 +64,9 @@ internal fun CdscFallbackScreen(
             captchaState = captchaState,
             submitState = submitState,
             outcome = state.outcome,
-            onCaptchaChange = { captchaInput = it.take(MAX_CAPTCHA_LENGTH) },
+            onCaptchaChange = { input ->
+                captchaInput = input.filter(Char::isDigit).take(MAX_CAPTCHA_LENGTH)
+            },
             onReloadCaptcha = {
                 captchaInput = ""
                 submitState = CdscSubmitUiState.Idle
