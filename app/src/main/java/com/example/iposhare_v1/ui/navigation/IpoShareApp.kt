@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.example.iposhare_v1.ui.accounts.AccountsScreen
+import com.example.iposhare_v1.ui.components.AppModalSystemBarScrim
 import com.example.iposhare_v1.ui.dashboard.DashboardScreen
 import com.example.iposhare_v1.ui.issues.IssuesScreen
 import com.example.iposhare_v1.ui.portfolio.PortfolioScreen
@@ -31,6 +32,7 @@ fun IpoShareApp() {
     var resultsSearchActive by remember { mutableStateOf(false) }
     var resultsFilterSheetActive by remember { mutableStateOf(false) }
     var resultsCheckSheetActive by remember { mutableStateOf(false) }
+    var resultsCdscModalActive by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -40,7 +42,8 @@ fun IpoShareApp() {
                 if (
                     !resultsSearchActive &&
                     !resultsFilterSheetActive &&
-                    !resultsCheckSheetActive
+                    !resultsCheckSheetActive &&
+                    !resultsCdscModalActive
                 ) {
                     IpoShareBottomBar(
                         selectedRoute = topLevelBackStack.topLevelKey,
@@ -78,6 +81,9 @@ fun IpoShareApp() {
                                 onResultCheckSheetActiveChange = { active ->
                                     resultsCheckSheetActive = active
                                 },
+                                onCdscModalActiveChange = { active ->
+                                    resultsCdscModalActive = active
+                                },
                             )
                         }
                         entry<PortfolioRoute> {
@@ -90,6 +96,11 @@ fun IpoShareApp() {
                 )
             }
         }
+        AppModalSystemBarScrim(
+            visible = resultsFilterSheetActive ||
+                resultsCheckSheetActive ||
+                resultsCdscModalActive,
+        )
     }
 }
 

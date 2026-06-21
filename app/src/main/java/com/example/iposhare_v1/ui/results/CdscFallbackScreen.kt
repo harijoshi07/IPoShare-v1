@@ -1,8 +1,6 @@
 package com.example.iposhare_v1.ui.results
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import com.example.iposhare_v1.ui.components.AppModalScrim
 
 @Composable
 internal fun CdscFallbackScreen(
@@ -50,12 +48,7 @@ internal fun CdscFallbackScreen(
                 onResult = onResult,
             )
         }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0x571F1C18))
-                .clickable(onClick = onClose),
-        )
+        AppModalScrim(onDismiss = onClose)
         CdscFallbackSheet(
             account = state.currentAccount,
             accountIndex = state.currentIndex,

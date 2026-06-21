@@ -3,6 +3,7 @@ package com.example.iposhare_v1.ui.results
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -16,12 +17,25 @@ fun ResultsScreen(
     onSearchActiveChange: (Boolean) -> Unit = {},
     onFilterSheetActiveChange: (Boolean) -> Unit = {},
     onResultCheckSheetActiveChange: (Boolean) -> Unit = {},
+    onCdscModalActiveChange: (Boolean) -> Unit = {},
 ) {
     val viewModel = koinViewModel<ResultsViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
         viewModel.refreshOnFirstOpen()
+    }
+    val cdscModalActive = uiState.cdscFlow !is CdscFlowUiState.Idle
+    LaunchedEffect(cdscModalActive) {
+        onCdscModalActiveChange(cdscModalActive)
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            onSearchActiveChange(false)
+            onFilterSheetActiveChange(false)
+            onResultCheckSheetActiveChange(false)
+            onCdscModalActiveChange(false)
+        }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -49,7 +63,7 @@ fun ResultsScreen(
             onCancelBatchCheck = viewModel::cancelBatchCheck,
             onResetBatchCheck = viewModel::resetBatchCheck,
             onBatchCdscFallbackRequested = viewModel::openBatchCdscSelection,
-            cdscFallbackActive = uiState.cdscFlow !is CdscFlowUiState.Idle,
+            cdscFallbackActive = cdscModalActive,
             onCdscFallbackRequested = viewModel::openSingleCdscSelection,
             modifier = Modifier.fillMaxSize(),
             onSearchActiveChange = onSearchActiveChange,

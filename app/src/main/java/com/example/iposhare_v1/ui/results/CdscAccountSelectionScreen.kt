@@ -2,7 +2,6 @@ package com.example.iposhare_v1.ui.results
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -34,6 +33,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.iposhare_v1.R
+import com.example.iposhare_v1.ui.components.AppModalScrim
 import com.example.iposhare_v1.ui.theme.IpoPrimaryContainer
 
 @Composable
@@ -48,12 +48,7 @@ internal fun CdscAccountSelectionScreen(
 ) {
     BackHandler(onBack = onClose)
     Box(modifier = modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0x571F1C18))
-                .clickable(onClick = onClose),
-        )
+        AppModalScrim(onDismiss = onClose)
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
