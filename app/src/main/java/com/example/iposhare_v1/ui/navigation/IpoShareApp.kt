@@ -34,6 +34,7 @@ fun IpoShareApp() {
     var resultsFilterSheetActive by remember { mutableStateOf(false) }
     var resultsCheckSheetActive by remember { mutableStateOf(false) }
     var resultsCdscModalActive by remember { mutableStateOf(false) }
+    var applicantSetupActive by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -45,7 +46,8 @@ fun IpoShareApp() {
                     !resultsSearchActive &&
                     !resultsFilterSheetActive &&
                     !resultsCheckSheetActive &&
-                    !resultsCdscModalActive
+                    !resultsCdscModalActive &&
+                    !applicantSetupActive
                 ) {
                     IpoShareBottomBar(
                         selectedRoute = topLevelBackStack.topLevelKey,
@@ -103,7 +105,11 @@ fun IpoShareApp() {
                             PortfolioScreen()
                         }
                         entry<AccountsRoute> {
-                            AccountsScreen()
+                            AccountsScreen(
+                                onApplicantSetupActiveChange = { active ->
+                                    applicantSetupActive = active
+                                },
+                            )
                         }
                     },
                 )

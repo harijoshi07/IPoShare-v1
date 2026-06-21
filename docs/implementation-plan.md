@@ -156,6 +156,20 @@ agent turn:
 2. Prioritize nearest-closing open issues, then issues opening within three Nepal
    calendar days, then the latest published result for Dashboard hero content. Done.
 
+Implement the Accounts board states in exactly one numbered step per agent turn before
+adding persistence, repositories, or a ViewModel:
+
+1. Preserve the existing empty Accounts state and add the full-screen state 2 applicant
+   setup form, including Add entry points, Back handling, bottom-bar coordination,
+   exact Login/Apply field grouping, and the fixed save action area. Done.
+2. Add state 3, the tall searchable DP picker sheet.
+3. Add state 4, the one-applicant resting list.
+4. Add state 5, the one-applicant edit sheet.
+5. Add state 6, the multiple-applicant resting list.
+6. Add state 7, the multiple-applicant edit sheet.
+7. Replace local prototype state with applicant persistence, repository contracts,
+   immutable `AccountsUiState`, and `AccountsViewModel` wiring.
+
 ### Confirmed Result-Check Contracts
 
 The supplied captures were inspected only for endpoint behavior, response shape, and provider constraints. Captured BOIDs, tokens, captcha identifiers, cookies, and response values must not be copied into the repository.

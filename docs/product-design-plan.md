@@ -195,6 +195,11 @@ Accounts is applicant-first. It includes:
 - One/multiple applicant lists.
 - Applicant edit bottom sheets.
 
+The Compose implementation currently covers board states 1 and 2. Both Add controls
+on the empty Accounts home open the full-screen applicant setup form; Back returns to
+the empty state, and the general bottom navigation is hidden during setup. DP selection,
+saved-applicant lists, edit sheets, and data wiring follow as separate atomic steps.
+
 Saved BOIDs are useful for result checks, but they are secondary and should be created and selected from Results flows rather than shown as a primary Accounts home section.
 
 ## MeroShare Data And HAR Handling
