@@ -7,6 +7,7 @@ internal data class ResultsUiState(
     val visibleIssues: List<PublicIssue> = emptyList(),
     val isInitialLoading: Boolean = true,
     val isRefreshing: Boolean = false,
+    val isOnline: Boolean = false,
     val refreshError: ResultsRefreshError? = null,
     val searchQuery: String = "",
     val statusFilter: ResultsStatusFilter = ResultsStatusFilter.All,
@@ -22,6 +23,10 @@ internal data class ResultsUiState(
     val batchCheck: BatchResultCheckUiState = BatchResultCheckUiState.Idle,
     val cdscFlow: CdscFlowUiState = CdscFlowUiState.Idle,
 )
+
+internal sealed interface ResultsEffect {
+    data class ShowSnackbar(val message: String) : ResultsEffect
+}
 
 internal enum class ResultsStatusFilter {
     All,

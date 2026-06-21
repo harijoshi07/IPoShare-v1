@@ -40,7 +40,7 @@ internal fun ResultsContent(
     onUseSavedAccount: (String) -> Boolean,
     onPrepareForAnotherBoid: () -> Unit,
     onSaveSuccessfulBoid: () -> Unit,
-    onOpenResultCheck: (String) -> Unit,
+    onOpenResultCheck: (String) -> Boolean,
     onCloseResultCheck: () -> Unit,
     onCheckSingleResult: () -> Unit,
     onCancelSingleResult: () -> Unit,
@@ -79,7 +79,7 @@ internal fun ResultsContent(
     fun openResultCheckSheet(result: ResultIssue) {
         if (result.tone != ResultTone.Published) return
 
-        onOpenResultCheck(result.providerId)
+        if (!onOpenResultCheck(result.providerId)) return
         onSelectAllSavedAccounts()
         resultSheetState = if (uiState.savedAccounts.isEmpty()) {
             ResultCheckSheetState.BoidInput
@@ -369,7 +369,7 @@ private fun ResultsScreenPreview() {
             onUseSavedAccount = { false },
             onPrepareForAnotherBoid = {},
             onSaveSuccessfulBoid = {},
-            onOpenResultCheck = {},
+            onOpenResultCheck = { true },
             onCloseResultCheck = {},
             onCheckSingleResult = {},
             onCancelSingleResult = {},

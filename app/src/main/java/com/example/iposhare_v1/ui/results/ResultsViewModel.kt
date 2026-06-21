@@ -2,6 +2,7 @@ package com.example.iposhare_v1.ui.results
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.iposhare_v1.domain.connectivity.ConnectivityMonitor
 import com.example.iposhare_v1.domain.model.IssueType
 import com.example.iposhare_v1.domain.model.PublicIssue
 import com.example.iposhare_v1.domain.model.ResultCheckOutcome
@@ -15,6 +16,7 @@ import com.example.iposhare_v1.domain.repository.ResultCheckRepository
 import com.example.iposhare_v1.domain.repository.SavedBoidRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,6 +35,7 @@ internal class ResultsViewModel(
     private val repository: PublicIssueRepository,
     private val savedBoidRepository: SavedBoidRepository,
     private val resultCheckRepository: ResultCheckRepository,
+    private val connectivityMonitor: ConnectivityMonitor,
 ) : ViewModel() {
     private val controls = MutableStateFlow(ResultsControls())
     private val refreshState = MutableStateFlow<RefreshState>(RefreshState.Idle)
@@ -39,6 +43,8 @@ internal class ResultsViewModel(
     private var singleCheckJob: Job? = null
     private var batchCheckJob: Job? = null
     private var hasRequestedInitialRefresh = false
+    private val effectChannel = Channel<ResultsEffect>(capacity = Channel.BUFFERED)
+    val effects = effectChannel.receiveAsFlow()
 
     private val catalogLoad = repository.observeIssues()
         .map<List<PublicIssue>, CatalogLoad> { issues -> CatalogLoad.Loaded(issues) }
@@ -59,13 +65,22 @@ internal class ResultsViewModel(
             initialValue = SavedBoidLoad.Loading,
         )
 
+    private val savedBoidsWithConnectivity = combine(
+        savedBoids,
+        connectivityMonitor.isOnline,
+    ) { savedBoidLoad, isOnline ->
+        SavedBoidsWithConnectivity(savedBoidLoad, isOnline)
+    }
+
     val uiState: StateFlow<ResultsUiState> = combine(
         catalogLoad,
         controls,
         refreshState,
-        savedBoids,
+        savedBoidsWithConnectivity,
         resultControls,
-    ) { catalog, currentControls, currentRefresh, savedBoidLoad, currentResultControls ->
+    ) { catalog, currentControls, currentRefresh, savedState, currentResultControls ->
+        val savedBoidLoad = savedState.load
+        val isOnline = savedState.isOnline
         val issues = (catalog as? CatalogLoad.Loaded)?.issues.orEmpty()
         val decryptedSavedBoids = (savedBoidLoad as? SavedBoidLoad.Loaded)?.boids.orEmpty()
         val savedAccounts = decryptedSavedBoids
@@ -81,6 +96,7 @@ internal class ResultsViewModel(
             visibleIssues = issues.filterForResults(currentControls),
             isInitialLoading = catalog is CatalogLoad.Loading,
             isRefreshing = currentRefresh is RefreshState.Refreshing,
+            isOnline = isOnline,
             refreshError = when {
                 catalog is CatalogLoad.Failed -> ResultsRefreshError.CacheUnavailable
                 currentRefresh is RefreshState.Failed -> ResultsRefreshError.RefreshFailed
@@ -115,6 +131,7 @@ internal class ResultsViewModel(
 
     fun refresh() {
         if (refreshState.value is RefreshState.Refreshing) return
+        if (!ensureOnline(REFRESH_OFFLINE_MESSAGE)) return
 
         viewModelScope.launch {
             refreshState.value = RefreshState.Refreshing
@@ -164,7 +181,8 @@ internal class ResultsViewModel(
         }
     }
 
-    fun openResultCheck(issueId: String) {
+    fun openResultCheck(issueId: String): Boolean {
+        if (!ensureOnline(RESULT_CHECK_OFFLINE_MESSAGE)) return false
         resultControls.update { current ->
             current.copy(
                 activeIssueId = issueId,
@@ -173,6 +191,7 @@ internal class ResultsViewModel(
                 cdscFlow = CdscFlowUiState.Idle,
             )
         }
+        return true
     }
 
     fun closeResultCheck() {
@@ -194,6 +213,7 @@ internal class ResultsViewModel(
 
     fun checkSingleResult() {
         if (singleCheckJob?.isActive == true) return
+        if (!ensureOnline(RESULT_CHECK_OFFLINE_MESSAGE)) return
 
         val issue = currentIssue() ?: return
         val boid = currentBoid() ?: return
@@ -201,6 +221,13 @@ internal class ResultsViewModel(
             current.copy(singleCheck = SingleResultCheckUiState.Checking)
         }
         singleCheckJob = viewModelScope.launch {
+            if (!ensureOnline(RESULT_CHECK_OFFLINE_MESSAGE)) {
+                resultControls.update { current ->
+                    current.copy(singleCheck = SingleResultCheckUiState.Idle)
+                }
+                singleCheckJob = null
+                return@launch
+            }
             val outcome = checkResult(
                 ResultCheckRequest(
                     issueId = issue.providerId,
@@ -228,6 +255,7 @@ internal class ResultsViewModel(
 
     fun checkSelectedSavedBoids() {
         if (batchCheckJob?.isActive == true) return
+        if (!ensureOnline(RESULT_CHECK_OFFLINE_MESSAGE)) return
 
         val issue = currentIssue() ?: return
         val selectedIds = resultControls.value.selectedAccountIds
@@ -237,6 +265,18 @@ internal class ResultsViewModel(
         batchCheckJob = viewModelScope.launch {
             val completed = mutableListOf<BatchResult>()
             accounts.forEachIndexed { index, savedBoid ->
+                if (!ensureOnline(RESULT_CHECK_OFFLINE_MESSAGE)) {
+                    resultControls.update { current ->
+                        current.copy(
+                            batchCheck = BatchResultCheckUiState.Summary(
+                                results = completed.toList(),
+                                cancelled = true,
+                            ),
+                        )
+                    }
+                    batchCheckJob = null
+                    return@launch
+                }
                 val account = savedBoid.toUiAccount()
                 resultControls.update { current ->
                     current.copy(
@@ -298,6 +338,7 @@ internal class ResultsViewModel(
     }
 
     fun openBatchCdscSelection() {
+        if (!ensureOnline(RESULT_CHECK_OFFLINE_MESSAGE)) return
         val controls = resultControls.value
         val summary = controls.batchCheck as? BatchResultCheckUiState.Summary
             ?: return
@@ -322,6 +363,7 @@ internal class ResultsViewModel(
     }
 
     fun openSingleCdscSelection() {
+        if (!ensureOnline(RESULT_CHECK_OFFLINE_MESSAGE)) return
         currentIssue() ?: return
         val controls = resultControls.value
         val activeSavedId = controls.activeSavedAccountId
@@ -382,6 +424,7 @@ internal class ResultsViewModel(
     }
 
     fun startCdscChecks() {
+        if (!ensureOnline(RESULT_CHECK_OFFLINE_MESSAGE)) return
         val issue = currentIssue() ?: return
         val controls = resultControls.value
         val selecting = controls.cdscFlow as? CdscFlowUiState.Selecting ?: return
@@ -633,10 +676,21 @@ internal class ResultsViewModel(
             ?: current.boid
         return value.takeIf { boid -> boid.length == BOID_LENGTH }
     }
+
+    private fun ensureOnline(message: String): Boolean {
+        if (connectivityMonitor.hasValidatedInternet()) return true
+
+        effectChannel.trySend(ResultsEffect.ShowSnackbar(message))
+        return false
+    }
 }
 
 private const val BOID_LENGTH = 16
 private const val MAX_SAVED_BOID_LABEL_LENGTH = 40
+private const val RESULT_CHECK_OFFLINE_MESSAGE =
+    "Internet connection is required to check IPO results."
+private const val REFRESH_OFFLINE_MESSAGE =
+    "Internet connection is required to refresh IPO results."
 
 private fun PublicIssue.toCdscRequest(
     boid: String,
@@ -765,6 +819,11 @@ private sealed interface SavedBoidLoad {
     data class Loaded(val boids: List<SavedBoid>) : SavedBoidLoad
     data object Failed : SavedBoidLoad
 }
+
+private data class SavedBoidsWithConnectivity(
+    val load: SavedBoidLoad,
+    val isOnline: Boolean,
+)
 
 private fun List<PublicIssue>.filterForResults(
     controls: ResultsControls,

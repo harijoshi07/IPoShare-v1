@@ -1,6 +1,9 @@
 package com.example.iposhare_v1.di
 
+import android.content.Context
+import android.net.ConnectivityManager
 import androidx.room.Room
+import com.example.iposhare_v1.data.connectivity.AndroidConnectivityMonitor
 import com.example.iposhare_v1.data.local.database.IPO_SHARE_DATABASE_NAME
 import com.example.iposhare_v1.data.local.database.IpoShareDatabase
 import com.example.iposhare_v1.data.local.database.MIGRATION_1_2
@@ -23,6 +26,7 @@ import com.example.iposhare_v1.data.repository.DefaultResultCheckRepository
 import com.example.iposhare_v1.data.repository.DefaultSavedBoidRepository
 import com.example.iposhare_v1.data.security.AndroidKeystoreBoidCipher
 import com.example.iposhare_v1.data.security.BoidCipher
+import com.example.iposhare_v1.domain.connectivity.ConnectivityMonitor
 import com.example.iposhare_v1.domain.repository.PublicIssueRepository
 import com.example.iposhare_v1.domain.repository.ResultCheckRepository
 import com.example.iposhare_v1.domain.repository.SavedBoidRepository
@@ -34,6 +38,12 @@ import org.koin.dsl.module
 
 val appModule = module {
     single { createHttpClient() }
+    single<ConnectivityMonitor> {
+        AndroidConnectivityMonitor(
+            connectivityManager = androidContext()
+                .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager,
+        )
+    }
     single {
         Room.databaseBuilder(
             androidContext(),
