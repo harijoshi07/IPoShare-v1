@@ -33,7 +33,9 @@ internal class DefaultApplicantRepository(
     private val mutationMutex = Mutex()
 
     override fun observeApplicants(): Flow<List<SavedApplicant>> =
-        dao.observeApplicants().map { entities -> entities.map(SavedApplicantEntity::toDomain) }
+        dao.observeApplicants().map { entities ->
+            entities.map { entity -> entity.toDomain() }
+        }
 
     override suspend fun create(
         credentials: ApplicantCredentials,
