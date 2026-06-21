@@ -33,6 +33,7 @@ internal fun ApplicantSetupScreen(
     dpPickerVisible: Boolean = false,
     onOpenDpPicker: () -> Unit = {},
     onDismissDpPicker: () -> Unit = {},
+    onSaveApplicant: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -74,7 +75,7 @@ internal fun ApplicantSetupScreen(
                     ),
                 )
             }
-            ApplicantSetupBottomAction()
+            ApplicantSetupBottomAction(onSaveApplicant = onSaveApplicant)
         }
         if (dpPickerVisible) {
             AppModalScrim(
@@ -173,7 +174,10 @@ private fun ApplicantFormField(
 }
 
 @Composable
-private fun ApplicantSetupBottomAction(modifier: Modifier = Modifier) {
+private fun ApplicantSetupBottomAction(
+    onSaveApplicant: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -201,7 +205,9 @@ private fun ApplicantSetupBottomAction(modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Surface(
-                modifier = Modifier.defaultMinSize(minHeight = 44.dp),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 44.dp)
+                    .clickable(onClick = onSaveApplicant),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
                 contentColor = Color.White,

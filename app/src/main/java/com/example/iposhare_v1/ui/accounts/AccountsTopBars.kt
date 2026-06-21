@@ -27,6 +27,7 @@ import com.example.iposhare_v1.R
 
 @Composable
 internal fun AccountsListTopBar(
+    subtitle: String = "Set up once",
     onAddApplicant: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -41,7 +42,7 @@ internal fun AccountsListTopBar(
         Column(modifier = Modifier.weight(1f)) {
             Text("Accounts", style = AccountsTitleStyle, color = MaterialTheme.colorScheme.onBackground)
             Text(
-                text = "Set up once",
+                text = subtitle,
                 modifier = Modifier.padding(top = 1.dp),
                 style = AccountsBodyStyle.copy(lineHeight = 16.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -164,10 +164,10 @@ adding persistence, repositories, or a ViewModel:
    exact Login/Apply field grouping, and the fixed save action area. Done.
 2. Add state 3, the tall searchable DP picker sheet with static participant rows,
    local selection, scrim dismissal, Back handling, and system-bar dimming. Done.
-3. Add state 4, the one-applicant resting list.
-4. Add state 5, the one-applicant edit sheet.
-5. Add state 6, the multiple-applicant resting list.
-6. Add state 7, the multiple-applicant edit sheet.
+3. Add state 4, the one-applicant resting list. Done.
+4. Add state 5, the one-applicant Ready edit sheet. Done.
+5. Add state 6, the multiple-applicant resting list. Done.
+6. Add state 7, the multiple-applicant Update edit sheet. Done.
 7. Replace local prototype state with applicant persistence, repository contracts,
    immutable `AccountsUiState`, and `AccountsViewModel` wiring.
 

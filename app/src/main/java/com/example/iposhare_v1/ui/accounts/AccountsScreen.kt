@@ -21,15 +21,19 @@ fun AccountsScreen(
 ) {
     var destination by rememberSaveable { mutableStateOf(AccountsDestination.Home) }
     var dpPickerVisible by rememberSaveable { mutableStateOf(false) }
+    var prototypeApplicantCount by rememberSaveable { mutableStateOf(0) }
+    var editingApplicantId by rememberSaveable { mutableStateOf<String?>(null) }
     val setupActive = destination == AccountsDestination.AddApplicant
+    val editSheetVisible = editingApplicantId != null
+    val modalActive = dpPickerVisible || editSheetVisible
     val currentSetupActiveChange by rememberUpdatedState(onApplicantSetupActiveChange)
     val currentModalActiveChange by rememberUpdatedState(onApplicantModalActiveChange)
 
     LaunchedEffect(setupActive) {
         currentSetupActiveChange(setupActive)
     }
-    LaunchedEffect(dpPickerVisible) {
-        currentModalActiveChange(dpPickerVisible)
+    LaunchedEffect(modalActive) {
+        currentModalActiveChange(modalActive)
     }
     DisposableEffect(Unit) {
         onDispose {
@@ -37,20 +41,44 @@ fun AccountsScreen(
             currentModalActiveChange(false)
         }
     }
-    BackHandler(enabled = dpPickerVisible) {
+    BackHandler(enabled = editSheetVisible) {
+        editingApplicantId = null
+    }
+    BackHandler(enabled = dpPickerVisible && !editSheetVisible) {
         dpPickerVisible = false
     }
-    BackHandler(enabled = setupActive && !dpPickerVisible) {
+    BackHandler(enabled = setupActive && !modalActive) {
         destination = AccountsDestination.Home
     }
 
     when (destination) {
-        AccountsDestination.Home -> EmptyAccountsScreen(
-            onAddApplicant = {
-                destination = AccountsDestination.AddApplicant
-            },
-            modifier = modifier,
-        )
+        AccountsDestination.Home -> if (prototypeApplicantCount == 0) {
+            EmptyAccountsScreen(
+                onAddApplicant = {
+                    destination = AccountsDestination.AddApplicant
+                },
+                modifier = modifier,
+            )
+        } else {
+            SavedApplicantsScreen(
+                applicants = if (prototypeApplicantCount == 1) {
+                    PreviewApplicants.take(1)
+                } else {
+                    PreviewApplicants
+                },
+                editingApplicantId = editingApplicantId,
+                onAddApplicant = {
+                    destination = AccountsDestination.AddApplicant
+                },
+                onEditApplicant = { applicantId ->
+                    editingApplicantId = applicantId
+                },
+                onDismissEdit = {
+                    editingApplicantId = null
+                },
+                modifier = modifier,
+            )
+        }
         AccountsDestination.AddApplicant -> ApplicantSetupScreen(
             onBack = {
                 destination = AccountsDestination.Home
@@ -61,6 +89,10 @@ fun AccountsScreen(
             },
             onDismissDpPicker = {
                 dpPickerVisible = false
+            },
+            onSaveApplicant = {
+                prototypeApplicantCount = if (prototypeApplicantCount == 0) 1 else 3
+                destination = AccountsDestination.Home
             },
             modifier = modifier,
         )

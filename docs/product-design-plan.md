@@ -195,12 +195,13 @@ Accounts is applicant-first. It includes:
 - One/multiple applicant lists.
 - Applicant edit bottom sheets.
 
-The Compose implementation currently covers board states 1 through 3. Both Add controls
+The Compose implementation now covers all seven Accounts board states. Both Add controls
 on the empty Accounts home open the full-screen applicant setup form; Back returns to
 the empty state, and the general bottom navigation is hidden during setup. The DP field
 opens the tall searchable board sheet with local prototype selection and full modal
-dimming. Saved-applicant lists, edit sheets, and data wiring follow as separate atomic
-steps.
+dimming. Local prototype saves progress from the one-applicant list and Ready edit sheet
+to the three-applicant list and Update edit sheet. Persistence, validation, repositories,
+and ViewModel wiring are the next Accounts step.
 
 Saved BOIDs are useful for result checks, but they are secondary and should be created and selected from Results flows rather than shown as a primary Accounts home section.
 

@@ -50,7 +50,8 @@ fun IpoShareApp() {
                     !resultsFilterSheetActive &&
                     !resultsCheckSheetActive &&
                     !resultsCdscModalActive &&
-                    !applicantSetupActive
+                    !applicantSetupActive &&
+                    !applicantModalActive
                 ) {
                     IpoShareBottomBar(
                         selectedRoute = topLevelBackStack.topLevelKey,
