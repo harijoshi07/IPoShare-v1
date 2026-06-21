@@ -8,6 +8,7 @@ import com.example.iposhare_v1.data.local.database.IPO_SHARE_DATABASE_NAME
 import com.example.iposhare_v1.data.local.database.IpoShareDatabase
 import com.example.iposhare_v1.data.local.database.MIGRATION_1_2
 import com.example.iposhare_v1.data.local.database.MIGRATION_2_3
+import com.example.iposhare_v1.data.local.database.MIGRATION_3_4
 import com.example.iposhare_v1.data.mapper.ShareSansarIssueMapper
 import com.example.iposhare_v1.data.network.createHttpClient
 import com.example.iposhare_v1.data.remote.muktinath.MUKTINATH_RESULT_PROVIDER_REGISTRATION
@@ -24,16 +25,25 @@ import com.example.iposhare_v1.data.remote.sharesansar.ShareSansarIssueRemoteSou
 import com.example.iposhare_v1.data.repository.DefaultPublicIssueRepository
 import com.example.iposhare_v1.data.repository.DefaultResultCheckRepository
 import com.example.iposhare_v1.data.repository.DefaultSavedBoidRepository
+import com.example.iposhare_v1.data.repository.DefaultApplicantRepository
+import com.example.iposhare_v1.data.repository.DefaultDepositoryParticipantRepository
+import com.example.iposhare_v1.data.remote.meroshare.MeroShareCapitalRemoteSource
+import com.example.iposhare_v1.data.remote.meroshare.MeroShareVerificationRemoteSource
+import com.example.iposhare_v1.data.security.AndroidKeystoreApplicantCipher
+import com.example.iposhare_v1.data.security.ApplicantCipher
 import com.example.iposhare_v1.data.security.AndroidKeystoreBoidCipher
 import com.example.iposhare_v1.data.security.BoidCipher
 import com.example.iposhare_v1.domain.connectivity.ConnectivityMonitor
 import com.example.iposhare_v1.domain.repository.PublicIssueRepository
 import com.example.iposhare_v1.domain.repository.ResultCheckRepository
 import com.example.iposhare_v1.domain.repository.SavedBoidRepository
+import com.example.iposhare_v1.domain.repository.ApplicantRepository
+import com.example.iposhare_v1.domain.repository.DepositoryParticipantRepository
 import com.example.iposhare_v1.domain.result.ResultCheckProviderRegistry
 import com.example.iposhare_v1.ui.dashboard.DashboardViewModel
 import com.example.iposhare_v1.ui.issues.IssuesViewModel
 import com.example.iposhare_v1.ui.results.ResultsViewModel
+import com.example.iposhare_v1.ui.accounts.AccountsViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -52,11 +62,15 @@ val appModule = module {
             IpoShareDatabase::class.java,
             IPO_SHARE_DATABASE_NAME,
         )
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
     }
     single { get<IpoShareDatabase>().publicIssueDao() }
     single { get<IpoShareDatabase>().savedBoidDao() }
+    single { get<IpoShareDatabase>().applicantDao() }
+    single { get<IpoShareDatabase>().depositoryParticipantDao() }
+    single { MeroShareCapitalRemoteSource(get()) }
+    single { MeroShareVerificationRemoteSource(get()) }
     single { ShareSansarIssueRemoteSource(get()) }
     single { ShareSansarIssueMapper() }
     single { MuktinathOfferingRemoteSource(get()) }
@@ -104,21 +118,43 @@ val appModule = module {
         )
     }
     single<BoidCipher> { AndroidKeystoreBoidCipher() }
+    single<ApplicantCipher> { AndroidKeystoreApplicantCipher() }
     single<SavedBoidRepository> {
         DefaultSavedBoidRepository(
             dao = get(),
             cipher = get(),
         )
     }
+    single<DepositoryParticipantRepository> {
+        DefaultDepositoryParticipantRepository(
+            dao = get(),
+            remoteSource = get(),
+        )
+    }
+    single<ApplicantRepository> {
+        DefaultApplicantRepository(
+            dao = get(),
+            cipher = get(),
+            verificationSource = get(),
+        )
+    }
     viewModel {
         DashboardViewModel(
             repository = get(),
+            applicantRepository = get(),
             connectivityMonitor = get(),
         )
     }
     viewModel {
         IssuesViewModel(
             repository = get(),
+            connectivityMonitor = get(),
+        )
+    }
+    viewModel {
+        AccountsViewModel(
+            applicantRepository = get(),
+            participantRepository = get(),
             connectivityMonitor = get(),
         )
     }

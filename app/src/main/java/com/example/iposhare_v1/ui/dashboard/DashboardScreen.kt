@@ -120,7 +120,11 @@ private fun DashboardScreenPreview() {
                 ),
                 openCount = 2,
                 recentResultCount = 1,
-                features = dashboardFeatures(openCount = 2, recentResultCount = 1),
+                features = dashboardFeatures(
+                    openCount = 2,
+                    recentResultCount = 1,
+                    applicantCount = 0,
+                ),
                 isCatalogReady = true,
             ),
             onIssuesClick = {},

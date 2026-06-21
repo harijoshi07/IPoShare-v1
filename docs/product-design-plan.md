@@ -96,14 +96,14 @@ The current pre-login Dashboard is backed by the shared Room public-issue catalo
   15-minute reconnect, forced-refresh, connectivity, and snackbar behavior as Issues
   and Results.
 - `Open` counts open public issues. `Results` counts published results dated today
-  or within the previous six Nepal calendar dates. `Applicants` remains `0` until
-  applicant persistence exists.
+  or within the previous six Nepal calendar dates. `Applicants` shows the Room-backed
+  count of verified saved applicants.
 - Hero priority is the open issue with the nearest closing date, then the nearest
   upcoming issue opening within three Nepal calendar days, then the latest published
   result regardless of age, then a neutral discovery fallback.
 - Only the two hero actions and top-right refresh are interactive. Summary metrics
   and the Issues, Results, and Add MeroShare rows are informational; Add MeroShare
-  shows `0 saved` until applicant persistence exists.
+  shows the current saved-applicant count.
 - Hero actions switch to the Issues or Results top-level destination. The bottom bar
   remains the only general navigation surface.
 

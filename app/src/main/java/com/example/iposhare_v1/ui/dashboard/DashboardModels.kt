@@ -11,6 +11,7 @@ internal data class DashboardUiState(
     val features: List<DashboardFeature> = dashboardFeatures(
         openCount = 0,
         recentResultCount = 0,
+        applicantCount = 0,
     ),
     val isCatalogReady: Boolean = false,
     val isInitialLoading: Boolean = false,
@@ -91,6 +92,7 @@ internal sealed interface DashboardEffect {
 internal fun dashboardFeatures(
     openCount: Int,
     recentResultCount: Int,
+    applicantCount: Int,
 ): List<DashboardFeature> = listOf(
     DashboardFeature(
         title = "Issues",
@@ -110,8 +112,8 @@ internal fun dashboardFeatures(
     ),
     DashboardFeature(
         title = "Add MeroShare",
-        description = "Applicant setup and apply tools are not available yet.",
-        status = "0 saved",
+        description = "Manage verified MeroShare applicants.",
+        status = "$applicantCount saved",
         iconRes = R.drawable.ic_account_card,
         iconTone = IconTone.Warning,
         tone = PillTone.Info,

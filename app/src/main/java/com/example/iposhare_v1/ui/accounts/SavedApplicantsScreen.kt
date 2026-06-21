@@ -30,9 +30,16 @@ import com.example.iposhare_v1.ui.theme.IpoSharev1Theme
 internal fun SavedApplicantsScreen(
     applicants: List<SavedApplicantUiModel>,
     editingApplicantId: String?,
+    editDraft: ApplicantDraft,
+    isSaving: Boolean,
     onAddApplicant: () -> Unit,
     onEditApplicant: (String) -> Unit,
     onDismissEdit: () -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onCrnChange: (String) -> Unit,
+    onMpinChange: (String) -> Unit,
+    onSaveEdit: () -> Unit,
+    onDeleteEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val editingApplicant = applicants.firstOrNull { it.id == editingApplicantId }
@@ -62,7 +69,13 @@ internal fun SavedApplicantsScreen(
             )
             EditApplicantSheet(
                 applicant = editingApplicant,
-                onDismiss = onDismissEdit,
+                draft = editDraft,
+                isSaving = isSaving,
+                onPasswordChange = onPasswordChange,
+                onCrnChange = onCrnChange,
+                onMpinChange = onMpinChange,
+                onSave = onSaveEdit,
+                onDelete = onDeleteEdit,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
@@ -153,9 +166,16 @@ private fun OneApplicantPreview() {
         SavedApplicantsScreen(
             applicants = PreviewApplicants.take(1),
             editingApplicantId = null,
+            editDraft = ApplicantDraft(),
+            isSaving = false,
             onAddApplicant = {},
             onEditApplicant = {},
             onDismissEdit = {},
+            onPasswordChange = {},
+            onCrnChange = {},
+            onMpinChange = {},
+            onSaveEdit = {},
+            onDeleteEdit = {},
         )
     }
 }
@@ -167,9 +187,16 @@ private fun MultipleApplicantEditPreview() {
         SavedApplicantsScreen(
             applicants = PreviewApplicants,
             editingApplicantId = "rabin",
+            editDraft = ApplicantDraft(),
+            isSaving = false,
             onAddApplicant = {},
             onEditApplicant = {},
             onDismissEdit = {},
+            onPasswordChange = {},
+            onCrnChange = {},
+            onMpinChange = {},
+            onSaveEdit = {},
+            onDeleteEdit = {},
         )
     }
 }

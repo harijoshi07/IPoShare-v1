@@ -1,17 +1,23 @@
 package com.example.iposhare_v1.ui.accounts
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.iposhare_v1.ui.theme.IpoSharev1Theme
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun AccountsScreen(
@@ -19,103 +25,122 @@ fun AccountsScreen(
     onApplicantSetupActiveChange: (Boolean) -> Unit = {},
     onApplicantModalActiveChange: (Boolean) -> Unit = {},
 ) {
-    var destination by rememberSaveable { mutableStateOf(AccountsDestination.Home) }
-    var dpPickerVisible by rememberSaveable { mutableStateOf(false) }
-    var prototypeApplicantCount by rememberSaveable { mutableStateOf(0) }
-    var editingApplicantId by rememberSaveable { mutableStateOf<String?>(null) }
-    val setupActive = destination == AccountsDestination.AddApplicant
-    val editSheetVisible = editingApplicantId != null
-    val modalActive = dpPickerVisible || editSheetVisible
-    val currentSetupActiveChange by rememberUpdatedState(onApplicantSetupActiveChange)
-    val currentModalActiveChange by rememberUpdatedState(onApplicantModalActiveChange)
+    val viewModel = koinViewModel<AccountsViewModel>()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val setupActive = uiState.destination == AccountsDestination.AddApplicant
+    val modalActive = uiState.dpPickerVisible || uiState.editingApplicantId != null
+    val currentSetupChange by rememberUpdatedState(onApplicantSetupActiveChange)
+    val currentModalChange by rememberUpdatedState(onApplicantModalActiveChange)
 
-    LaunchedEffect(setupActive) {
-        currentSetupActiveChange(setupActive)
+    LaunchedEffect(viewModel) {
+        viewModel.onEntered()
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is AccountsEffect.ShowSnackbar -> snackbarHostState.showSnackbar(effect.message)
+            }
+        }
     }
-    LaunchedEffect(modalActive) {
-        currentModalActiveChange(modalActive)
-    }
+    LaunchedEffect(setupActive) { currentSetupChange(setupActive) }
+    LaunchedEffect(modalActive) { currentModalChange(modalActive) }
     DisposableEffect(Unit) {
         onDispose {
-            currentSetupActiveChange(false)
-            currentModalActiveChange(false)
+            currentSetupChange(false)
+            currentModalChange(false)
         }
-    }
-    BackHandler(enabled = editSheetVisible) {
-        editingApplicantId = null
-    }
-    BackHandler(enabled = dpPickerVisible && !editSheetVisible) {
-        dpPickerVisible = false
-    }
-    BackHandler(enabled = setupActive && !modalActive) {
-        destination = AccountsDestination.Home
     }
 
-    when (destination) {
-        AccountsDestination.Home -> if (prototypeApplicantCount == 0) {
-            EmptyAccountsScreen(
-                onAddApplicant = {
-                    destination = AccountsDestination.AddApplicant
-                },
-                modifier = modifier,
-            )
-        } else {
-            SavedApplicantsScreen(
-                applicants = if (prototypeApplicantCount == 1) {
-                    PreviewApplicants.take(1)
-                } else {
-                    PreviewApplicants
-                },
-                editingApplicantId = editingApplicantId,
-                onAddApplicant = {
-                    destination = AccountsDestination.AddApplicant
-                },
-                onEditApplicant = { applicantId ->
-                    editingApplicantId = applicantId
-                },
-                onDismissEdit = {
-                    editingApplicantId = null
-                },
-                modifier = modifier,
-            )
-        }
-        AccountsDestination.AddApplicant -> ApplicantSetupScreen(
-            onBack = {
-                destination = AccountsDestination.Home
-            },
-            dpPickerVisible = dpPickerVisible,
-            onOpenDpPicker = {
-                dpPickerVisible = true
-            },
-            onDismissDpPicker = {
-                dpPickerVisible = false
-            },
-            onSaveApplicant = {
-                prototypeApplicantCount = if (prototypeApplicantCount == 0) 1 else 3
-                destination = AccountsDestination.Home
-            },
-            modifier = modifier,
+    BackHandler(uiState.editingApplicantId != null) { viewModel.dismissEdit() }
+    BackHandler(uiState.dpPickerVisible && uiState.editingApplicantId == null) {
+        viewModel.dismissDpPicker()
+    }
+    BackHandler(setupActive && !modalActive) { viewModel.closeSetup() }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        AccountsContent(
+            uiState = uiState,
+            onAddApplicant = viewModel::startAdding,
+            onBack = viewModel::closeSetup,
+            onOpenDpPicker = viewModel::openDpPicker,
+            onDismissDpPicker = viewModel::dismissDpPicker,
+            onParticipantQueryChange = viewModel::updateParticipantQuery,
+            onParticipantSelected = viewModel::selectParticipant,
+            onUseSelectedParticipant = viewModel::useSelectedParticipant,
+            onRetryParticipants = viewModel::retryParticipants,
+            onUsernameChange = viewModel::updateUsername,
+            onPasswordChange = viewModel::updatePassword,
+            onCrnChange = viewModel::updateCrn,
+            onMpinChange = viewModel::updateMpin,
+            onSaveApplicant = viewModel::saveNewApplicant,
+            onEditApplicant = viewModel::editApplicant,
+            onDismissEdit = viewModel::dismissEdit,
+            onSaveEdit = viewModel::saveEditedApplicant,
+            onDeleteEdit = viewModel::deleteEditedApplicant,
+        )
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(16.dp),
         )
     }
 }
 
-private enum class AccountsDestination {
-    Home,
-    AddApplicant,
-}
-
-@Preview(showBackground = true)
 @Composable
-private fun AccountsScreenPreview() {
-    IpoSharev1Theme {
-        AccountsScreen()
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun ApplicantSetupScreenPreview() {
-    IpoSharev1Theme {
-        ApplicantSetupScreen(onBack = {})
+internal fun AccountsContent(
+    uiState: AccountsUiState,
+    onAddApplicant: () -> Unit,
+    onBack: () -> Unit,
+    onOpenDpPicker: () -> Unit,
+    onDismissDpPicker: () -> Unit,
+    onParticipantQueryChange: (String) -> Unit,
+    onParticipantSelected: (Int) -> Unit,
+    onUseSelectedParticipant: () -> Unit,
+    onRetryParticipants: () -> Unit,
+    onUsernameChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onCrnChange: (String) -> Unit,
+    onMpinChange: (String) -> Unit,
+    onSaveApplicant: () -> Unit,
+    onEditApplicant: (String) -> Unit,
+    onDismissEdit: () -> Unit,
+    onSaveEdit: () -> Unit,
+    onDeleteEdit: () -> Unit,
+) {
+    when (uiState.destination) {
+        AccountsDestination.Home -> if (uiState.applicants.isEmpty()) {
+            EmptyAccountsScreen(onAddApplicant = onAddApplicant)
+        } else {
+            SavedApplicantsScreen(
+                applicants = uiState.applicants,
+                editingApplicantId = uiState.editingApplicantId,
+                editDraft = uiState.draft,
+                isSaving = uiState.isSaving,
+                onAddApplicant = onAddApplicant,
+                onEditApplicant = onEditApplicant,
+                onDismissEdit = onDismissEdit,
+                onPasswordChange = onPasswordChange,
+                onCrnChange = onCrnChange,
+                onMpinChange = onMpinChange,
+                onSaveEdit = onSaveEdit,
+                onDeleteEdit = onDeleteEdit,
+            )
+        }
+        AccountsDestination.AddApplicant -> ApplicantSetupScreen(
+            state = uiState,
+            onBack = onBack,
+            onOpenDpPicker = onOpenDpPicker,
+            onDismissDpPicker = onDismissDpPicker,
+            onParticipantQueryChange = onParticipantQueryChange,
+            onParticipantSelected = onParticipantSelected,
+            onUseSelectedParticipant = onUseSelectedParticipant,
+            onRetryParticipants = onRetryParticipants,
+            onUsernameChange = onUsernameChange,
+            onPasswordChange = onPasswordChange,
+            onCrnChange = onCrnChange,
+            onMpinChange = onMpinChange,
+            onSaveApplicant = onSaveApplicant,
+        )
     }
 }

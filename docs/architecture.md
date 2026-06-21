@@ -141,8 +141,8 @@ summary counts open issues and results published during today plus the previous 
 Nepal calendar dates. Hero selection is deterministic: nearest-closing open issue,
 nearest upcoming issue opening within three Nepal calendar days, latest published
 result regardless of age, then discovery fallback.
-Applicants remains zero until applicant persistence exists. Dashboard navigation stays
-at the route boundary through explicit Issues and Results callbacks.
+Dashboard now observes the applicant repository and renders the Room-backed saved
+applicant count in both the summary metric and MeroShare feature row.
 
 ## Result Checking
 
@@ -183,6 +183,12 @@ Persistence rules:
 - Keep storage choices replaceable for a later KMP/CMP port.
 - Update saved BOID and label fields atomically. Validate the 16-digit BOID, optional trimmed 40-character label, duplicate values, and missing records before reporting success.
 - Re-encrypt edited BOIDs and labels with fresh AES-GCM IVs while preserving record ID, creation timestamp, ordering, and UI selection.
+- Cache the public MeroShare DP catalog in Room. Refresh an empty or seven-day-old
+  cache, replace it only after a complete successful response, and retain old rows on
+  refresh failure.
+- Persist verified applicants behind `ApplicantRepository`. Keep DP catalog metadata
+  plain, encrypt name, username, password, CRN, and MPIN independently, and preserve
+  UUID identity and creation order during edits.
 
 ## Security And Sensitive Data
 
@@ -205,6 +211,9 @@ Security rules:
 - Do not put real sensitive values in docs, prototypes, sample code, fake data, screenshots, or tests.
 - Require AndroidX Biometric for sensitive apply submission confirmation when saved MPIN is used.
 - If encryption cannot be implemented safely, do not persist secrets until the implementation is ready.
+- Applicant create and edit operations must authenticate with MeroShare and retrieve a
+  nonblank `ownDetail.name` before writing. Authorization values are request-scoped and
+  must never be stored, exposed through domain APIs, or logged.
 
 ## KMP And CMP Readiness
 

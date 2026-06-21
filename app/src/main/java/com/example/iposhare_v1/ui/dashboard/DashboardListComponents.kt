@@ -54,7 +54,12 @@ internal fun SummaryStrip(
             VerticalRule()
             SummaryMetric("Results", recentResultCount.toString(), "last 7 days", Modifier.weight(1f))
             VerticalRule()
-            SummaryMetric("Applicants", applicantCount.toString(), "not set", Modifier.weight(1f))
+            SummaryMetric(
+                "Applicants",
+                applicantCount.toString(),
+                if (applicantCount == 0) "not set" else "saved",
+                Modifier.weight(1f),
+            )
         }
     }
 }

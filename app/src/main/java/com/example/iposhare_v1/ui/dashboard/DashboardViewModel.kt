@@ -6,6 +6,7 @@ import com.example.iposhare_v1.domain.connectivity.ConnectivityMonitor
 import com.example.iposhare_v1.domain.model.PublicIssue
 import com.example.iposhare_v1.domain.repository.PublicIssueRefreshPolicy
 import com.example.iposhare_v1.domain.repository.PublicIssueRepository
+import com.example.iposhare_v1.domain.repository.ApplicantRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -33,6 +34,7 @@ private val NepalTimeZone = TimeZone.of("Asia/Kathmandu")
 
 internal class DashboardViewModel(
     private val repository: PublicIssueRepository,
+    private val applicantRepository: ApplicantRepository,
     private val connectivityMonitor: ConnectivityMonitor,
     private val currentEpochMillis: () -> Long = {
         Clock.System.now().toEpochMilliseconds()
@@ -69,7 +71,8 @@ internal class DashboardViewModel(
         delayedLoadingVisible,
         refreshState,
         connectivityMonitor.isOnline,
-    ) { catalog, showDelayedLoading, refresh, isOnline ->
+        applicantRepository.observeApplicants(),
+    ) { catalog, showDelayedLoading, refresh, isOnline, applicants ->
         val presentation = (catalog as? CatalogLoad.Loaded)
             ?.issues
             .orEmpty()
@@ -82,9 +85,11 @@ internal class DashboardViewModel(
             },
             openCount = presentation.openCount,
             recentResultCount = presentation.recentResultCount,
+            applicantCount = applicants.size,
             features = dashboardFeatures(
                 openCount = presentation.openCount,
                 recentResultCount = presentation.recentResultCount,
+                applicantCount = applicants.size,
             ),
             isCatalogReady = catalog !is CatalogLoad.Loading,
             isInitialLoading = catalog is CatalogLoad.Loading && showDelayedLoading,

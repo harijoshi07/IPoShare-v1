@@ -29,17 +29,21 @@
 - `app/src/main/java/com/example/iposhare_v1/ui/results/`: Offline-first Results catalog UI, stale-aware refresh coordination, atomic encrypted saved-account editing, ViewModel-backed capital checks, explicit result-source/error states, and a saved/manual CDSC queue that runs one fresh hidden-WebView captcha session per account without a combined CDSC summary.
 - `app/src/main/java/com/example/iposhare_v1/ui/portfolio/`: Portfolio state 1 pre-login shell.
 - `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: All seven Accounts board
-  states,
-  including the empty applicant home, shared top bars/styles, and full-screen static
-  applicant setup form with a tall searchable DP picker, one/multiple saved-applicant
-  lists, Ready/Update edit sheets, modal dimming, and shell bottom-bar coordination.
+  states with Room-backed applicant observation, immutable ViewModel state, local
+  validation, MeroShare verification feedback, a cached searchable DP picker,
+  encrypted CRUD, edit sheets, modal dimming, and shell bottom-bar coordination.
 - `app/src/main/java/com/example/iposhare_v1/ui/theme/`: IPO Share Warm Native Material 3 theme tokens, typography, shapes, and theme preview.
-- `app/src/main/java/com/example/iposhare_v1/domain/`: Platform-neutral issue
-  models including `ComingSoon`, saved-BOID and result-check models,
+- `app/src/main/java/com/example/iposhare_v1/domain/`: Platform-neutral issue,
+  saved-applicant, saved-BOID, and result-check models plus repository,
   refresh-policy/connectivity contracts, and provider alias registry.
 - `app/src/main/java/com/example/iposhare_v1/data/connectivity/`: Android validated-internet implementation behind the domain connectivity contract.
-- `app/src/main/java/com/example/iposhare_v1/data/local/database/`: Room entities, DAOs, migrations, issue-cache metadata, and encrypted saved-BOID persistence.
-- `app/src/main/java/com/example/iposhare_v1/data/repository/`: Cache-first catalog, result-check, and saved-BOID repository implementations.
+- `app/src/main/java/com/example/iposhare_v1/data/local/database/`: Room entities,
+  DAOs, migrations, issue/DP cache metadata, and encrypted saved-BOID/applicant
+  persistence.
+- `app/src/main/java/com/example/iposhare_v1/data/repository/`: Cache-first catalog,
+  DP catalog, verified applicant, result-check, and saved-BOID repositories.
+- `app/src/main/java/com/example/iposhare_v1/data/remote/meroshare/`: Public DP catalog
+  loading and request-scoped authentication/profile-name verification.
 - `app/src/main/java/com/example/iposhare_v1/data/remote/result/`: Internal adapter contract shared by verified capital result providers.
 - `app/src/main/java/com/example/iposhare_v1/data/remote/muktinath/`: Muktinath provider aliases, offering resolution, result DTOs/source, and domain response adapter.
 - `app/src/main/java/com/example/iposhare_v1/data/remote/prabhu/`: Prabhu provider aliases, company resolution, result DTOs/source, and domain response adapter.

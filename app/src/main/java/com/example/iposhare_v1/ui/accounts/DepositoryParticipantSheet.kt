@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -19,10 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -32,12 +30,16 @@ import com.example.iposhare_v1.R
 
 @Composable
 internal fun DepositoryParticipantSheet(
+    participants: List<com.example.iposhare_v1.domain.model.DepositoryParticipant>,
+    query: String,
+    selectedId: Int?,
+    isLoading: Boolean,
+    onQueryChange: (String) -> Unit,
+    onParticipantSelected: (Int) -> Unit,
+    onRetry: () -> Unit,
     onUseSelected: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var query by rememberSaveable { mutableStateOf("nimb") }
-    var selectedId by rememberSaveable { mutableStateOf(PreviewParticipants.first().id) }
-
     Surface(
         modifier = modifier.fillMaxSize(),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -57,21 +59,43 @@ internal fun DepositoryParticipantSheet(
             ) {
                 DpSearchField(
                     query = query,
-                    onQueryChange = { query = it },
+                    onQueryChange = onQueryChange,
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PreviewParticipants.forEach { participant ->
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(participants, key = { it.id }) { participant ->
                         DpRow(
                             participant = participant,
                             selected = participant.id == selectedId,
-                            onClick = { selectedId = participant.id },
+                            onClick = { onParticipantSelected(participant.id) },
                         )
+                    }
+                    if (participants.isEmpty()) {
+                        item {
+                            Text(
+                                text = if (isLoading) {
+                                    "Loading depository participants..."
+                                } else {
+                                    "No cached participants available."
+                                },
+                                style = AccountsBodyStyle,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (!isLoading) {
+                            item {
+                                PrimarySheetButton(text = "Retry", onClick = onRetry)
+                            }
+                        }
                     }
                 }
             }
             PrimarySheetButton(
                 text = "Use selected DP",
                 onClick = onUseSelected,
+                enabled = selectedId != null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 14.dp),
@@ -151,13 +175,18 @@ private fun PrimarySheetButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     Surface(
         modifier = modifier
             .defaultMinSize(minHeight = 44.dp)
-            .clickable(onClick = onClick),
+            .clickable(enabled = enabled, onClick = onClick),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.primary,
+        color = if (enabled) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        },
         contentColor = Color.White,
         shadowElevation = 8.dp,
     ) {
@@ -166,14 +195,3 @@ private fun PrimarySheetButton(
         }
     }
 }
-
-internal data class DepositoryParticipant(
-    val id: String,
-    val name: String,
-)
-
-internal val PreviewParticipants = listOf(
-    DepositoryParticipant("13014500", "NIMB Ace Capital Limited"),
-    DepositoryParticipant("13013800", "NIMB Securities Limited"),
-    DepositoryParticipant("13012200", "Machhapuchchhre Capital"),
-)

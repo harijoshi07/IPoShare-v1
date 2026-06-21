@@ -26,7 +26,7 @@ import com.example.iposhare_v1.R
 
 @Composable
 internal fun DpRow(
-    participant: DepositoryParticipant,
+    participant: com.example.iposhare_v1.domain.model.DepositoryParticipant,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

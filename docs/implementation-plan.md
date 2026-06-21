@@ -150,9 +150,8 @@ agent turn:
 1. Replace Dashboard fake data with a Room-backed `DashboardViewModel`; add open and
    seven-day Nepal-calendar result counts, deterministic open/imminent/result hero
    priority, stale-aware entry/reconnect/manual refresh, offline snackbar feedback,
-   explicit hero navigation to Issues and Results, fixed zero applicants, and
-   informational non-clickable summary/feature rows with `0 saved` for MeroShare.
-   Done.
+   explicit hero navigation to Issues and Results, and informational non-clickable
+   summary/feature rows. Applicant persistence now supplies the MeroShare count. Done.
 2. Prioritize nearest-closing open issues, then issues opening within three Nepal
    calendar days, then the latest published result for Dashboard hero content. Done.
 
@@ -169,7 +168,9 @@ adding persistence, repositories, or a ViewModel:
 5. Add state 6, the multiple-applicant resting list. Done.
 6. Add state 7, the multiple-applicant Update edit sheet. Done.
 7. Replace local prototype state with applicant persistence, repository contracts,
-   immutable `AccountsUiState`, and `AccountsViewModel` wiring.
+   immutable `AccountsUiState`, and `AccountsViewModel` wiring. Done. Saves now
+   authenticate with MeroShare, retrieve `ownDetail.name`, encrypt applicant fields,
+   use the cached public DP catalog, and feed saved applicant counts into Dashboard.
 
 ### Confirmed Result-Check Contracts
 

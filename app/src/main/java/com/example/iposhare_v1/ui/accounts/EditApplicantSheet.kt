@@ -13,18 +13,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun EditApplicantSheet(
     applicant: SavedApplicantUiModel,
-    onDismiss: () -> Unit,
+    draft: ApplicantDraft,
+    isSaving: Boolean,
+    onPasswordChange: (String) -> Unit,
+    onCrnChange: (String) -> Unit,
+    onMpinChange: (String) -> Unit,
+    onSave: () -> Unit,
+    onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -63,9 +73,26 @@ internal fun EditApplicantSheet(
                 verticalArrangement = Arrangement.spacedBy(11.dp),
             ) {
                 EditField("MeroShare ID", applicant.maskedMeroShareId)
-                EditField("Password", "Update password")
-                EditField("CRN", "CRN saved")
-                EditField("4-digit MPIN", applicant.mpinValue)
+                EditableSecretField(
+                    label = "Password",
+                    value = draft.password,
+                    placeholder = "Leave blank to keep saved password",
+                    onValueChange = onPasswordChange,
+                )
+                EditableSecretField(
+                    label = "CRN",
+                    value = draft.crn,
+                    placeholder = "Leave blank to keep saved CRN",
+                    onValueChange = onCrnChange,
+                )
+                EditableSecretField(
+                    label = "4-digit MPIN",
+                    value = draft.mpin,
+                    placeholder = "Leave blank to keep saved MPIN",
+                    error = draft.errors.mpin,
+                    onValueChange = onMpinChange,
+                    keyboardType = KeyboardType.NumberPassword,
+                )
             }
             Row(
                 modifier = Modifier
@@ -75,17 +102,44 @@ internal fun EditApplicantSheet(
             ) {
                 SheetAction(
                     text = "Delete",
-                    onClick = onDismiss,
+                    onClick = onDelete,
                     danger = true,
+                    enabled = !isSaving,
                 )
                 SheetAction(
-                    text = "Save changes",
-                    onClick = onDismiss,
+                    text = if (isSaving) "Verifying..." else "Save changes",
+                    onClick = onSave,
                     modifier = Modifier.weight(1f),
+                    enabled = !isSaving,
                 )
             }
         }
     }
+}
+
+@Composable
+private fun EditableSecretField(
+    label: String,
+    value: String,
+    placeholder: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    error: String? = null,
+    keyboardType: KeyboardType = KeyboardType.Text,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        label = { Text(label) },
+        placeholder = { Text(placeholder) },
+        supportingText = error?.let { message -> ({ Text(message) }) },
+        isError = error != null,
+        singleLine = true,
+        shape = RoundedCornerShape(14.dp),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        visualTransformation = PasswordVisualTransformation(),
+    )
 }
 
 @Composable
@@ -164,11 +218,12 @@ private fun SheetAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     danger: Boolean = false,
+    enabled: Boolean = true,
 ) {
     Surface(
         modifier = modifier
             .defaultMinSize(minHeight = 44.dp)
-            .clickable(onClick = onClick),
+            .clickable(enabled = enabled, onClick = onClick),
         shape = CircleShape,
         color = if (danger) Color(0xFFF9DEDC) else MaterialTheme.colorScheme.primary,
         contentColor = if (danger) Color(0xFFB3261E) else Color.White,
