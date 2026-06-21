@@ -5,7 +5,8 @@ import com.example.iposhare_v1.domain.model.PublicIssue
 internal data class ResultsUiState(
     val issues: List<PublicIssue> = emptyList(),
     val visibleIssues: List<PublicIssue> = emptyList(),
-    val isInitialLoading: Boolean = true,
+    val isCatalogReady: Boolean = false,
+    val isInitialLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val isOnline: Boolean = false,
     val refreshError: ResultsRefreshError? = null,

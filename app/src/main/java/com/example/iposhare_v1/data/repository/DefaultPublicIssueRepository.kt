@@ -10,10 +10,15 @@ import com.example.iposhare_v1.data.remote.sharesansar.ShareSansarIssuePageResul
 import com.example.iposhare_v1.data.remote.sharesansar.ShareSansarIssueRemoteSource
 import com.example.iposhare_v1.data.remote.sharesansar.ShareSansarRemoteError
 import com.example.iposhare_v1.domain.model.PublicIssue
+import com.example.iposhare_v1.domain.repository.PublicIssueCacheInfo
 import com.example.iposhare_v1.domain.repository.PublicIssueRepository
+import com.example.iposhare_v1.domain.repository.PublicIssueRefreshPolicy
+import com.example.iposhare_v1.domain.repository.PublicIssueRefreshResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 
 private const val PAGE_SIZE = 20
@@ -26,20 +31,54 @@ internal class DefaultPublicIssueRepository(
         Clock.System.now().toEpochMilliseconds()
     },
 ) : PublicIssueRepository {
+    private val refreshMutex = Mutex()
+
     override fun observeIssues(): Flow<List<PublicIssue>> = dao.observeIssues().map { entities ->
         entities.mapNotNull { entity -> entity.toDomainOrNull() }
     }
 
-    override suspend fun refresh(): Result<Unit> {
-        return try {
+    override suspend fun getCacheInfo(): Result<PublicIssueCacheInfo> = try {
+        Result.success(
+            PublicIssueCacheInfo(
+                lastSuccessfulRefreshEpochMillis =
+                    dao.getLastSuccessfulRefreshEpochMillis(),
+            ),
+        )
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        Result.failure(PublicIssueRefreshException.Persistence(error))
+    }
+
+    override suspend fun refresh(
+        policy: PublicIssueRefreshPolicy,
+    ): Result<PublicIssueRefreshResult> = refreshMutex.withLock {
+        try {
+            val nowEpochMillis = currentEpochMillis()
+            val cacheInfo = PublicIssueCacheInfo(
+                lastSuccessfulRefreshEpochMillis =
+                    dao.getLastSuccessfulRefreshEpochMillis(),
+            )
+            if (
+                policy is PublicIssueRefreshPolicy.IfStale &&
+                !cacheInfo.isStale(nowEpochMillis, policy.maxAgeMillis)
+            ) {
+                return@withLock Result.success(
+                    PublicIssueRefreshResult.SkippedFresh(cacheInfo),
+                )
+            }
+
             val remoteIssues = fetchAllIssues()
             val mappedIssues = mapAllIssues(remoteIssues)
             ensureUniqueProviderIds(mappedIssues)
+            val refreshedAtEpochMillis = currentEpochMillis()
             dao.replaceIssues(
                 issues = mappedIssues.map(PublicIssue::toEntity),
-                refreshedAtEpochMillis = currentEpochMillis(),
+                refreshedAtEpochMillis = refreshedAtEpochMillis,
             )
-            Result.success(Unit)
+            Result.success(
+                PublicIssueRefreshResult.Refreshed(refreshedAtEpochMillis),
+            )
         } catch (error: CancellationException) {
             throw error
         } catch (error: PublicIssueRefreshException) {

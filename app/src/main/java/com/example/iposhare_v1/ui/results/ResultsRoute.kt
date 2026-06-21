@@ -38,7 +38,10 @@ fun ResultsScreen(
         }
     }
     LaunchedEffect(viewModel) {
-        viewModel.refreshOnFirstOpen()
+        viewModel.onResultsEntered()
+    }
+    LaunchedEffect(viewModel, uiState.isOnline) {
+        viewModel.onConnectivityChanged(uiState.isOnline)
     }
     val cdscModalActive = uiState.cdscFlow !is CdscFlowUiState.Idle
     LaunchedEffect(cdscModalActive) {

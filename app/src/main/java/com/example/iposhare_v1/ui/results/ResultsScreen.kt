@@ -157,11 +157,16 @@ internal fun ResultsContent(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 val showCatalogLoading = uiState.issues.isEmpty() &&
-                    (uiState.isInitialLoading || uiState.isRefreshing)
+                    (
+                        uiState.isInitialLoading ||
+                            (uiState.isCatalogReady && uiState.isRefreshing)
+                        )
                 val showCatalogError = uiState.issues.isEmpty() &&
                     uiState.refreshError != null &&
                     !showCatalogLoading
-                if (showCatalogLoading) {
+                if (!uiState.isCatalogReady && !uiState.isInitialLoading) {
+                    // Wait briefly for Room before showing an empty-cache loading state.
+                } else if (showCatalogLoading) {
                     item {
                         ResultsCatalogMessage(
                             message = "Loading public issues…",

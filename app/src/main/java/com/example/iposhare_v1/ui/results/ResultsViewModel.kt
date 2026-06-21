@@ -12,12 +12,14 @@ import com.example.iposhare_v1.domain.model.ResultAvailability
 import com.example.iposhare_v1.domain.model.SavedBoid
 import com.example.iposhare_v1.domain.repository.DeleteBoidResult
 import com.example.iposhare_v1.domain.repository.PublicIssueRepository
+import com.example.iposhare_v1.domain.repository.PublicIssueRefreshPolicy
 import com.example.iposhare_v1.domain.repository.ResultCheckRepository
 import com.example.iposhare_v1.domain.repository.SavedBoidRepository
 import com.example.iposhare_v1.domain.repository.UpdateBoidResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,21 +31,36 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
 private const val STATE_STOP_TIMEOUT_MILLIS = 5_000L
+private const val INITIAL_LOADING_DELAY_MILLIS = 250L
+private const val ENTRY_CACHE_TTL_MILLIS = 2 * 60 * 60 * 1_000L
+private const val RECONNECT_CACHE_TTL_MILLIS = 15 * 60 * 1_000L
+private const val MANUAL_REFRESH_COOLDOWN_MILLIS = 2_000L
 
 internal class ResultsViewModel(
     private val repository: PublicIssueRepository,
     private val savedBoidRepository: SavedBoidRepository,
     private val resultCheckRepository: ResultCheckRepository,
     private val connectivityMonitor: ConnectivityMonitor,
+    private val currentEpochMillis: () -> Long = {
+        Clock.System.now().toEpochMilliseconds()
+    },
 ) : ViewModel() {
     private val controls = MutableStateFlow(ResultsControls())
     private val refreshState = MutableStateFlow<RefreshState>(RefreshState.Idle)
+    private val delayedLoadingVisible = MutableStateFlow(false)
     private val resultControls = MutableStateFlow(ResultControls())
+    private var refreshJob: Job? = null
+    private var activeRefreshWillFetch = false
+    private var forcedRefreshPending = false
+    private var delayedLoadingJob: Job? = null
     private var singleCheckJob: Job? = null
     private var batchCheckJob: Job? = null
-    private var hasRequestedInitialRefresh = false
+    private var lastManualRefreshEpochMillis: Long? = null
+    private var lastObservedOnline = connectivityMonitor.isOnline.value
+    private var hasObservedConnectivity = false
     private val effectChannel = Channel<ResultsEffect>(capacity = Channel.BUFFERED)
     val effects = effectChannel.receiveAsFlow()
 
@@ -73,13 +90,21 @@ internal class ResultsViewModel(
         SavedBoidsWithConnectivity(savedBoidLoad, isOnline)
     }
 
-    val uiState: StateFlow<ResultsUiState> = combine(
+    private val catalogPresentation = combine(
         catalogLoad,
+        delayedLoadingVisible,
+    ) { load, showDelayedLoading ->
+        CatalogPresentation(load, showDelayedLoading)
+    }
+
+    val uiState: StateFlow<ResultsUiState> = combine(
+        catalogPresentation,
         controls,
         refreshState,
         savedBoidsWithConnectivity,
         resultControls,
-    ) { catalog, currentControls, currentRefresh, savedState, currentResultControls ->
+    ) { catalogState, currentControls, currentRefresh, savedState, currentResultControls ->
+        val catalog = catalogState.load
         val savedBoidLoad = savedState.load
         val isOnline = savedState.isOnline
         val issues = (catalog as? CatalogLoad.Loaded)?.issues.orEmpty()
@@ -95,7 +120,9 @@ internal class ResultsViewModel(
         ResultsUiState(
             issues = issues,
             visibleIssues = issues.filterForResults(currentControls),
-            isInitialLoading = catalog is CatalogLoad.Loading,
+            isCatalogReady = catalog !is CatalogLoad.Loading,
+            isInitialLoading = catalog is CatalogLoad.Loading &&
+                catalogState.showDelayedLoading,
             isRefreshing = currentRefresh is RefreshState.Refreshing,
             isOnline = isOnline,
             refreshError = when {
@@ -132,24 +159,121 @@ internal class ResultsViewModel(
     )
 
     fun refresh() {
-        if (refreshState.value is RefreshState.Refreshing) return
-        if (!ensureOnline(REFRESH_OFFLINE_MESSAGE)) return
+        val nowEpochMillis = currentEpochMillis()
+        val lastManualRefresh = lastManualRefreshEpochMillis
+        val elapsedSinceManualRefresh = lastManualRefresh?.let { lastRefresh ->
+            nowEpochMillis - lastRefresh
+        }
+        if (
+            elapsedSinceManualRefresh != null &&
+            elapsedSinceManualRefresh >= 0L &&
+            elapsedSinceManualRefresh < MANUAL_REFRESH_COOLDOWN_MILLIS
+        ) {
+            return
+        }
+        lastManualRefreshEpochMillis = nowEpochMillis
+        requestRefresh(
+            policy = PublicIssueRefreshPolicy.Force,
+            showOfflineFeedback = true,
+        )
+    }
 
-        viewModelScope.launch {
-            refreshState.value = RefreshState.Refreshing
-            refreshState.value = if (repository.refresh().isSuccess) {
-                RefreshState.Idle
-            } else {
-                RefreshState.Failed
+    fun onResultsEntered() {
+        scheduleDelayedInitialLoading()
+        requestRefresh(
+            policy = PublicIssueRefreshPolicy.IfStale(ENTRY_CACHE_TTL_MILLIS),
+            showOfflineFeedback = false,
+        )
+    }
+
+    fun onConnectivityChanged(isOnline: Boolean) {
+        if (!hasObservedConnectivity) {
+            hasObservedConnectivity = true
+            lastObservedOnline = isOnline
+            return
+        }
+        val recovered = !lastObservedOnline && isOnline
+        lastObservedOnline = isOnline
+        if (!recovered) return
+
+        requestRefresh(
+            policy = PublicIssueRefreshPolicy.IfStale(RECONNECT_CACHE_TTL_MILLIS),
+            showOfflineFeedback = false,
+        )
+    }
+
+    private fun requestRefresh(
+        policy: PublicIssueRefreshPolicy,
+        showOfflineFeedback: Boolean,
+    ) {
+        if (refreshJob?.isActive == true) {
+            if (
+                policy is PublicIssueRefreshPolicy.Force &&
+                !activeRefreshWillFetch
+            ) {
+                forcedRefreshPending = true
+            }
+            return
+        }
+        if (!connectivityMonitor.hasValidatedInternet()) {
+            if (showOfflineFeedback) {
+                effectChannel.trySend(ResultsEffect.ShowSnackbar(REFRESH_OFFLINE_MESSAGE))
+            }
+            return
+        }
+
+        activeRefreshWillFetch = policy is PublicIssueRefreshPolicy.Force
+        refreshJob = viewModelScope.launch {
+            try {
+                if (policy is PublicIssueRefreshPolicy.IfStale) {
+                    val cacheInfo = repository.getCacheInfo().getOrNull()
+                    if (
+                        cacheInfo != null &&
+                        !cacheInfo.isStale(currentEpochMillis(), policy.maxAgeMillis)
+                    ) {
+                        refreshState.value = RefreshState.Idle
+                        return@launch
+                    }
+                }
+
+                forcedRefreshPending = false
+                activeRefreshWillFetch = true
+                refreshState.value = RefreshState.Refreshing
+                refreshState.value = if (repository.refresh(policy).isSuccess) {
+                    RefreshState.Idle
+                } else {
+                    RefreshState.Failed
+                }
+            } finally {
+                val runPendingForce = forcedRefreshPending
+                forcedRefreshPending = false
+                activeRefreshWillFetch = false
+                refreshJob = null
+                if (runPendingForce) {
+                    requestRefresh(
+                        policy = PublicIssueRefreshPolicy.Force,
+                        showOfflineFeedback = true,
+                    )
+                }
             }
         }
     }
 
-    fun refreshOnFirstOpen() {
-        if (hasRequestedInitialRefresh) return
+    private fun scheduleDelayedInitialLoading() {
+        if (catalogLoad.value !is CatalogLoad.Loading) {
+            delayedLoadingVisible.value = false
+            return
+        }
+        if (delayedLoadingJob?.isActive == true) return
 
-        hasRequestedInitialRefresh = true
-        refresh()
+        delayedLoadingVisible.value = false
+        delayedLoadingJob = viewModelScope.launch {
+            delay(INITIAL_LOADING_DELAY_MILLIS)
+            if (catalogLoad.value is CatalogLoad.Loading) {
+                delayedLoadingVisible.value = true
+            }
+            delayedLoadingJob = null
+        }
     }
 
     fun onSearchQueryChange(query: String) {
@@ -934,6 +1058,11 @@ private sealed interface CatalogLoad {
     data class Loaded(val issues: List<PublicIssue>) : CatalogLoad
     data object Failed : CatalogLoad
 }
+
+private data class CatalogPresentation(
+    val load: CatalogLoad,
+    val showDelayedLoading: Boolean,
+)
 
 private sealed interface RefreshState {
     data object Idle : RefreshState
