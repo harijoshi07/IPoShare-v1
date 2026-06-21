@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.iposhare_v1.ui.components.AppModalScrim
+import com.example.iposhare_v1.ui.components.AppPullToRefresh
 import com.example.iposhare_v1.ui.theme.IpoSharev1Theme
 
 @Composable
@@ -52,6 +53,7 @@ internal fun ResultsContent(
     onCancelBatchCheck: () -> Unit,
     onResetBatchCheck: () -> Unit,
     onBatchCdscFallbackRequested: () -> Unit,
+    onRefresh: () -> Unit,
     cdscFallbackActive: Boolean,
     modifier: Modifier = Modifier,
     onSearchActiveChange: (Boolean) -> Unit = {},
@@ -146,53 +148,63 @@ internal fun ResultsContent(
                     },
                 )
             }
-            LazyColumn(
+            AppPullToRefresh(
+                isRefreshing = uiState.isRefreshing,
+                enabled = !searchActive &&
+                    !filterSheetVisible &&
+                    resultSheetState == null &&
+                    !cdscFallbackActive,
+                onRefresh = onRefresh,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    top = if (searchActive) 16.dp else 14.dp,
-                    end = 16.dp,
-                    bottom = 24.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                val showCatalogLoading = uiState.issues.isEmpty() &&
-                    (
-                        uiState.isInitialLoading ||
-                            (uiState.isCatalogReady && uiState.isRefreshing)
-                        )
-                val showCatalogError = uiState.issues.isEmpty() &&
-                    uiState.refreshError != null &&
-                    !showCatalogLoading
-                if (!uiState.isCatalogReady && !uiState.isInitialLoading) {
-                    // Wait briefly for Room before showing an empty-cache loading state.
-                } else if (showCatalogLoading) {
-                    item {
-                        ResultsCatalogMessage(
-                            message = "Loading public issues…",
-                            isLoading = true,
-                        )
-                    }
-                } else if (showCatalogError) {
-                    item {
-                        ResultsCatalogMessage(
-                            message = "Could not load public issues. Check your connection and reopen Results.",
-                            isLoading = false,
-                        )
-                    }
-                } else if (searchActive && uiState.searchQuery.isBlank()) {
-                    // Empty search canvas: the active field is enough guidance.
-                } else if (visibleResults.isEmpty()) {
-                    item { EmptySearchResult() }
-                } else {
-                    items(
-                        items = visibleResults,
-                        key = ResultIssue::providerId,
-                    ) { result ->
-                        ResultIssueCard(
-                            result = result,
-                            onActionClick = { openResultCheckSheet(result) },
-                        )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        top = if (searchActive) 16.dp else 14.dp,
+                        end = 16.dp,
+                        bottom = 24.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    val showCatalogLoading = uiState.issues.isEmpty() &&
+                        (
+                            uiState.isInitialLoading ||
+                                (uiState.isCatalogReady && uiState.isRefreshing)
+                            )
+                    val showCatalogError = uiState.issues.isEmpty() &&
+                        uiState.refreshError != null &&
+                        !showCatalogLoading
+                    if (!uiState.isCatalogReady && !uiState.isInitialLoading) {
+                        // Wait briefly for Room before showing an empty-cache loading state.
+                    } else if (showCatalogLoading) {
+                        item {
+                            ResultsCatalogMessage(
+                                message = "Loading public issues…",
+                                isLoading = true,
+                            )
+                        }
+                    } else if (showCatalogError) {
+                        item {
+                            ResultsCatalogMessage(
+                                message = "Could not load public issues. Check your connection and reopen Results.",
+                                isLoading = false,
+                            )
+                        }
+                    } else if (searchActive && uiState.searchQuery.isBlank()) {
+                        // Empty search canvas: the active field is enough guidance.
+                    } else if (visibleResults.isEmpty()) {
+                        item { EmptySearchResult() }
+                    } else {
+                        items(
+                            items = visibleResults,
+                            key = ResultIssue::providerId,
+                        ) { result ->
+                            ResultIssueCard(
+                                result = result,
+                                onActionClick = { openResultCheckSheet(result) },
+                            )
+                        }
                     }
                 }
             }
@@ -395,6 +407,7 @@ private fun ResultsScreenPreview() {
             onCancelBatchCheck = {},
             onResetBatchCheck = {},
             onBatchCdscFallbackRequested = {},
+            onRefresh = {},
             cdscFallbackActive = false,
         )
     }

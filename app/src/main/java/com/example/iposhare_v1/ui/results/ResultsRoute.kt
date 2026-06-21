@@ -85,6 +85,7 @@ fun ResultsScreen(
             onCancelBatchCheck = viewModel::cancelBatchCheck,
             onResetBatchCheck = viewModel::resetBatchCheck,
             onBatchCdscFallbackRequested = viewModel::openBatchCdscSelection,
+            onRefresh = viewModel::refresh,
             cdscFallbackActive = cdscModalActive,
             onCdscFallbackRequested = viewModel::openSingleCdscSelection,
             modifier = Modifier.fillMaxSize(),
