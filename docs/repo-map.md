@@ -47,6 +47,7 @@
 - `app/src/main/java/com/example/iposhare_v1/data/remote/result/`: Internal adapter contract shared by verified capital result providers.
 - `app/src/main/java/com/example/iposhare_v1/data/remote/muktinath/`: Muktinath provider aliases, offering resolution, result DTOs/source, and domain response adapter.
 - `app/src/main/java/com/example/iposhare_v1/data/remote/prabhu/`: Prabhu provider aliases, company resolution, result DTOs/source, and domain response adapter.
+- `app/src/main/java/com/example/iposhare_v1/data/remote/globalime/`: Global IME provider aliases, company resolution, result DTOs/source, domain response adapter, and provider-specific result mapping.
 - `app/src/test/`: local unit test source set.
 - `app/src/androidTest/`: instrumented Android test source set.
 

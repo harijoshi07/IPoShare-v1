@@ -7,11 +7,20 @@ class ResultCheckProviderRegistry(
 ) {
     private val providersByAlias: Map<String, ResultCheckProviderId> =
         registrations.toProviderAliasMap()
+    private val aliasEntries: List<Pair<String, ResultCheckProviderId>> =
+        providersByAlias.entries.map { entry -> entry.key to entry.value }
 
     fun resolve(issueManager: String?): ResultCheckProviderId? =
         issueManager
             ?.normalizeIssueManagerAlias()
-            ?.let(providersByAlias::get)
+            ?.let { normalizedIssueManager ->
+                providersByAlias[normalizedIssueManager]
+                    ?: aliasEntries
+                        .filter { (alias) -> normalizedIssueManager.contains(alias) }
+                        .map { (_, providerId) -> providerId }
+                        .distinct()
+                        .singleOrNull()
+            }
 }
 
 data class ResultCheckProviderRegistration(

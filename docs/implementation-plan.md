@@ -107,7 +107,9 @@ Implement the Results data integration in exactly one numbered step per agent tu
 23. Implement sequential saved-BOID batch checking with cancellation, partial results, and unresolved-account fallback. Done.
 24. Add the native Results state-17 CDSC fallback with exclusive sheet presentation, live captcha/reload, result submission, and return to single or batch result sheets. Done.
 25. Add the verified Prabhu Capital adapter from the supplied captures. Done.
-26. Add further verified capital adapters one capital per atomic turn after the revised
+26. Add the verified Global IME Capital adapter from the supplied capture, including
+    its incomplete TLS-chain repair. Done.
+27. Add further verified capital adapters one capital per atomic turn after the revised
     Results completion sequence; unsupported providers continue to use CDSC fallback.
 
 Complete the revised Results account and CDSC flow in exactly one numbered step per
@@ -198,6 +200,21 @@ Prabhu Capital:
 - Map one matching allotment row and its positive `qty` to an allotted outcome.
 - Map an empty allotment list to not found. The provider does not prove a not-allotted outcome.
 - Treat mismatched rows, duplicate rows, invalid quantities, malformed JSON, timeouts, and provider outages as technical failures.
+
+Global IME Capital:
+
+- Recognize normalized aliases for `Global IME Capital Limited`, including `Global I.M.E.` punctuation variants.
+- Load available companies with `GET /api/v1/public/companies`, passing `type=share-allotment-check`.
+- Resolve one company ID conservatively from company-name similarity, issue audience, and symbol support.
+- Normalize provider spelling variants such as `pains`/`panits` to `paints`, and allow close word matches for minor company-name typos.
+- Use the verified public Sarvottam Paints company IDs as a narrow fallback if the company-list request fails before checking.
+- Check a validated 16-digit BOID with `POST /api/v1/public/share-allotment-check`, sending JSON fields `company_id` and `boid`.
+- Map one matching response row and positive `allotted_kitta` to an allotted outcome.
+- Map one matching response row with empty or non-positive `allotted_kitta` to a not-allotted outcome.
+- Map captured BOID-not-matched responses to not allotted.
+- Repair Global IME's incomplete TLS chain by appending the verified Sectigo Public
+  Server Authentication CA DV R36 intermediate before normal Android trust validation.
+- Treat mismatched rows, duplicate rows, malformed JSON, timeouts, and provider outages as technical failures.
 
 CDSC:
 

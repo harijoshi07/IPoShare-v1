@@ -11,6 +11,11 @@ import com.example.iposhare_v1.data.local.database.MIGRATION_2_3
 import com.example.iposhare_v1.data.local.database.MIGRATION_3_4
 import com.example.iposhare_v1.data.mapper.ShareSansarIssueMapper
 import com.example.iposhare_v1.data.network.createHttpClient
+import com.example.iposhare_v1.data.remote.globalime.GLOBAL_IME_RESULT_PROVIDER_REGISTRATION
+import com.example.iposhare_v1.data.remote.globalime.GlobalImeCompanyRemoteSource
+import com.example.iposhare_v1.data.remote.globalime.GlobalImeCompanyResolver
+import com.example.iposhare_v1.data.remote.globalime.GlobalImeResultAdapter
+import com.example.iposhare_v1.data.remote.globalime.GlobalImeResultRemoteSource
 import com.example.iposhare_v1.data.remote.muktinath.MUKTINATH_RESULT_PROVIDER_REGISTRATION
 import com.example.iposhare_v1.data.remote.muktinath.MuktinathOfferingRemoteSource
 import com.example.iposhare_v1.data.remote.muktinath.MuktinathOfferingResolver
@@ -93,11 +98,22 @@ val appModule = module {
             resultSource = get(),
         )
     }
+    single { GlobalImeCompanyRemoteSource(get()) }
+    single { GlobalImeCompanyResolver() }
+    single { GlobalImeResultRemoteSource(get()) }
+    single {
+        GlobalImeResultAdapter(
+            companySource = get(),
+            companyResolver = get(),
+            resultSource = get(),
+        )
+    }
     single {
         ResultCheckProviderRegistry(
             registrations = listOf(
                 MUKTINATH_RESULT_PROVIDER_REGISTRATION,
                 PRABHU_RESULT_PROVIDER_REGISTRATION,
+                GLOBAL_IME_RESULT_PROVIDER_REGISTRATION,
             ),
         )
     }
@@ -114,6 +130,7 @@ val appModule = module {
             adapters = listOf(
                 get<MuktinathResultAdapter>(),
                 get<PrabhuResultAdapter>(),
+                get<GlobalImeResultAdapter>(),
             ),
         )
     }

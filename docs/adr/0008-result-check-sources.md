@@ -8,7 +8,7 @@ Use native Compose UI for the explicit CDSC captcha fallback. Do not embed the C
 
 ## Rationale
 
-The verified Muktinath and Prabhu contracts support captcha-free offering lookup and result checking. Prabhu exposes only positive allotment rows, so an empty response is treated as not found rather than proof of non-allotment. The CDSC contract returns a base64 PNG captcha and identifier. A hidden same-origin browser session satisfies browser enforcement while keeping provider website UI out of the product surface.
+The verified Muktinath, Prabhu, and Global IME contracts support captcha-free offering lookup and result checking. Prabhu exposes only positive allotment rows, so an empty response is treated as not found rather than proof of non-allotment. Global IME returns IPO/FPO allotment rows for successful matches and a BOID-not-matched response for non-allotted checks. The CDSC contract returns a base64 PNG captcha and identifier. A hidden same-origin browser session satisfies browser enforcement while keeping provider website UI out of the product surface.
 
 ## Consequences
 

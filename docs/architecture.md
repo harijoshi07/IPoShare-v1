@@ -107,6 +107,9 @@ Networking rules:
 - Configure timeouts, logging, headers, and authentication in data/network setup, not inside screens.
 - Treat captcha, result-source behavior, and MeroShare session handling as explicit data-layer concerns.
 - Do not copy sensitive request/response values into docs, tests, logs, or sample data.
+- The shared OkHttp client may repair known incomplete public certificate chains by
+  appending a verified missing intermediate before delegating to Android system trust.
+  Do not disable hostname verification or trust all certificates.
 
 ## Connectivity And Offline-First Data
 
