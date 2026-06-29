@@ -2,7 +2,6 @@ package com.example.iposhare_v1.ui.portfolio
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,14 +14,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun PortfolioOverview(
     uiState: PortfolioUiState,
+    onApplicationsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -36,6 +34,7 @@ internal fun PortfolioOverview(
         item {
             PortfolioSectionTabs(
                 selected = uiState.selectedHomeSection,
+                onApplicationsClick = onApplicationsClick,
             )
         }
         item {
@@ -132,48 +131,3 @@ private fun PortfolioMetric(
         }
     }
 }
-
-@Composable
-private fun PortfolioSectionTabs(
-    selected: PortfolioHomeSection,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        PortfolioHomeSection.entries.forEach { section ->
-            val selectedSection = section == selected
-            Surface(
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(10.dp),
-                color = if (selectedSection) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    Color.Transparent
-                },
-                contentColor = if (selectedSection) {
-                    Color.White
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            ) {
-                Box(
-                    modifier = Modifier.padding(vertical = 9.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(section.label, style = PortfolioPillStyle)
-                }
-            }
-        }
-    }
-}
-
-private val PortfolioHomeSection.label: String
-    get() = when (this) {
-        PortfolioHomeSection.Overview -> "Overview"
-        PortfolioHomeSection.Holdings -> "Holdings"
-        PortfolioHomeSection.Applications -> "Apps"
-    }

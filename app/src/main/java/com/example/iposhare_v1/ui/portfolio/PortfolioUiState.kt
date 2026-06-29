@@ -3,7 +3,6 @@ package com.example.iposhare_v1.ui.portfolio
 internal data class PortfolioUiState(
     val accounts: List<PortfolioAccountUiModel> = emptyList(),
     val selectedAccountId: String? = null,
-    val destination: PortfolioDestination = PortfolioDestination.Home,
     val selectedHomeSection: PortfolioHomeSection = PortfolioHomeSection.Overview,
     val summary: PortfolioSummaryUiModel? = null,
     val concentration: List<PortfolioConcentrationUiModel> = emptyList(),
@@ -31,12 +30,6 @@ internal data class PortfolioHoldingFilters(
     val accountId: String? = null,
     val sort: PortfolioHoldingSort = PortfolioHoldingSort.ValueHighToLow,
 )
-
-internal enum class PortfolioDestination {
-    Home,
-    Applications,
-    Holdings,
-}
 
 internal enum class PortfolioHomeSection {
     Overview,

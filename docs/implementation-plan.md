@@ -184,7 +184,7 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
    board data, account switching, summary metrics, overview sections, and refresh UI.
    Done.
 3. Add the nested Applications screen, tab navigation, Back handling, and bottom-bar
-   coordination.
+   coordination. Done.
 4. Add the nested Holdings screen, tab navigation, Back handling, and bottom-bar
    coordination.
 5. Add Applications and Holdings filter sheets with account/status/sort selection,

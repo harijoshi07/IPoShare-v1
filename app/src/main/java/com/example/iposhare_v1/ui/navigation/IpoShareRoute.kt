@@ -18,4 +18,7 @@ data object ResultsRoute : IpoShareRoute
 data object PortfolioRoute : IpoShareRoute
 
 @Serializable
+data object PortfolioApplicationsRoute : IpoShareRoute
+
+@Serializable
 data object AccountsRoute : IpoShareRoute
