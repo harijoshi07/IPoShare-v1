@@ -119,8 +119,10 @@ share balances, transactions, and current/migrated application summary and detai
 contracts. Keep all authenticated wire identifiers internal to the data layer and
 follow ADR 0010's pagination, exact-money, merge, and conservative status rules.
 
-Portfolio remains visibly labeled sample data until the confirmed contracts are
-implemented through the atomic Portfolio sequence.
+The production `PortfolioViewModel` now observes the Room-backed repository and
+per-account sync state. Preview-only sample records remain isolated from production;
+the home and Holdings screens gain explicit cache/loading/error rendering in the next
+atomic Portfolio step.
 
 ## Connectivity And Offline-First Data
 

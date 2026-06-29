@@ -29,12 +29,18 @@ import com.example.iposhare_v1.data.remote.prabhu.PrabhuResultAdapter
 import com.example.iposhare_v1.data.remote.prabhu.PrabhuResultRemoteSource
 import com.example.iposhare_v1.data.remote.sharesansar.ShareSansarIssueRemoteSource
 import com.example.iposhare_v1.data.repository.DefaultPublicIssueRepository
+import com.example.iposhare_v1.data.repository.DefaultPortfolioRepository
 import com.example.iposhare_v1.data.repository.DefaultResultCheckRepository
 import com.example.iposhare_v1.data.repository.DefaultSavedBoidRepository
 import com.example.iposhare_v1.data.repository.DefaultApplicantRepository
 import com.example.iposhare_v1.data.repository.DefaultDepositoryParticipantRepository
 import com.example.iposhare_v1.data.remote.meroshare.MeroShareCapitalRemoteSource
+import com.example.iposhare_v1.data.remote.meroshare.MeroShareCurrentApplicationRemoteSource
+import com.example.iposhare_v1.data.remote.meroshare.MeroShareMigratedApplicationRemoteSource
+import com.example.iposhare_v1.data.remote.meroshare.MeroSharePortfolioRemoteSource
 import com.example.iposhare_v1.data.remote.meroshare.MeroShareSessionProvider
+import com.example.iposhare_v1.data.remote.meroshare.MeroShareShareRemoteSource
+import com.example.iposhare_v1.data.remote.meroshare.MeroShareTransactionRemoteSource
 import com.example.iposhare_v1.data.remote.meroshare.MeroShareVerificationRemoteSource
 import com.example.iposhare_v1.data.security.AndroidKeystoreApplicantCipher
 import com.example.iposhare_v1.data.security.ApplicantCipher
@@ -42,6 +48,7 @@ import com.example.iposhare_v1.data.security.AndroidKeystoreBoidCipher
 import com.example.iposhare_v1.data.security.BoidCipher
 import com.example.iposhare_v1.domain.connectivity.ConnectivityMonitor
 import com.example.iposhare_v1.domain.repository.PublicIssueRepository
+import com.example.iposhare_v1.domain.repository.PortfolioRepository
 import com.example.iposhare_v1.domain.repository.ResultCheckRepository
 import com.example.iposhare_v1.domain.repository.SavedBoidRepository
 import com.example.iposhare_v1.domain.repository.ApplicantRepository
@@ -77,9 +84,18 @@ val appModule = module {
     single { get<IpoShareDatabase>().savedBoidDao() }
     single { get<IpoShareDatabase>().applicantDao() }
     single { get<IpoShareDatabase>().depositoryParticipantDao() }
+    single { get<IpoShareDatabase>().portfolioHoldingDao() }
+    single { get<IpoShareDatabase>().portfolioTransactionDao() }
+    single { get<IpoShareDatabase>().portfolioApplicationDao() }
+    single { get<IpoShareDatabase>().portfolioSyncDao() }
     single { MeroShareCapitalRemoteSource(get()) }
     single { MeroShareSessionProvider(get()) }
     single { MeroShareVerificationRemoteSource(get()) }
+    single { MeroSharePortfolioRemoteSource(get()) }
+    single { MeroShareShareRemoteSource(get()) }
+    single { MeroShareTransactionRemoteSource(get()) }
+    single { MeroShareCurrentApplicationRemoteSource(get()) }
+    single { MeroShareMigratedApplicationRemoteSource(get()) }
     single { ShareSansarIssueRemoteSource(get()) }
     single { ShareSansarIssueMapper() }
     single { MuktinathOfferingRemoteSource(get()) }
@@ -159,6 +175,22 @@ val appModule = module {
             verificationSource = get(),
         )
     }
+    single<PortfolioRepository> {
+        DefaultPortfolioRepository(
+            applicantDao = get(),
+            holdingDao = get(),
+            transactionDao = get(),
+            applicationDao = get(),
+            syncDao = get(),
+            cipher = get(),
+            sessionProvider = get(),
+            portfolioSource = get(),
+            shareSource = get(),
+            transactionSource = get(),
+            currentApplicationSource = get(),
+            migratedApplicationSource = get(),
+        )
+    }
     viewModel {
         DashboardViewModel(
             repository = get(),
@@ -182,6 +214,7 @@ val appModule = module {
     viewModel {
         PortfolioViewModel(
             applicantRepository = get(),
+            portfolioRepository = get(),
         )
     }
     viewModel {

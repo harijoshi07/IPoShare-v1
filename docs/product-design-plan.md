@@ -219,8 +219,9 @@ Use HAR files only to understand available endpoints, response fields, data shap
 
 The updated MeroShare capture confirms authentication, profile lookup, portfolio
 valuation, share balances, transactions, and current/migrated application reports.
-Portfolio remains visibly labeled sample data until those contracts are implemented
-through the atomic sequence in `docs/implementation-plan.md`.
+The production Portfolio state is now repository-backed; preview-only sample records
+remain isolated while cache/loading/error presentation is completed through the
+remaining atomic sequence in `docs/implementation-plan.md`.
 
 Current prices, daily value change, percentage change, recommendations, and broader insights should be designed only when supported by reliable data sources.
 

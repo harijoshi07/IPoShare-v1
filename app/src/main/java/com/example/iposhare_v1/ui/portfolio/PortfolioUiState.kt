@@ -2,6 +2,7 @@ package com.example.iposhare_v1.ui.portfolio
 
 internal data class PortfolioUiState(
     val accounts: List<PortfolioAccountUiModel> = emptyList(),
+    val cachedAccounts: List<PortfolioCachedAccountUiModel> = emptyList(),
     val selectedAccountId: String? = null,
     val selectedHomeSection: PortfolioHomeSection = PortfolioHomeSection.Overview,
     val summary: PortfolioSummaryUiModel? = null,

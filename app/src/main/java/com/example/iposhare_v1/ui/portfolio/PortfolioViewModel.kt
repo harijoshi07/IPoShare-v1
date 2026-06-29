@@ -2,30 +2,69 @@ package com.example.iposhare_v1.ui.portfolio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.iposhare_v1.domain.model.SavedApplicant
+import com.example.iposhare_v1.domain.model.PortfolioAccountId
+import com.example.iposhare_v1.domain.model.PortfolioRefreshPolicy
 import com.example.iposhare_v1.domain.repository.ApplicantRepository
+import com.example.iposhare_v1.domain.repository.PortfolioRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 internal class PortfolioViewModel(
     applicantRepository: ApplicantRepository,
+    private val portfolioRepository: PortfolioRepository,
 ) : ViewModel() {
     private val localState = MutableStateFlow(PortfolioLocalState())
+    private val applicants = applicantRepository.observeApplicants().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = emptyList(),
+    )
 
     val uiState: StateFlow<PortfolioUiState> = combine(
-        applicantRepository.observeApplicants(),
+        applicants,
+        portfolioRepository.observePortfolio(),
         localState,
-    ) { applicants, local ->
-        applicants.toPortfolioUiState(local)
+    ) { savedApplicants, snapshot, local ->
+        toPortfolioUiState(savedApplicants, snapshot, local)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = PortfolioUiState(),
+        initialValue = PortfolioUiState(isSampleData = false),
     )
+
+    init {
+        viewModelScope.launch {
+            applicants
+                .map { savedApplicants ->
+                    savedApplicants.map { PortfolioAccountId(it.id) }
+                }
+                .distinctUntilChanged()
+                .collect { accountIds ->
+                    if (accountIds.isNotEmpty()) {
+                        portfolioRepository.refresh(
+                            accountIds = accountIds,
+                            policy = PortfolioRefreshPolicy.IfStale(),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun refresh() {
+        val accountIds = uiState.value.accounts.map { PortfolioAccountId(it.id) }
+        if (accountIds.isEmpty()) return
+        viewModelScope.launch {
+            portfolioRepository.refresh(accountIds, PortfolioRefreshPolicy.Force)
+        }
+    }
 
     fun selectHomeAccount(accountId: String?) {
         localState.update { it.copy(selectedAccountId = accountId) }
@@ -104,80 +143,11 @@ internal class PortfolioViewModel(
     }
 }
 
-private data class PortfolioLocalState(
+internal data class PortfolioLocalState(
     val selectedAccountId: String? = null,
     val applicationFilters: PortfolioApplicationFilters = PortfolioApplicationFilters(),
     val holdingFilters: PortfolioHoldingFilters = PortfolioHoldingFilters(),
     val applicationFilterDraft: PortfolioApplicationFilters = PortfolioApplicationFilters(),
     val holdingFilterDraft: PortfolioHoldingFilters = PortfolioHoldingFilters(),
     val activeSheet: PortfolioSheet? = null,
-)
-
-private fun List<SavedApplicant>.toPortfolioUiState(
-    local: PortfolioLocalState,
-): PortfolioUiState {
-    val accounts = map { applicant ->
-        PortfolioAccountUiModel(
-            id = applicant.id,
-            displayName = applicant.name,
-        )
-    }
-    if (accounts.isEmpty()) return PortfolioUiState()
-
-    val accountIds = accounts.map { it.id }.toSet()
-    val selectedAccountId = local.selectedAccountId?.takeIf { it in accountIds }
-    val applicationFilters = local.applicationFilters.validated(accountIds)
-    val holdingFilters = local.holdingFilters.validated(accountIds)
-    val applicationDraft = local.applicationFilterDraft.validated(accountIds)
-    val holdingDraft = local.holdingFilterDraft.validated(accountIds)
-    val allState = portfolioSampleState(accounts = accounts)
-    val homeState = portfolioSampleState(
-        accounts = accounts,
-        selectedAccountId = selectedAccountId,
-    )
-    val filteredApplications = allState.applications.filter { application ->
-        (applicationFilters.accountId == null ||
-            application.accountId == applicationFilters.accountId) &&
-            (applicationFilters.outcome == null ||
-                application.outcome == applicationFilters.outcome)
-    }
-    val accountHoldings = allState.holdings.filter { holding ->
-        holdingFilters.accountId == null || holding.accountId == holdingFilters.accountId
-    }
-    val filteredHoldings = when (holdingFilters.sort) {
-        PortfolioHoldingSort.ValueHighToLow ->
-            accountHoldings.sortedByDescending {
-                it.lastTransactionValue.numericPortfolioValue()
-            }
-        PortfolioHoldingSort.ValueLowToHigh ->
-            accountHoldings.sortedBy {
-                it.lastTransactionValue.numericPortfolioValue()
-            }
-    }
-    val holdingApplications = allState.applications.filter { application ->
-        holdingFilters.accountId == null || application.accountId == holdingFilters.accountId
-    }
-
-    return homeState.copy(
-        filteredApplications = filteredApplications,
-        filteredHoldings = filteredHoldings,
-        holdingSummary = portfolioSummary(accountHoldings, holdingApplications),
-        applicationFilters = applicationFilters,
-        holdingFilters = holdingFilters,
-        applicationFilterDraft = applicationDraft,
-        holdingFilterDraft = holdingDraft,
-        activeSheet = local.activeSheet,
-    )
-}
-
-private fun PortfolioApplicationFilters.validated(
-    accountIds: Set<String>,
-): PortfolioApplicationFilters = copy(
-    accountId = accountId?.takeIf { it in accountIds },
-)
-
-private fun PortfolioHoldingFilters.validated(
-    accountIds: Set<String>,
-): PortfolioHoldingFilters = copy(
-    accountId = accountId?.takeIf { it in accountIds },
 )
