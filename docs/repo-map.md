@@ -33,7 +33,8 @@
   Portfolio state with saved-applicant observation, real cached home/Holdings values,
   combined-account aggregation, sync/offline/error presentation, stale/forced refresh,
   current/migrated application summaries with visible-card detail loading and retry,
-  Navigation 3-backed nested lists, filter sheets, and preview-only synthetic records.
+  confirmed transaction/application activity, Navigation 3-backed nested lists,
+  filter sheets, and isolated Compose preview fixtures.
 - `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: All seven Accounts board
   states with Room-backed applicant observation, immutable ViewModel state, local
   validation, MeroShare verification feedback, a cached searchable DP picker,

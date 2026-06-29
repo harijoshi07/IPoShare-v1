@@ -17,11 +17,11 @@ internal fun toPortfolioUiState(
     local: PortfolioLocalState,
     isOnline: Boolean,
     isApplicantDataReady: Boolean,
+    currentEpochMillis: Long,
 ): PortfolioUiState {
     if (!isApplicantDataReady) {
         return PortfolioUiState(
             isOnline = isOnline,
-            isSampleData = false,
         )
     }
     val accountData = snapshot.accounts.associateBy { it.accountId.value }
@@ -35,7 +35,6 @@ internal fun toPortfolioUiState(
         return PortfolioUiState(
             isApplicantDataReady = true,
             isOnline = isOnline,
-            isSampleData = false,
         )
     }
 
@@ -120,6 +119,12 @@ internal fun toPortfolioUiState(
         refreshErrorOverride = local.refreshErrorOverride,
         isOnline = isOnline,
     )
+    val activityPresentation = portfolioActivityPresentation(
+        cachedAccounts = cachedAccounts,
+        accounts = accounts,
+        selectedAccountId = selectedAccountId,
+        currentEpochMillis = currentEpochMillis,
+    )
     return PortfolioUiState(
         isApplicantDataReady = true,
         accounts = accounts,
@@ -142,6 +147,9 @@ internal fun toPortfolioUiState(
         filteredHoldings = filteredUiHoldings,
         filteredApplications = applicationPresentation.filteredApplications,
         applicationOutcomes = applicationPresentation.outcomes,
+        activityDays = activityPresentation.days,
+        activityEvents = activityPresentation.events,
+        activityRangeLabel = activityPresentation.rangeLabel,
         holdingSummary = if (hasFilteredHoldingsCache) {
             PortfolioSummaryUiModel(
                 previousCloseValue = filteredHoldingRecords
@@ -172,7 +180,6 @@ internal fun toPortfolioUiState(
         lastSyncLabel = holdingsCacheTimes.minOrNull()?.toLastSyncLabel(),
         holdingLastSyncLabel = filteredHoldingsCacheTimes.minOrNull()?.toLastSyncLabel(),
         applicationLastSyncLabel = applicationPresentation.lastSyncLabel,
-        isSampleData = false,
     )
 }
 

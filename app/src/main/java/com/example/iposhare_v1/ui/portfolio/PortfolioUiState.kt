@@ -16,6 +16,8 @@ internal data class PortfolioUiState(
     val filteredApplications: List<PortfolioApplicationUiModel> = emptyList(),
     val holdingSummary: PortfolioSummaryUiModel? = null,
     val activityDays: List<PortfolioActivityDayUiModel> = emptyList(),
+    val activityEvents: List<PortfolioActivityEventUiModel> = emptyList(),
+    val activityRangeLabel: String = "",
     val applicationFilters: PortfolioApplicationFilters = PortfolioApplicationFilters(),
     val holdingFilters: PortfolioHoldingFilters = PortfolioHoldingFilters(),
     val applicationFilterDraft: PortfolioApplicationFilters = PortfolioApplicationFilters(),
@@ -32,7 +34,6 @@ internal data class PortfolioUiState(
     val lastSyncLabel: String? = null,
     val holdingLastSyncLabel: String? = null,
     val applicationLastSyncLabel: String? = null,
-    val isSampleData: Boolean = true,
 ) {
     val isPreLogin: Boolean
         get() = isApplicantDataReady && accounts.isEmpty()
@@ -45,25 +46,13 @@ internal data class PortfolioUiState(
             ?: "All accounts"
 
     fun dataSubtitle(accountLabel: String): String =
-        if (isSampleData) {
-            "Sample data • $accountLabel"
-        } else {
-            "$accountLabel • ${lastSyncLabel ?: "Not synced"}"
-        }
+        "$accountLabel • ${lastSyncLabel ?: "Not synced"}"
 
     fun holdingDataSubtitle(accountLabel: String): String =
-        if (isSampleData) {
-            "Sample data • $accountLabel"
-        } else {
-            "$accountLabel • ${holdingLastSyncLabel ?: "Not synced"}"
-        }
+        "$accountLabel • ${holdingLastSyncLabel ?: "Not synced"}"
 
     fun applicationDataSubtitle(accountLabel: String): String =
-        if (isSampleData) {
-            "Sample data • $accountLabel"
-        } else {
-            "$accountLabel • ${applicationLastSyncLabel ?: "Not synced"}"
-        }
+        "$accountLabel • ${applicationLastSyncLabel ?: "Not synced"}"
 }
 
 internal data class PortfolioApplicationFilters(

@@ -29,11 +29,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
 internal class PortfolioViewModel(
     applicantRepository: ApplicantRepository,
     private val portfolioRepository: PortfolioRepository,
     private val connectivityMonitor: ConnectivityMonitor,
+    private val currentEpochMillis: () -> Long = {
+        Clock.System.now().toEpochMilliseconds()
+    },
 ) : ViewModel() {
     private val localState = MutableStateFlow(PortfolioLocalState())
     private val effectChannel = Channel<PortfolioEffect>(Channel.BUFFERED)
@@ -62,11 +66,12 @@ internal class PortfolioViewModel(
             local,
             isOnline,
             load is ApplicantLoad.Loaded,
+            currentEpochMillis(),
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = PortfolioUiState(isSampleData = false),
+        initialValue = PortfolioUiState(),
     )
 
     init {

@@ -20,8 +20,8 @@ Follow `docs/architecture.md` for locked library and architecture choices.
 - Add a Navigation 3 top-level shell with five destinations: Dashboard, Issues, Results, Portfolio, Accounts. Done for the first shell slice with serializable top-level route keys, separate top-level stacks, and short placeholder screens.
 - Next foundation checkpoint: continue translating the static HTML boards into Compose
   screen shells. Dashboard and Issues are catalog-backed, Results states 1-17 are
-  implemented, Accounts states 1-7 are repository-backed, and Portfolio now exposes
-  repository-backed cached state while its home/holdings rendering remains pending.
+  implemented, Accounts states 1-7 are repository-backed, and Portfolio is connected
+  to its confirmed MeroShare cache and refresh flows.
 - Dashboard's pre-login shell now reads the shared Room public-issue catalog through
   `DashboardViewModel`; `PortfolioViewModel` now observes saved applicants and the
   Room-backed MeroShare portfolio cache.
@@ -221,7 +221,7 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
     row-level retry, cached details, account labels, and conservative status mapping.
     Done.
 18. Connect transaction/application activity, remove synthetic production data and
-    “Sample data” labeling, and update all continuity documentation.
+    “Sample data” labeling, and update all continuity documentation. Done.
 
 ### Confirmed Result-Check Contracts
 

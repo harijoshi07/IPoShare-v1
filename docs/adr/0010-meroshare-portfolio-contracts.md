@@ -116,8 +116,8 @@ for visible cards rather than expanding every summary during refresh.
 
 - The confirmed contracts unblock domain modeling, remote DTOs/sources, persistence,
   and cache-first repository implementation in separate atomic steps.
-- Portfolio remains sample-backed until those implementation steps replace synthetic
-  production data.
+- Portfolio production state now renders the confirmed cached contracts; static
+  records remain limited to Compose previews.
 - Token refresh and logout remain unconfirmed. An expired or rejected session fails
   that applicant's refresh without deleting previously cached data.
 - New captures require the same sensitive-data scan and must never be committed.

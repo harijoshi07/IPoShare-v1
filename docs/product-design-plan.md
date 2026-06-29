@@ -222,9 +222,10 @@ Use HAR files only to understand available endpoints, response fields, data shap
 
 The updated MeroShare capture confirms authentication, profile lookup, portfolio
 valuation, share balances, transactions, and current/migrated application reports.
-The production Portfolio state is now repository-backed; preview-only sample records
-remain isolated while cache/loading/error presentation is completed through the
-remaining atomic sequence in `docs/implementation-plan.md`.
+The production Portfolio flow is repository-backed end to end. Preview fixtures stay
+isolated to Compose previews; production subtitles no longer label data as samples.
+Home activity combines confirmed transaction timestamps with applied dates from
+cached application detail in a rolling Nepal-calendar window.
 
 Current prices, daily value change, percentage change, recommendations, and broader insights should be designed only when supported by reliable data sources.
 

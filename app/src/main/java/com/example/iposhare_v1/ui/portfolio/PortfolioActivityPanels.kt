@@ -64,10 +64,12 @@ internal fun PortfolioTimelineCard(
 @Composable
 internal fun PortfolioActivityCard(
     days: List<PortfolioActivityDayUiModel>,
+    events: List<PortfolioActivityEventUiModel>,
+    rangeLabel: String,
     modifier: Modifier = Modifier,
 ) {
     PortfolioPanel(modifier = modifier) {
-        PortfolioPanelHeader(title = "Recent activity", action = "May")
+        PortfolioPanelHeader(title = "Recent activity", action = rangeLabel)
         Column(
             modifier = Modifier.padding(top = 12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -88,14 +90,50 @@ internal fun PortfolioActivityCard(
                 }
             }
         }
-        val selectedDay = days.firstOrNull {
-            it.transactionCount > 0 || it.applicationCount > 0
+        if (events.isEmpty()) {
+            Text(
+                text = "No confirmed activity in this period",
+                modifier = Modifier.padding(top = 10.dp),
+                style = PortfolioSmallStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            Column(modifier = Modifier.padding(top = 10.dp)) {
+                events.forEach { event ->
+                    PortfolioActivityEventRow(event)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PortfolioActivityEventRow(
+    event: PortfolioActivityEventUiModel,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .background(event.kind.color, CircleShape),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(event.title, style = PortfolioHeadlineStyle)
+            Text(
+                text = "${event.detail} • ${event.accountLabel}",
+                style = PortfolioBodyStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Text(
-            text = selectedDay?.let {
-                "${it.transactionCount} transactions • ${it.applicationCount} application"
-            } ?: "No recent activity",
-            modifier = Modifier.padding(top = 10.dp),
+            text = event.occurredLabel,
             style = PortfolioSmallStyle,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -128,4 +166,10 @@ private val PortfolioActivityIntensity.color: Color
         PortfolioActivityIntensity.Low -> Color(0xFFBFD9D4)
         PortfolioActivityIntensity.Medium -> Color(0xFF70AAA1)
         PortfolioActivityIntensity.High -> Color(0xFF006B5E)
+    }
+
+private val PortfolioActivityKind.color: Color
+    get() = when (this) {
+        PortfolioActivityKind.Transaction -> Color(0xFF2454A6)
+        PortfolioActivityKind.Application -> Color(0xFF8A5F00)
     }

@@ -133,6 +133,11 @@ is used first, missing detail renders placeholders, and failures remain row-loca
 explicit retry. Positive received quantity is the only allotment upgrade; rejection,
 pending, and unknown states retain the conservative repository mapping.
 
+Portfolio activity uses a rolling 33-day Nepal-calendar window. Transaction events
+come from cached `myTransaction` rows; application events appear only when an
+application detail has a confirmed applied timestamp. The UI does not synthesize
+missing dates or interpret absent cache as zero activity.
+
 ## Connectivity And Offline-First Data
 
 Expose connectivity through a platform-neutral `ConnectivityMonitor`. The Android implementation may use `ConnectivityManager`, but online means the active network has both internet and validated capabilities.

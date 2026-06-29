@@ -73,6 +73,7 @@ internal fun portfolioSampleState(
                 ?.coerceAtLeast(0)
                 ?: 0,
         ),
+        activityRangeLabel = "May",
         cacheState = PortfolioCacheState.Available,
         holdingCacheState = PortfolioCacheState.Available,
         applicationCacheState = PortfolioCacheState.Available,

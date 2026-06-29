@@ -175,6 +175,21 @@ internal data class PortfolioActivityDayUiModel(
     val applicationCount: Int,
 )
 
+internal data class PortfolioActivityEventUiModel(
+    val id: String,
+    val occurredAtEpochMillis: Long,
+    val title: String,
+    val detail: String,
+    val accountLabel: String,
+    val occurredLabel: String,
+    val kind: PortfolioActivityKind,
+)
+
+internal enum class PortfolioActivityKind {
+    Transaction,
+    Application,
+}
+
 internal enum class PortfolioApplicationOutcome {
     Pending,
     Allotted,

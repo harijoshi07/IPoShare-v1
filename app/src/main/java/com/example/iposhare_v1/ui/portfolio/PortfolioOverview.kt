@@ -70,7 +70,11 @@ internal fun PortfolioOverview(
         }
         if (uiState.activityDays.isNotEmpty()) {
             item {
-                PortfolioActivityCard(days = uiState.activityDays)
+                PortfolioActivityCard(
+                    days = uiState.activityDays,
+                    events = uiState.activityEvents,
+                    rangeLabel = uiState.activityRangeLabel,
+                )
             }
         }
     }
