@@ -45,12 +45,14 @@
   refresh-policy/connectivity contracts, and provider alias registry.
 - `app/src/main/java/com/example/iposhare_v1/data/connectivity/`: Android validated-internet implementation behind the domain connectivity contract.
 - `app/src/main/java/com/example/iposhare_v1/data/local/database/`: Room entities,
-  DAOs, migrations, issue/DP cache metadata, and encrypted saved-BOID/applicant
-  persistence.
+  DAOs, migrations, issue/DP cache metadata, encrypted saved-BOID/applicant
+  persistence, and Portfolio dataset/sync/snapshot caches.
 - `app/src/main/java/com/example/iposhare_v1/data/repository/`: Cache-first catalog,
-  DP catalog, verified applicant, result-check, and saved-BOID repositories.
+  DP catalog, verified applicant, result-check, saved-BOID, and MeroShare Portfolio
+  repositories plus strict remote/cache mappers.
 - `app/src/main/java/com/example/iposhare_v1/data/remote/meroshare/`: Public DP catalog
-  loading and request-scoped authentication/profile-name verification.
+  loading, request-scoped authentication/profile-name verification, and paginated
+  Portfolio valuation, balance, transaction, and application sources.
 - `app/src/main/java/com/example/iposhare_v1/data/remote/result/`: Internal adapter contract shared by verified capital result providers.
 - `app/src/main/java/com/example/iposhare_v1/data/remote/muktinath/`: Muktinath provider aliases, offering resolution, result DTOs/source, and domain response adapter.
 - `app/src/main/java/com/example/iposhare_v1/data/remote/prabhu/`: Prabhu provider aliases, company resolution, result DTOs/source, and domain response adapter.

@@ -2,6 +2,8 @@ package com.example.iposhare_v1.domain.model
 
 import kotlinx.datetime.Instant
 
+const val PORTFOLIO_STALE_AFTER_MILLIS = 15L * 60 * 1_000
+
 data class PortfolioAccountSyncStatus(
     val accountId: PortfolioAccountId,
     val isRefreshing: Boolean,
@@ -35,7 +37,7 @@ sealed interface PortfolioRefreshPolicy {
     data object Force : PortfolioRefreshPolicy
 
     data class IfStale(
-        val maxAgeMillis: Long,
+        val maxAgeMillis: Long = PORTFOLIO_STALE_AFTER_MILLIS,
     ) : PortfolioRefreshPolicy
 }
 

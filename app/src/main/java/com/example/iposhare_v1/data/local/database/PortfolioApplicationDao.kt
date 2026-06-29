@@ -26,6 +26,18 @@ internal abstract class PortfolioApplicationDao {
         remoteId: Long,
     ): PortfolioApplicationDetailEntity?
 
+    @Query(
+        """
+        SELECT * FROM portfolio_applications
+        WHERE account_id = :accountId AND source = :source AND remote_id = :remoteId
+        """,
+    )
+    abstract suspend fun getSummary(
+        accountId: String,
+        source: String,
+        remoteId: Long,
+    ): PortfolioApplicationEntity?
+
     @Transaction
     open suspend fun replaceSummaries(
         accountId: String,

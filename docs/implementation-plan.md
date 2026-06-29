@@ -210,7 +210,7 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
     applications, sync metadata, and daily valuation snapshots. Done.
 14. Implement cache-first repository synchronization: sequential applicants,
     per-dataset replacement, partial-failure preservation, 15-minute stale refresh,
-    manual force refresh, and 90-day daily snapshot retention.
+    manual force refresh, and 90-day daily snapshot retention. Done.
 15. Register repository dependencies and replace synthetic `PortfolioViewModel`
     generation with cached repository state and per-account sync status.
 16. Connect real Portfolio home and Holdings data, including combined-account
