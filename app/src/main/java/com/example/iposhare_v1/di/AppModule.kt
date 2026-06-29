@@ -215,6 +215,7 @@ val appModule = module {
         PortfolioViewModel(
             applicantRepository = get(),
             portfolioRepository = get(),
+            connectivityMonitor = get(),
         )
     }
     viewModel {

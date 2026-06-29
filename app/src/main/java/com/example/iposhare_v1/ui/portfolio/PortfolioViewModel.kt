@@ -2,10 +2,18 @@ package com.example.iposhare_v1.ui.portfolio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.iposhare_v1.domain.connectivity.ConnectivityMonitor
 import com.example.iposhare_v1.domain.model.PortfolioAccountId
+import com.example.iposhare_v1.domain.model.PortfolioAccountRefreshOutcome
 import com.example.iposhare_v1.domain.model.PortfolioRefreshPolicy
+import com.example.iposhare_v1.domain.model.PortfolioSyncFailure
+import com.example.iposhare_v1.domain.model.SavedApplicant
 import com.example.iposhare_v1.domain.repository.ApplicantRepository
 import com.example.iposhare_v1.domain.repository.PortfolioRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,27 +21,44 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 internal class PortfolioViewModel(
     applicantRepository: ApplicantRepository,
     private val portfolioRepository: PortfolioRepository,
+    private val connectivityMonitor: ConnectivityMonitor,
 ) : ViewModel() {
     private val localState = MutableStateFlow(PortfolioLocalState())
-    private val applicants = applicantRepository.observeApplicants().stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.Eagerly,
-        initialValue = emptyList(),
-    )
+    private val effectChannel = Channel<PortfolioEffect>(Channel.BUFFERED)
+    val effects = effectChannel.receiveAsFlow()
+    private var refreshJob: Job? = null
+    private var forcedRefreshPending = false
+    private val applicantLoad = applicantRepository.observeApplicants()
+        .map<List<SavedApplicant>, ApplicantLoad> { ApplicantLoad.Loaded(it) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = ApplicantLoad.Loading,
+        )
 
     val uiState: StateFlow<PortfolioUiState> = combine(
-        applicants,
+        applicantLoad,
         portfolioRepository.observePortfolio(),
         localState,
-    ) { savedApplicants, snapshot, local ->
-        toPortfolioUiState(savedApplicants, snapshot, local)
+        connectivityMonitor.isOnline,
+    ) { load, snapshot, local, isOnline ->
+        val savedApplicants = (load as? ApplicantLoad.Loaded)?.applicants.orEmpty()
+        toPortfolioUiState(
+            savedApplicants,
+            snapshot,
+            local,
+            isOnline,
+            load is ApplicantLoad.Loaded,
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
@@ -42,16 +67,22 @@ internal class PortfolioViewModel(
 
     init {
         viewModelScope.launch {
-            applicants
-                .map { savedApplicants ->
-                    savedApplicants.map { PortfolioAccountId(it.id) }
-                }
+            combine(
+                applicantLoad.map { load ->
+                    (load as? ApplicantLoad.Loaded)
+                        ?.applicants
+                        .orEmpty()
+                        .map { PortfolioAccountId(it.id) }
+                },
+                connectivityMonitor.isOnline,
+            ) { accountIds, isOnline -> accountIds to isOnline }
                 .distinctUntilChanged()
-                .collect { accountIds ->
-                    if (accountIds.isNotEmpty()) {
-                        portfolioRepository.refresh(
+                .collect { (accountIds, isOnline) ->
+                    if (accountIds.isNotEmpty() && isOnline) {
+                        requestRefresh(
                             accountIds = accountIds,
                             policy = PortfolioRefreshPolicy.IfStale(),
+                            showFailureFeedback = false,
                         )
                     }
                 }
@@ -61,13 +92,27 @@ internal class PortfolioViewModel(
     fun refresh() {
         val accountIds = uiState.value.accounts.map { PortfolioAccountId(it.id) }
         if (accountIds.isEmpty()) return
-        viewModelScope.launch {
-            portfolioRepository.refresh(accountIds, PortfolioRefreshPolicy.Force)
+        if (!connectivityMonitor.hasValidatedInternet()) {
+            localState.update {
+                it.copy(refreshErrorOverride = PortfolioRefreshError.Offline)
+            }
+            effectChannel.trySend(PortfolioEffect.ShowSnackbar(REFRESH_OFFLINE_MESSAGE))
+            return
         }
+        requestRefresh(
+            accountIds = accountIds,
+            policy = PortfolioRefreshPolicy.Force,
+            showFailureFeedback = true,
+        )
     }
 
     fun selectHomeAccount(accountId: String?) {
-        localState.update { it.copy(selectedAccountId = accountId) }
+        localState.update {
+            it.copy(
+                selectedAccountId = accountId,
+                refreshErrorOverride = null,
+            )
+        }
     }
 
     fun openApplicationFilters() {
@@ -115,7 +160,10 @@ internal class PortfolioViewModel(
 
     fun selectHoldingFilterAccount(accountId: String?) {
         localState.update {
-            it.copy(holdingFilterDraft = it.holdingFilterDraft.copy(accountId = accountId))
+            it.copy(
+                holdingFilterDraft = it.holdingFilterDraft.copy(accountId = accountId),
+                refreshErrorOverride = null,
+            )
         }
     }
 
@@ -141,6 +189,71 @@ internal class PortfolioViewModel(
     fun dismissFilterSheet() {
         localState.update { it.copy(activeSheet = null) }
     }
+
+    private fun requestRefresh(
+        accountIds: List<PortfolioAccountId>,
+        policy: PortfolioRefreshPolicy,
+        showFailureFeedback: Boolean,
+    ) {
+        if (refreshJob?.isActive == true) {
+            if (policy is PortfolioRefreshPolicy.Force) forcedRefreshPending = true
+            return
+        }
+        refreshJob = viewModelScope.launch {
+            localState.update {
+                it.copy(isRefreshRequested = true, refreshErrorOverride = null)
+            }
+            try {
+                val result = portfolioRepository.refresh(accountIds, policy)
+                val failures = result.accounts.flatMap { it.datasets }.mapNotNull { it.failure }
+                val hasFailure = result.accounts.any {
+                    it.outcome == PortfolioAccountRefreshOutcome.Failed ||
+                        it.outcome == PortfolioAccountRefreshOutcome.PartiallyRefreshed
+                }
+                if (hasFailure) {
+                    val error = if (failures.any {
+                            it == PortfolioSyncFailure.CredentialsUnavailable ||
+                                it == PortfolioSyncFailure.AuthenticationExpired
+                        }
+                    ) {
+                        PortfolioRefreshError.AuthenticationFailed
+                    } else {
+                        PortfolioRefreshError.SyncFailed
+                    }
+                    localState.update { it.copy(refreshErrorOverride = error) }
+                    if (showFailureFeedback) {
+                        effectChannel.trySend(
+                            PortfolioEffect.ShowSnackbar(REFRESH_FAILED_MESSAGE),
+                        )
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                localState.update {
+                    it.copy(refreshErrorOverride = PortfolioRefreshError.SyncFailed)
+                }
+                if (showFailureFeedback) {
+                    effectChannel.trySend(PortfolioEffect.ShowSnackbar(REFRESH_FAILED_MESSAGE))
+                }
+            } finally {
+                val runPendingForce = forcedRefreshPending &&
+                    currentCoroutineContext().isActive
+                forcedRefreshPending = false
+                refreshJob = null
+                localState.update { it.copy(isRefreshRequested = false) }
+                if (runPendingForce) {
+                    requestRefresh(
+                        accountIds = uiState.value.accounts.map {
+                            PortfolioAccountId(it.id)
+                        },
+                        policy = PortfolioRefreshPolicy.Force,
+                        showFailureFeedback = true,
+                    )
+                }
+            }
+        }
+    }
 }
 
 internal data class PortfolioLocalState(
@@ -150,4 +263,16 @@ internal data class PortfolioLocalState(
     val applicationFilterDraft: PortfolioApplicationFilters = PortfolioApplicationFilters(),
     val holdingFilterDraft: PortfolioHoldingFilters = PortfolioHoldingFilters(),
     val activeSheet: PortfolioSheet? = null,
+    val isRefreshRequested: Boolean = false,
+    val refreshErrorOverride: PortfolioRefreshError? = null,
 )
+
+private const val REFRESH_OFFLINE_MESSAGE =
+    "Internet connection is required to refresh Portfolio."
+private const val REFRESH_FAILED_MESSAGE =
+    "Could not fully refresh Portfolio. Cached data is still available."
+
+private sealed interface ApplicantLoad {
+    data object Loading : ApplicantLoad
+    data class Loaded(val applicants: List<SavedApplicant>) : ApplicantLoad
+}

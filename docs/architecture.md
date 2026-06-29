@@ -121,8 +121,11 @@ follow ADR 0010's pagination, exact-money, merge, and conservative status rules.
 
 The production `PortfolioViewModel` now observes the Room-backed repository and
 per-account sync state. Preview-only sample records remain isolated from production;
-the home and Holdings screens gain explicit cache/loading/error rendering in the next
-atomic Portfolio step.
+the home and Holdings screens render exact cached valuation and holding values.
+Combined views aggregate normalized symbols and account totals without inventing
+missing values. Holdings-dataset timestamps drive cache availability and last-sync
+disclosure, cached rows remain visible during partial/offline failures, and validated
+connectivity gates forced refresh.
 
 ## Connectivity And Offline-First Data
 

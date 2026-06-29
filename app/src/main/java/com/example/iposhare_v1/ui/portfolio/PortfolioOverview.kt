@@ -39,11 +39,21 @@ internal fun PortfolioOverview(
                 onApplicationsClick = onApplicationsClick,
             )
         }
-        item {
-            PortfolioConcentrationCard(
-                items = uiState.concentration,
-                topHoldingsBasisPoints = uiState.topHoldingsConcentrationBasisPoints,
-            )
+        if (!uiState.isOnline || uiState.refreshError != null) {
+            item {
+                PortfolioCacheWarning(
+                    isOnline = uiState.isOnline,
+                    refreshError = uiState.refreshError,
+                )
+            }
+        }
+        if (uiState.concentration.isNotEmpty()) {
+            item {
+                PortfolioConcentrationCard(
+                    items = uiState.concentration,
+                    topHoldingsBasisPoints = uiState.topHoldingsConcentrationBasisPoints,
+                )
+            }
         }
         uiState.applicationOutcomes?.let { outcomes ->
             item {
@@ -53,11 +63,15 @@ internal fun PortfolioOverview(
                 )
             }
         }
-        item {
-            PortfolioTimelineCard(applications = uiState.applications.take(3))
+        if (uiState.applications.isNotEmpty()) {
+            item {
+                PortfolioTimelineCard(applications = uiState.applications.take(3))
+            }
         }
-        item {
-            PortfolioActivityCard(days = uiState.activityDays)
+        if (uiState.activityDays.isNotEmpty()) {
+            item {
+                PortfolioActivityCard(days = uiState.activityDays)
+            }
         }
     }
 }

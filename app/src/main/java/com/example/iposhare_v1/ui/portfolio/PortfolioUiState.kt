@@ -1,6 +1,7 @@
 package com.example.iposhare_v1.ui.portfolio
 
 internal data class PortfolioUiState(
+    val isApplicantDataReady: Boolean = false,
     val accounts: List<PortfolioAccountUiModel> = emptyList(),
     val cachedAccounts: List<PortfolioCachedAccountUiModel> = emptyList(),
     val selectedAccountId: String? = null,
@@ -22,10 +23,16 @@ internal data class PortfolioUiState(
     val activeSheet: PortfolioSheet? = null,
     val isRefreshing: Boolean = false,
     val refreshError: PortfolioRefreshError? = null,
+    val holdingRefreshError: PortfolioRefreshError? = null,
+    val cacheState: PortfolioCacheState = PortfolioCacheState.Loading,
+    val holdingCacheState: PortfolioCacheState = PortfolioCacheState.Loading,
+    val isOnline: Boolean = false,
+    val lastSyncLabel: String? = null,
+    val holdingLastSyncLabel: String? = null,
     val isSampleData: Boolean = true,
 ) {
     val isPreLogin: Boolean
-        get() = accounts.isEmpty()
+        get() = isApplicantDataReady && accounts.isEmpty()
 
     val selectedAccountLabel: String
         get() = selectedAccountId
@@ -35,7 +42,18 @@ internal data class PortfolioUiState(
             ?: "All accounts"
 
     fun dataSubtitle(accountLabel: String): String =
-        if (isSampleData) "Sample data • $accountLabel" else accountLabel
+        if (isSampleData) {
+            "Sample data • $accountLabel"
+        } else {
+            "$accountLabel • ${lastSyncLabel ?: "Not synced"}"
+        }
+
+    fun holdingDataSubtitle(accountLabel: String): String =
+        if (isSampleData) {
+            "Sample data • $accountLabel"
+        } else {
+            "$accountLabel • ${holdingLastSyncLabel ?: "Not synced"}"
+        }
 }
 
 internal data class PortfolioApplicationFilters(
@@ -63,4 +81,16 @@ internal enum class PortfolioRefreshError {
     Offline,
     AuthenticationFailed,
     SyncFailed,
+}
+
+internal enum class PortfolioCacheState {
+    Loading,
+    Available,
+    Empty,
+    Offline,
+    Error,
+}
+
+internal sealed interface PortfolioEffect {
+    data class ShowSnackbar(val message: String) : PortfolioEffect
 }

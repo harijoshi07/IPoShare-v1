@@ -30,9 +30,9 @@
   search/status filtering, refresh states, and issue card components.
 - `app/src/main/java/com/example/iposhare_v1/ui/results/`: Offline-first Results catalog UI, stale-aware refresh coordination, atomic encrypted saved-account editing, ViewModel-backed capital checks, explicit result-source/error states, and a saved/manual CDSC queue that runs one fresh hidden-WebView captcha session per account without a combined CDSC summary.
 - `app/src/main/java/com/example/iposhare_v1/ui/portfolio/`: Repository-backed
-  Portfolio state with saved-applicant observation, cached per-account values and sync
-  metadata, stale/forced refresh entry points, Navigation 3-backed Applications and
-  Holdings lists, filter sheets, and preview-only synthetic board records.
+  Portfolio state with saved-applicant observation, real cached home/Holdings values,
+  combined-account aggregation, sync/offline/error presentation, stale/forced refresh,
+  Navigation 3-backed nested lists, filter sheets, and preview-only synthetic records.
 - `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: All seven Accounts board
   states with Room-backed applicant observation, immutable ViewModel state, local
   validation, MeroShare verification feedback, a cached searchable DP picker,

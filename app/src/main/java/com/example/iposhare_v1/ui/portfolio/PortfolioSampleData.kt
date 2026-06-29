@@ -22,7 +22,7 @@ internal fun portfolioSampleState(
     accounts: List<PortfolioAccountUiModel>,
     selectedAccountId: String? = null,
 ): PortfolioUiState {
-    if (accounts.isEmpty()) return PortfolioUiState()
+    if (accounts.isEmpty()) return PortfolioUiState(isApplicantDataReady = true)
 
     val normalizedSelectedId = selectedAccountId?.takeIf { selectedId ->
         accounts.any { account -> account.id == selectedId }
@@ -42,6 +42,7 @@ internal fun portfolioSampleState(
     val concentration = holdings.toConcentration()
 
     return PortfolioUiState(
+        isApplicantDataReady = true,
         accounts = accounts,
         selectedAccountId = normalizedSelectedId,
         summary = portfolioSummary(holdings, applications),
@@ -66,6 +67,9 @@ internal fun portfolioSampleState(
                 ?.coerceAtLeast(0)
                 ?: 0,
         ),
+        cacheState = PortfolioCacheState.Available,
+        holdingCacheState = PortfolioCacheState.Available,
+        isOnline = true,
     )
 }
 

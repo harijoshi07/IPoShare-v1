@@ -216,7 +216,7 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
     generation with cached repository state and per-account sync status. Done.
 16. Connect real Portfolio home and Holdings data, including combined-account
     aggregation, no-cache/loading/offline/error states, last-sync disclosure, and
-    refresh.
+    refresh. Done.
 17. Connect application summaries and visible-card detail loading with placeholders,
     row-level retry, cached details, account labels, and conservative status mapping.
 18. Connect transaction/application activity, remove synthetic production data and
