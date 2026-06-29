@@ -1,0 +1,82 @@
+package com.example.iposhare_v1.domain.model
+
+import kotlinx.datetime.Instant
+
+data class PortfolioAccountSyncStatus(
+    val accountId: PortfolioAccountId,
+    val isRefreshing: Boolean,
+    val lastAttemptAt: Instant?,
+    val lastSuccessfulFullSyncAt: Instant?,
+    val datasets: List<PortfolioDatasetSyncStatus>,
+)
+
+data class PortfolioDatasetSyncStatus(
+    val dataset: PortfolioDataset,
+    val lastSuccessfulSyncAt: Instant?,
+    val failure: PortfolioSyncFailure?,
+)
+
+enum class PortfolioDataset {
+    Holdings,
+    Transactions,
+    CurrentApplications,
+    MigratedApplications,
+}
+
+enum class PortfolioSyncFailure {
+    CredentialsUnavailable,
+    AuthenticationExpired,
+    Network,
+    InvalidResponse,
+    Unknown,
+}
+
+sealed interface PortfolioRefreshPolicy {
+    data object Force : PortfolioRefreshPolicy
+
+    data class IfStale(
+        val maxAgeMillis: Long,
+    ) : PortfolioRefreshPolicy
+}
+
+data class PortfolioRefreshResult(
+    val accounts: List<PortfolioAccountRefreshResult>,
+)
+
+data class PortfolioAccountRefreshResult(
+    val accountId: PortfolioAccountId,
+    val outcome: PortfolioAccountRefreshOutcome,
+    val datasets: List<PortfolioDatasetRefreshResult>,
+)
+
+data class PortfolioDatasetRefreshResult(
+    val dataset: PortfolioDataset,
+    val outcome: PortfolioDatasetRefreshOutcome,
+    val completedAt: Instant?,
+    val failure: PortfolioSyncFailure?,
+)
+
+enum class PortfolioAccountRefreshOutcome {
+    Refreshed,
+    PartiallyRefreshed,
+    Failed,
+    SkippedFresh,
+}
+
+enum class PortfolioDatasetRefreshOutcome {
+    Refreshed,
+    PreservedAfterFailure,
+    SkippedFresh,
+}
+
+sealed interface PortfolioApplicationDetailResult {
+    data class Loaded(
+        val detail: PortfolioApplicationDetail,
+    ) : PortfolioApplicationDetailResult
+
+    data object NotFound : PortfolioApplicationDetailResult
+
+    data class Failed(
+        val failure: PortfolioSyncFailure,
+    ) : PortfolioApplicationDetailResult
+}

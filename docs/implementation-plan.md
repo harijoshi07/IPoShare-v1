@@ -199,6 +199,7 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
 8. Update ADR 0010 with the confirmed portfolio contracts, ignore `*.har`, and remove
    the sensitive capture from the source tree. Done.
 9. Add domain portfolio models, refresh policy/results, and `PortfolioRepository`.
+   Done.
 10. Refactor authentication into a request-scoped internal session provider; reuse it
     for applicant verification without exposing or persisting secrets.
 11. Implement paginated `myPortfolio`, `myShare`, and `myTransaction` DTOs and remote
