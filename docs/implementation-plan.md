@@ -203,7 +203,7 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
 10. Refactor authentication into a request-scoped internal session provider; reuse it
     for applicant verification without exposing or persisting secrets. Done.
 11. Implement paginated `myPortfolio`, `myShare`, and `myTransaction` DTOs and remote
-    sources.
+    sources. Done.
 12. Implement current/migrated application summary and source-specific detail remote
     sources.
 13. Add Room version 5 migration, DAOs, and entities for holdings, transactions,
