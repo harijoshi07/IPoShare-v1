@@ -27,7 +27,9 @@
   open/upcoming Issues catalog, screen-specific mapping, Nepal-date actions,
   search/status filtering, refresh states, and issue card components.
 - `app/src/main/java/com/example/iposhare_v1/ui/results/`: Offline-first Results catalog UI, stale-aware refresh coordination, atomic encrypted saved-account editing, ViewModel-backed capital checks, explicit result-source/error states, and a saved/manual CDSC queue that runs one fresh hidden-WebView captcha session per account without a combined CDSC summary.
-- `app/src/main/java/com/example/iposhare_v1/ui/portfolio/`: Portfolio state 1 pre-login shell.
+- `app/src/main/java/com/example/iposhare_v1/ui/portfolio/`: Portfolio state 1
+  pre-login shell plus immutable UI contracts for the finalized home, nested lists,
+  account selection, filters, and supported MeroShare-derived values.
 - `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: All seven Accounts board
   states with Room-backed applicant observation, immutable ViewModel state, local
   validation, MeroShare verification feedback, a cached searchable DP picker,

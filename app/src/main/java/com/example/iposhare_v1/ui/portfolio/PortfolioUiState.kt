@@ -1,0 +1,55 @@
+package com.example.iposhare_v1.ui.portfolio
+
+internal data class PortfolioUiState(
+    val accounts: List<PortfolioAccountUiModel> = emptyList(),
+    val selectedAccountId: String? = null,
+    val destination: PortfolioDestination = PortfolioDestination.Home,
+    val selectedHomeSection: PortfolioHomeSection = PortfolioHomeSection.Overview,
+    val summary: PortfolioSummaryUiModel? = null,
+    val concentration: List<PortfolioConcentrationUiModel> = emptyList(),
+    val applicationOutcomes: PortfolioApplicationOutcomeSummary? = null,
+    val holdings: List<PortfolioHoldingUiModel> = emptyList(),
+    val applications: List<PortfolioApplicationUiModel> = emptyList(),
+    val activityDays: List<PortfolioActivityDayUiModel> = emptyList(),
+    val applicationFilters: PortfolioApplicationFilters = PortfolioApplicationFilters(),
+    val holdingFilters: PortfolioHoldingFilters = PortfolioHoldingFilters(),
+    val activeSheet: PortfolioSheet? = null,
+    val isRefreshing: Boolean = false,
+    val refreshError: PortfolioRefreshError? = null,
+) {
+    val isPreLogin: Boolean
+        get() = accounts.isEmpty()
+}
+
+internal data class PortfolioApplicationFilters(
+    val accountId: String? = null,
+    val outcome: PortfolioApplicationOutcome? = null,
+)
+
+internal data class PortfolioHoldingFilters(
+    val accountId: String? = null,
+    val sort: PortfolioHoldingSort = PortfolioHoldingSort.ValueHighToLow,
+)
+
+internal enum class PortfolioDestination {
+    Home,
+    Applications,
+    Holdings,
+}
+
+internal enum class PortfolioHomeSection {
+    Overview,
+    Holdings,
+    Applications,
+}
+
+internal enum class PortfolioSheet {
+    ApplicationFilters,
+    HoldingFilters,
+}
+
+internal enum class PortfolioRefreshError {
+    Offline,
+    AuthenticationFailed,
+    SyncFailed,
+}

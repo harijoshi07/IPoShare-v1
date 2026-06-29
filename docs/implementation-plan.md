@@ -20,9 +20,10 @@ Follow `docs/architecture.md` for locked library and architecture choices.
 - Add a Navigation 3 top-level shell with five destinations: Dashboard, Issues, Results, Portfolio, Accounts. Done for the first shell slice with serializable top-level route keys, separate top-level stacks, and short placeholder screens.
 - Next foundation checkpoint: continue translating the static HTML boards into Compose
   screen shells. Dashboard and Issues are catalog-backed, Results states 1-17 are
-  implemented, and Portfolio and Accounts state 1 remain static.
+  implemented, Accounts states 1-7 are repository-backed, and Portfolio state 1
+  remains static.
 - Dashboard's pre-login shell now reads the shared Room public-issue catalog through
-  `DashboardViewModel`; Portfolio and Accounts remain static first-state shells.
+  `DashboardViewModel`; Portfolio remains a static first-state shell.
 - Add Koin setup when the first ViewModel/repository dependency is introduced.
 - Create simple UI model types for each destination before wiring repositories.
 - Keep the first implementation local/fake-data driven so screen structure can be validated quickly.
@@ -173,6 +174,28 @@ adding persistence, repositories, or a ViewModel:
    immutable `AccountsUiState`, and `AccountsViewModel` wiring. Done. Saves now
    authenticate with MeroShare, retrieve `ownDetail.name`, encrypt applicant fields,
    use the cached public DP catalog, and feed saved applicant counts into Dashboard.
+
+Implement the finalized Portfolio boards in exactly one numbered step per agent turn:
+
+1. Record the atomic Portfolio checklist, align stale Accounts documentation, and add
+   Portfolio UI models and immutable state contracts for accounts, supported values,
+   holdings, applications, activity, filters, and nested destinations. Done.
+2. Preserve the pre-login state and implement the static Portfolio home with synthetic
+   board data, account switching, summary metrics, overview sections, and refresh UI.
+3. Add the nested Applications screen, tab navigation, Back handling, and bottom-bar
+   coordination.
+4. Add the nested Holdings screen, tab navigation, Back handling, and bottom-bar
+   coordination.
+5. Add Applications and Holdings filter sheets with account/status/sort selection,
+   reset/apply/cancel behavior, scrim dismissal, and system Back handling.
+6. Replace prototype state with `PortfolioViewModel`, immutable `PortfolioUiState`,
+   saved-applicant observation, and deterministic local filtering/account aggregation.
+7. Analyze sanitized MeroShare captures and record only confirmed portfolio endpoints,
+   request fields, response shapes, and session constraints.
+8. Add request-scoped MeroShare authentication, portfolio repository contracts,
+   remote sources, encrypted credential access, and Room snapshot persistence.
+9. Connect real holdings, transactions, applications, refresh, offline, empty, and
+   failure states without adding unsupported market analytics.
 
 ### Confirmed Result-Check Contracts
 

@@ -195,13 +195,12 @@ Accounts is applicant-first. It includes:
 - One/multiple applicant lists.
 - Applicant edit bottom sheets.
 
-The Compose implementation now covers all seven Accounts board states. Both Add controls
-on the empty Accounts home open the full-screen applicant setup form; Back returns to
-the empty state, and the general bottom navigation is hidden during setup. The DP field
-opens the tall searchable board sheet with local prototype selection and full modal
-dimming. Local prototype saves progress from the one-applicant list and Ready edit sheet
-to the three-applicant list and Update edit sheet. Persistence, validation, repositories,
-and ViewModel wiring are the next Accounts step.
+The Compose implementation covers all seven Accounts board states with
+`AccountsViewModel` and repository wiring. Add and edit operations validate locally,
+authenticate with MeroShare, retrieve the account-holder name, encrypt applicant
+fields, and persist them in Room. The searchable DP picker uses the cached public
+catalog, and saved applicant counts feed Dashboard. Authorization remains
+request-scoped and is not persisted as an app login session.
 
 Saved BOIDs are useful for result checks, but they are secondary and should be created and selected from Results flows rather than shown as a primary Accounts home section.
 
