@@ -222,6 +222,9 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
     Done.
 18. Connect transaction/application activity, remove synthetic production data and
     “Sample data” labeling, and update all continuity documentation. Done.
+19. Align the nested Applications and Holdings screens with the finalized Portfolio
+    HTML boards, including tabs, cards, summary movement, table structure, spacing,
+    shapes, and typography while retaining only confirmed portfolio data. Done.
 
 ### Confirmed Result-Check Contracts
 

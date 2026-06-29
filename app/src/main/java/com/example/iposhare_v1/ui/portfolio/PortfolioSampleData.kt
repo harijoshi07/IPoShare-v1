@@ -84,16 +84,22 @@ internal fun portfolioSampleState(
 internal fun portfolioSummary(
     holdings: List<PortfolioHoldingUiModel>,
     applications: List<PortfolioApplicationUiModel>,
-): PortfolioSummaryUiModel = PortfolioSummaryUiModel(
-    previousCloseValue = holdings
-        .sumOf { it.previousCloseValue.numericPortfolioValue() }
-        .formatNpr(),
-    lastTransactionValue = holdings
-        .sumOf { it.lastTransactionValue.numericPortfolioValue() }
-        .formatNpr(),
-    holdingCount = holdings.size,
-    applicationCount = applications.size,
-)
+): PortfolioSummaryUiModel {
+    val previousValue = holdings.sumOf { it.previousCloseValue.numericPortfolioValue() }
+    val currentValue = holdings.sumOf { it.lastTransactionValue.numericPortfolioValue() }
+    val difference = currentValue - previousValue
+    return PortfolioSummaryUiModel(
+        previousCloseValue = previousValue.formatNpr(),
+        lastTransactionValue = currentValue.formatNpr(),
+        valueChange = difference.formatNpr(),
+        valueDirection = difference.toValueDirection(),
+        upCount = holdings.count { it.valueDirection == PortfolioValueDirection.Up },
+        downCount = holdings.count { it.valueDirection == PortfolioValueDirection.Down },
+        flatCount = holdings.count { it.valueDirection == PortfolioValueDirection.Flat },
+        holdingCount = holdings.size,
+        applicationCount = applications.size,
+    )
+}
 
 internal fun List<PortfolioApplicationUiModel>.toOutcomeSummary() =
     PortfolioApplicationOutcomeSummary(
@@ -131,6 +137,12 @@ internal fun String.numericPortfolioValue(): Long =
 
 private fun Long.formatNpr(): String =
     "Rs ${NumberFormat.getIntegerInstance(Locale("en", "IN")).format(this)}"
+
+private fun Long.toValueDirection(): PortfolioValueDirection = when {
+    this > 0L -> PortfolioValueDirection.Up
+    this < 0L -> PortfolioValueDirection.Down
+    else -> PortfolioValueDirection.Flat
+}
 
 private inline fun <T> List<T>.filterForAccount(
     accountId: String?,

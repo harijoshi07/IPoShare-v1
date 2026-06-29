@@ -134,6 +134,17 @@ internal fun toPortfolioUiState(
             PortfolioSummaryUiModel(
                 previousCloseValue = previousCloseTotal.formatMoney(),
                 lastTransactionValue = lastTransactionTotal.formatMoney(),
+                valueChange = moneyDifference(
+                    previous = previousCloseTotal,
+                    current = lastTransactionTotal,
+                ).formatMoney(),
+                valueDirection = moneyDifference(
+                    previous = previousCloseTotal,
+                    current = lastTransactionTotal,
+                ).toValueDirection(),
+                upCount = homeHoldings.countDirection(PortfolioValueDirection.Up),
+                downCount = homeHoldings.countDirection(PortfolioValueDirection.Down),
+                flatCount = homeHoldings.countDirection(PortfolioValueDirection.Flat),
                 holdingCount = homeHoldings.size,
                 applicationCount = selectedCache.sumOf { it.applications.size },
             )
@@ -151,13 +162,24 @@ internal fun toPortfolioUiState(
         activityEvents = activityPresentation.events,
         activityRangeLabel = activityPresentation.rangeLabel,
         holdingSummary = if (hasFilteredHoldingsCache) {
+            val filteredPreviousTotal = filteredHoldingRecords
+                .sumMoney { it.second.previousCloseValueMinor }
+            val filteredLastTransactionTotal = filteredHoldingRecords
+                .sumMoney { it.second.lastTransactionValueMinor }
             PortfolioSummaryUiModel(
-                previousCloseValue = filteredHoldingRecords
-                    .sumMoney { it.second.previousCloseValueMinor }
-                    .formatMoney(),
-                lastTransactionValue = filteredHoldingRecords
-                    .sumMoney { it.second.lastTransactionValueMinor }
-                    .formatMoney(),
+                previousCloseValue = filteredPreviousTotal.formatMoney(),
+                lastTransactionValue = filteredLastTransactionTotal.formatMoney(),
+                valueChange = moneyDifference(
+                    previous = filteredPreviousTotal,
+                    current = filteredLastTransactionTotal,
+                ).formatMoney(),
+                valueDirection = moneyDifference(
+                    previous = filteredPreviousTotal,
+                    current = filteredLastTransactionTotal,
+                ).toValueDirection(),
+                upCount = filteredHoldingRecords.countDirection(PortfolioValueDirection.Up),
+                downCount = filteredHoldingRecords.countDirection(PortfolioValueDirection.Down),
+                flatCount = filteredHoldingRecords.countDirection(PortfolioValueDirection.Flat),
                 holdingCount = filteredHoldingRecords.size,
                 applicationCount = 0,
             )
@@ -241,7 +263,41 @@ private fun AccountHolding.toUiModel(): PortfolioHoldingUiModel {
         lastTransactionPrice = holding.lastTransactionPriceMinor.formatDecimal(),
         previousCloseValue = holding.previousCloseValueMinor.formatDecimal(),
         lastTransactionValue = holding.lastTransactionValueMinor.formatDecimal(),
+        valueChange = moneyDifference(
+            previous = holding.previousCloseValueMinor,
+            current = holding.lastTransactionValueMinor,
+        ).formatDecimal(),
+        valueDirection = moneyDifference(
+            previous = holding.previousCloseValueMinor,
+            current = holding.lastTransactionValueMinor,
+        ).toValueDirection(),
     )
+}
+
+private fun List<AccountHolding>.countDirection(direction: PortfolioValueDirection): Int =
+    count { (_, holding) ->
+        val difference = moneyDifference(
+            previous = holding.previousCloseValueMinor,
+            current = holding.lastTransactionValueMinor,
+        )
+        difference != null && difference.toValueDirection() == direction
+    }
+
+private fun moneyDifference(previous: Long?, current: Long?): Long? =
+    if (previous == null || current == null) {
+        null
+    } else {
+        try {
+            Math.subtractExact(current, previous)
+        } catch (_: ArithmeticException) {
+            null
+        }
+    }
+
+private fun Long?.toValueDirection(): PortfolioValueDirection = when {
+    this == null || this == 0L -> PortfolioValueDirection.Flat
+    this > 0L -> PortfolioValueDirection.Up
+    else -> PortfolioValueDirection.Down
 }
 
 private fun List<AccountHolding>.toConcentration(): List<PortfolioConcentrationUiModel> {

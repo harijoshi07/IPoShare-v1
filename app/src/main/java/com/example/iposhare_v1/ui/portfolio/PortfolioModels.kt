@@ -112,6 +112,11 @@ internal enum class PortfolioSyncFailureUiModel {
 internal data class PortfolioSummaryUiModel(
     val previousCloseValue: String,
     val lastTransactionValue: String,
+    val valueChange: String,
+    val valueDirection: PortfolioValueDirection,
+    val upCount: Int,
+    val downCount: Int,
+    val flatCount: Int,
     val holdingCount: Int,
     val applicationCount: Int,
 )
@@ -137,7 +142,15 @@ internal data class PortfolioHoldingUiModel(
     val lastTransactionPrice: String,
     val previousCloseValue: String,
     val lastTransactionValue: String,
+    val valueChange: String,
+    val valueDirection: PortfolioValueDirection,
 )
+
+internal enum class PortfolioValueDirection {
+    Up,
+    Down,
+    Flat,
+}
 
 internal data class PortfolioApplicationUiModel(
     val id: PortfolioApplicationUiId,

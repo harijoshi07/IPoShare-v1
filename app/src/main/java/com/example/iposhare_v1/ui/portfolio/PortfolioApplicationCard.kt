@@ -1,11 +1,14 @@
 package com.example.iposhare_v1.ui.portfolio
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -15,7 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.iposhare_v1.ui.theme.IpoSuccess
 import com.example.iposhare_v1.ui.theme.IpoWarning
 
@@ -27,9 +32,13 @@ internal fun PortfolioApplicationCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.82f),
+        ),
+        shadowElevation = 2.dp,
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -38,43 +47,38 @@ internal fun PortfolioApplicationCard(
                 verticalAlignment = Alignment.Top,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(application.companyName, style = PortfolioHeadlineStyle)
                     Text(
-                        text = "${application.symbol} • ${application.audience}",
-                        modifier = Modifier.padding(top = 2.dp),
-                        style = PortfolioBodyStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = application.companyName,
+                        style = PortfolioHeadlineStyle.copy(fontWeight = FontWeight.ExtraBold),
                     )
                     Text(
-                        text = "${application.accountLabel} • ${application.id.source.label}",
-                        modifier = Modifier.padding(top = 2.dp),
-                        style = PortfolioSmallStyle,
+                        text = "${application.symbol} • ${application.audience}",
+                        modifier = Modifier.padding(top = 3.dp),
+                        style = PortfolioBodyStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 PortfolioApplicationBadge(outcome = application.outcome)
             }
-            Column(modifier = Modifier.padding(top = 10.dp)) {
+            Column(
+                modifier = Modifier.padding(top = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 when (application.detailState) {
                     PortfolioApplicationDetailState.Loaded -> {
                         PortfolioApplicationDetail(
                             "Applied units",
-                            application.appliedUnits?.toString() ?: "—",
+                            application.appliedUnits?.toString() ?: "-",
                         )
                         PortfolioApplicationDetail(
                             label = "Allotted units",
-                            value = application.allottedUnits?.toString() ?: "—",
-                        )
-                        PortfolioApplicationDetail(
-                            label = "Amount",
-                            value = application.amount ?: "—",
+                            value = application.allottedUnits?.toString() ?: "-",
                         )
                     }
                     PortfolioApplicationDetailState.NotRequested,
                     PortfolioApplicationDetailState.Loading -> {
                         PortfolioApplicationDetail("Applied units", "Loading…")
                         PortfolioApplicationDetail("Allotted units", "Loading…")
-                        PortfolioApplicationDetail("Amount", "Loading…")
                     }
                     PortfolioApplicationDetailState.Failed -> {
                         Text(
@@ -105,15 +109,28 @@ private fun PortfolioApplicationDetail(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .heightIn(min = 44.dp)
+            .background(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(12.dp),
+            )
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = PortfolioBodyStyle,
+            style = PortfolioPillStyle.copy(fontWeight = FontWeight.ExtraBold),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(value, style = PortfolioPillStyle)
+        Text(
+            text = value,
+            style = PortfolioHeadlineStyle.copy(
+                fontSize = 13.sp,
+                lineHeight = 17.sp,
+                fontWeight = FontWeight.Black,
+            ),
+        )
     }
 }
 
@@ -124,14 +141,17 @@ private fun PortfolioApplicationBadge(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(8.dp),
-        color = outcome.color.copy(alpha = 0.12f),
+        shape = CircleShape,
+        color = Color.Transparent,
         contentColor = outcome.color,
+        border = BorderStroke(1.dp, outcome.color),
     ) {
         Text(
             text = outcome.name,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-            style = PortfolioPillStyle,
+            modifier = Modifier
+                .heightIn(min = 24.dp)
+                .padding(horizontal = 9.dp, vertical = 4.dp),
+            style = PortfolioPillStyle.copy(fontWeight = FontWeight.Black),
         )
     }
 }
@@ -142,10 +162,4 @@ private val PortfolioApplicationOutcome.color: Color
         PortfolioApplicationOutcome.Allotted -> IpoSuccess
         PortfolioApplicationOutcome.Rejected -> PortfolioRejectedColor
         PortfolioApplicationOutcome.Unknown -> Color(0xFF6E685F)
-    }
-
-private val PortfolioApplicationSourceUiModel.label: String
-    get() = when (this) {
-        PortfolioApplicationSourceUiModel.Current -> "Current report"
-        PortfolioApplicationSourceUiModel.Migrated -> "Migrated report"
     }

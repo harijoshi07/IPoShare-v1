@@ -99,17 +99,9 @@ private fun PortfolioHoldingsContent(
         Column(modifier = Modifier.fillMaxSize()) {
             PortfolioNestedTopBar(
                 title = "Holdings",
-                subtitle = uiState.holdingDataSubtitle(
-                    uiState.holdingFilters.accountLabel(uiState.accounts),
-                ),
+                subtitle = uiState.holdingFilters.accountLabel(uiState.accounts),
                 onBack = onBack,
                 onFilterClick = onOpenFilters,
-            )
-            PortfolioSectionTabs(
-                selected = PortfolioHomeSection.Holdings,
-                includeOverview = false,
-                onApplicationsClick = onApplicationsClick,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             )
             AppPullToRefresh(
                 isRefreshing = uiState.isRefreshing,
@@ -122,12 +114,19 @@ private fun PortfolioHoldingsContent(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             start = 16.dp,
-                            top = 8.dp,
+                            top = 12.dp,
                             end = 16.dp,
                             bottom = 16.dp,
                         ),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        item {
+                            PortfolioSectionTabs(
+                                selected = PortfolioHomeSection.Holdings,
+                                includeOverview = false,
+                                onApplicationsClick = onApplicationsClick,
+                            )
+                        }
                         if (!uiState.isOnline || uiState.holdingRefreshError != null) {
                             item {
                                 PortfolioCacheWarning(
@@ -146,10 +145,22 @@ private fun PortfolioHoldingsContent(
                         }
                     }
                 } else {
-                    PortfolioCacheStateContent(
-                        state = uiState.holdingCacheState,
-                        onRefresh = onRefresh,
-                    )
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        PortfolioSectionTabs(
+                            selected = PortfolioHomeSection.Holdings,
+                            includeOverview = false,
+                            onApplicationsClick = onApplicationsClick,
+                            modifier = Modifier.padding(
+                                horizontal = 16.dp,
+                                vertical = 12.dp,
+                            ),
+                        )
+                        PortfolioCacheStateContent(
+                            state = uiState.holdingCacheState,
+                            onRefresh = onRefresh,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }

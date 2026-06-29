@@ -104,9 +104,7 @@ private fun PortfolioApplicationsContent(
         Column(modifier = Modifier.fillMaxSize()) {
             PortfolioNestedTopBar(
                 title = "Applications",
-                subtitle = uiState.applicationDataSubtitle(
-                    uiState.applicationFilters.accountLabel(uiState.accounts),
-                ),
+                subtitle = uiState.applicationFilters.accountLabel(uiState.accounts),
                 onBack = onBack,
                 onFilterClick = onOpenFilters,
             )
@@ -121,7 +119,7 @@ private fun PortfolioApplicationsContent(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             start = 16.dp,
-                            top = 8.dp,
+                            top = 12.dp,
                             end = 16.dp,
                             bottom = 16.dp,
                         ),
@@ -171,7 +169,7 @@ private fun PortfolioApplicationsContent(
                             onHoldingsClick = onHoldingsClick,
                             modifier = Modifier.padding(
                                 horizontal = 16.dp,
-                                vertical = 8.dp,
+                                vertical = 12.dp,
                             ),
                         )
                         PortfolioCacheStateContent(

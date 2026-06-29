@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.iposhare_v1.R
 
 @Composable
@@ -35,7 +36,7 @@ internal fun PortfolioNestedTopBar(
         modifier = modifier
             .fillMaxWidth()
             .height(64.dp)
-            .padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 8.dp),
+            .padding(start = 18.dp, top = 4.dp, end = 18.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -52,7 +53,8 @@ internal fun PortfolioNestedTopBar(
             )
             Text(
                 text = subtitle,
-                style = PortfolioBodyStyle,
+                modifier = Modifier.padding(top = 1.dp),
+                style = PortfolioBodyStyle.copy(lineHeight = 16.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -74,7 +76,7 @@ private fun PortfolioNestedIcon(
     Surface(
         modifier = modifier.size(40.dp),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
         contentColor = MaterialTheme.colorScheme.primary,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
