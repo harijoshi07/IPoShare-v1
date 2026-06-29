@@ -207,7 +207,7 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
 12. Implement current/migrated application summary and source-specific detail remote
     sources. Done.
 13. Add Room version 5 migration, DAOs, and entities for holdings, transactions,
-    applications, sync metadata, and daily valuation snapshots.
+    applications, sync metadata, and daily valuation snapshots. Done.
 14. Implement cache-first repository synchronization: sequential applicants,
     per-dataset replacement, partial-failure preservation, 15-minute stale refresh,
     manual force refresh, and 90-day daily snapshot retention.

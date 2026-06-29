@@ -13,8 +13,15 @@ internal const val IPO_SHARE_DATABASE_NAME = "ipo_share.db"
         SavedApplicantEntity::class,
         DepositoryParticipantEntity::class,
         DepositoryParticipantMetadataEntity::class,
+        PortfolioHoldingEntity::class,
+        PortfolioTransactionEntity::class,
+        PortfolioApplicationEntity::class,
+        PortfolioApplicationDetailEntity::class,
+        PortfolioAccountSyncEntity::class,
+        PortfolioDatasetSyncEntity::class,
+        PortfolioValuationSnapshotEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 internal abstract class IpoShareDatabase : RoomDatabase() {
@@ -25,4 +32,12 @@ internal abstract class IpoShareDatabase : RoomDatabase() {
     abstract fun applicantDao(): ApplicantDao
 
     abstract fun depositoryParticipantDao(): DepositoryParticipantDao
+
+    abstract fun portfolioHoldingDao(): PortfolioHoldingDao
+
+    abstract fun portfolioTransactionDao(): PortfolioTransactionDao
+
+    abstract fun portfolioApplicationDao(): PortfolioApplicationDao
+
+    abstract fun portfolioSyncDao(): PortfolioSyncDao
 }
