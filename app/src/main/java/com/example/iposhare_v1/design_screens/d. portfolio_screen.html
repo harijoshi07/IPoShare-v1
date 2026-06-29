@@ -471,6 +471,17 @@
       color: #fff;
     }
 
+    .metric-link {
+      font: inherit;
+      text-align: left;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .metric-link span {
+      color: var(--primary);
+    }
+
     .metric span,
     .eyebrow {
       display: block;
@@ -518,35 +529,6 @@
       box-shadow: 0 8px 20px rgba(82, 63, 35, .07);
       display: grid;
       gap: 10px;
-    }
-
-    .segmented {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      border: 1px solid var(--outline);
-      border-radius: 999px;
-      overflow: hidden;
-      background: var(--surface);
-    }
-
-    .segment {
-      min-height: 34px;
-      display: grid;
-      place-items: center;
-      color: var(--muted);
-      font-size: 11px;
-      line-height: 15px;
-      font-weight: 900;
-      border-right: 1px solid var(--outline);
-    }
-
-    .segment:last-child {
-      border-right: 0;
-    }
-
-    .segment.active {
-      background: var(--primary-container);
-      color: var(--primary-on);
     }
 
     .launcher-grid {
@@ -1437,7 +1419,7 @@
       <article class="screen">
         <div class="label">
           <strong>2. Portfolio home</strong>
-          <span>Final hybrid overview: summary metrics, segmented modes, value concentration, application outcomes, timeline, and recent activity heatmap.</span>
+          <span>Summary metrics link to nested Holdings and Applications; the overview continues with concentration, outcomes, timeline, and recent activity.</span>
         </div>
         <div class="phone">
           <div class="status-bar">
@@ -1467,13 +1449,8 @@
           <section class="content with-switcher scroll">
             <div class="metric-grid">
               <div class="metric primary"><span>Prev close value</span><strong>Rs 4.82L</strong><small>Last trans Rs 4.71L</small></div>
-              <div class="metric"><span>Holdings</span><strong>18</strong><small>scripts</small></div>
-              <div class="metric"><span>Apps</span><strong>11</strong><small>reports</small></div>
-            </div>
-            <div class="segmented" aria-label="Portfolio view mode">
-              <span class="segment active">Overview</span>
-              <span class="segment">Holdings</span>
-              <span class="segment">Apps</span>
+              <button class="metric metric-link" aria-label="Open holdings"><span>Holdings</span><strong>18</strong><small>scripts</small></button>
+              <button class="metric metric-link" aria-label="Open applications"><span>Apps</span><strong>11</strong><small>reports</small></button>
             </div>
             <article class="panel">
               <div class="section-head"><p class="section-title">Value concentration</p><span class="action">Holdings</span></div>

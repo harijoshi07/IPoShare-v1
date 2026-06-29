@@ -1,6 +1,7 @@
 package com.example.iposhare_v1.ui.portfolio
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,13 +10,17 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.iposhare_v1.ui.theme.IpoSuccess
@@ -26,22 +31,40 @@ internal fun PortfolioTimelineCard(
     applications: List<PortfolioApplicationUiModel>,
     modifier: Modifier = Modifier,
 ) {
+    val railColor = MaterialTheme.colorScheme.outline
     PortfolioPanel(modifier = modifier) {
         PortfolioPanelHeader(title = "Application timeline", action = "Apps")
-        Column(modifier = Modifier.padding(top = 4.dp)) {
+        Column(
+            modifier = Modifier
+                .padding(top = 10.dp)
+                .drawBehind {
+                    val railX = 6.dp.toPx()
+                    drawLine(
+                        color = railColor,
+                        start = Offset(railX, 8.dp.toPx()),
+                        end = Offset(
+                            railX,
+                            size.height - 8.dp.toPx(),
+                        ),
+                        strokeWidth = 2.dp.toPx(),
+                    )
+                },
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             applications.forEach { application ->
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .background(application.outcome.color, CircleShape),
-                    )
+                    Box(modifier = Modifier.width(12.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .size(12.dp)
+                                .background(application.outcome.color, CircleShape)
+                                .border(3.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                        )
+                    }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(application.companyName, style = PortfolioHeadlineStyle)
                         Text(
@@ -50,14 +73,29 @@ internal fun PortfolioTimelineCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Text(
-                        text = application.outcome.label,
-                        style = PortfolioPillStyle,
-                        color = application.outcome.color,
-                    )
+                    TimelineOutcomeBadge(outcome = application.outcome)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TimelineOutcomeBadge(
+    outcome: PortfolioApplicationOutcome,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(8.dp),
+        color = outcome.color.copy(alpha = 0.12f),
+        contentColor = outcome.color,
+    ) {
+        Text(
+            text = outcome.label,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            style = PortfolioPillStyle,
+        )
     }
 }
 

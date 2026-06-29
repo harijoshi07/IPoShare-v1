@@ -181,6 +181,11 @@ Portfolio V1 supports:
 
 Portfolio V1 does not support profit/loss, daily change, live movement, recommendations, watchlists, or external analytics without a future reliable data source.
 
+Portfolio home has no three-way Overview/Holdings/Applications switcher. Its Holdings
+and Apps summary cards open the corresponding nested screens. Application outcomes
+use a stacked distribution with count cards, and the application timeline uses a
+connected status rail with outcome badges.
+
 The Compose home and Holdings screens now render repository-backed MeroShare values,
 including combined-account aggregation, account filtering, oldest-relevant last-sync
 disclosure, pull/toolbar refresh, and cache-preserving offline or partial-failure

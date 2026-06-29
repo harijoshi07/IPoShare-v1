@@ -108,7 +108,7 @@ internal fun PortfolioContent(
                     onRefresh = onRefresh,
                     modifier = Modifier.weight(1f),
                 ) {
-                    if (uiState.cacheState == PortfolioCacheState.Available) {
+                    if (uiState.summary != null) {
                         PortfolioOverview(
                             uiState = uiState,
                             onApplicationsClick = onApplicationsClick,
@@ -116,22 +116,10 @@ internal fun PortfolioContent(
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            PortfolioSectionTabs(
-                                selected = PortfolioHomeSection.Overview,
-                                onApplicationsClick = onApplicationsClick,
-                                onHoldingsClick = onHoldingsClick,
-                                modifier = Modifier.padding(
-                                    horizontal = 16.dp,
-                                    vertical = 8.dp,
-                                ),
-                            )
-                            PortfolioCacheStateContent(
-                                state = uiState.cacheState,
-                                onRefresh = onRefresh,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                        PortfolioCacheStateContent(
+                            state = uiState.cacheState,
+                            onRefresh = onRefresh,
+                        )
                     }
                 }
             }

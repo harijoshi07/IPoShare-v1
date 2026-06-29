@@ -42,10 +42,14 @@ internal fun PortfolioPanelHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = PortfolioHeadlineStyle)
+        Text(
+            text = title.uppercase(),
+            style = PortfolioSmallStyle,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text(
             text = action,
-            style = PortfolioPillStyle,
+            style = PortfolioButtonStyle,
             color = MaterialTheme.colorScheme.primary,
         )
     }
