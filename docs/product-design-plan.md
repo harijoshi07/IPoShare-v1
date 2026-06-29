@@ -181,6 +181,11 @@ Portfolio V1 supports:
 
 Portfolio V1 does not support profit/loss, daily change, live movement, recommendations, watchlists, or external analytics without a future reliable data source.
 
+The Compose implementation now observes verified saved applicants for its pre-login,
+account-switching, Applications, and Holdings states. Portfolio values remain
+deterministic synthetic board data until the confirmed MeroShare contracts, repository,
+and snapshot sync are implemented; the UI must not present those values as live data.
+
 ### Accounts
 
 Accounts is applicant-first. It includes:

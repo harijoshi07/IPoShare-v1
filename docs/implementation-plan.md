@@ -191,6 +191,7 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
    reset/apply/cancel behavior, scrim dismissal, and system Back handling. Done.
 6. Replace prototype state with `PortfolioViewModel`, immutable `PortfolioUiState`,
    saved-applicant observation, and deterministic local filtering/account aggregation.
+   Done.
 7. Analyze sanitized MeroShare captures and record only confirmed portfolio endpoints,
    request fields, response shapes, and session constraints.
 8. Add request-scoped MeroShare authentication, portfolio repository contracts,

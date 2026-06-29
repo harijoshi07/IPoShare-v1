@@ -47,6 +47,7 @@ import com.example.iposhare_v1.domain.repository.DepositoryParticipantRepository
 import com.example.iposhare_v1.domain.result.ResultCheckProviderRegistry
 import com.example.iposhare_v1.ui.dashboard.DashboardViewModel
 import com.example.iposhare_v1.ui.issues.IssuesViewModel
+import com.example.iposhare_v1.ui.portfolio.PortfolioViewModel
 import com.example.iposhare_v1.ui.results.ResultsViewModel
 import com.example.iposhare_v1.ui.accounts.AccountsViewModel
 import org.koin.android.ext.koin.androidContext
@@ -173,6 +174,11 @@ val appModule = module {
             applicantRepository = get(),
             participantRepository = get(),
             connectivityMonitor = get(),
+        )
+    }
+    viewModel {
+        PortfolioViewModel(
+            applicantRepository = get(),
         )
     }
     viewModel {

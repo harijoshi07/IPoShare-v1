@@ -7,26 +7,28 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.iposhare_v1.R
 import com.example.iposhare_v1.ui.theme.IpoSharev1Theme
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun PortfolioScreen(
     onApplicationsClick: () -> Unit,
     onHoldingsClick: () -> Unit,
+    onOpenAccounts: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedAccountId by rememberSaveable { mutableStateOf<String?>(null) }
+    val viewModel = koinViewModel<PortfolioViewModel>()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
     PortfolioContent(
-        uiState = portfolioSampleState(selectedAccountId),
-        onAccountSelected = { selectedAccountId = it },
+        uiState = uiState,
+        onAccountSelected = viewModel::selectHomeAccount,
         onRefresh = {},
-        onOpenAccounts = {},
+        onOpenAccounts = onOpenAccounts,
         onApplicationsClick = onApplicationsClick,
         onHoldingsClick = onHoldingsClick,
         modifier = modifier,
@@ -56,7 +58,7 @@ internal fun PortfolioContent(
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
                 PortfolioTopBar(
-                    subtitle = uiState.selectedAccountLabel,
+                    subtitle = uiState.dataSubtitle(uiState.selectedAccountLabel),
                     iconRes = R.drawable.ic_refresh,
                     iconDescription = "Refresh portfolio",
                     isRefreshing = uiState.isRefreshing,

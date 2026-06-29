@@ -10,12 +10,18 @@ internal data class PortfolioUiState(
     val applicationOutcomes: PortfolioApplicationOutcomeSummary? = null,
     val holdings: List<PortfolioHoldingUiModel> = emptyList(),
     val applications: List<PortfolioApplicationUiModel> = emptyList(),
+    val filteredHoldings: List<PortfolioHoldingUiModel> = emptyList(),
+    val filteredApplications: List<PortfolioApplicationUiModel> = emptyList(),
+    val holdingSummary: PortfolioSummaryUiModel? = null,
     val activityDays: List<PortfolioActivityDayUiModel> = emptyList(),
     val applicationFilters: PortfolioApplicationFilters = PortfolioApplicationFilters(),
     val holdingFilters: PortfolioHoldingFilters = PortfolioHoldingFilters(),
+    val applicationFilterDraft: PortfolioApplicationFilters = PortfolioApplicationFilters(),
+    val holdingFilterDraft: PortfolioHoldingFilters = PortfolioHoldingFilters(),
     val activeSheet: PortfolioSheet? = null,
     val isRefreshing: Boolean = false,
     val refreshError: PortfolioRefreshError? = null,
+    val isSampleData: Boolean = true,
 ) {
     val isPreLogin: Boolean
         get() = accounts.isEmpty()
@@ -26,6 +32,9 @@ internal data class PortfolioUiState(
                 accounts.firstOrNull { account -> account.id == selectedId }?.displayName
             }
             ?: "All accounts"
+
+    fun dataSubtitle(accountLabel: String): String =
+        if (isSampleData) "Sample data • $accountLabel" else accountLabel
 }
 
 internal data class PortfolioApplicationFilters(

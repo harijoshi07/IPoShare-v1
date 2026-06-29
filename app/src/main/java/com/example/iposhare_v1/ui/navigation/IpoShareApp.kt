@@ -121,6 +121,9 @@ fun IpoShareApp() {
                                 onHoldingsClick = {
                                     topLevelBackStack.add(PortfolioHoldingsRoute)
                                 },
+                                onOpenAccounts = {
+                                    topLevelBackStack.addTopLevel(AccountsRoute)
+                                },
                             )
                         }
                         entry<PortfolioApplicationsRoute> {
