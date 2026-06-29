@@ -141,8 +141,10 @@ missing dates or interpret absent cache as zero activity.
 Portfolio remote mapping treats `myShare` as authoritative for detailed balance when
 the valuation endpoint differs. Blank credit/debit transaction sides map to zero, but
 nonblank malformed quantities still reject replacement. Remote timestamp parsing
-accepts ISO offsets with or without a colon. Authenticated HTTP 404 responses from the
-three portfolio-view collection endpoints represent successful empty datasets, not
+accepts ISO offsets with or without a colon. Portfolio requests must pass the
+authenticated profile's demat identifier as a singleton filter list; an empty filter
+can produce a misleading HTTP 404. Authenticated HTTP 404 responses from otherwise
+valid portfolio-view collection requests represent successful empty datasets, not
 sync failures.
 
 ## Connectivity And Offline-First Data

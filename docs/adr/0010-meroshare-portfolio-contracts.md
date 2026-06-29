@@ -43,7 +43,9 @@ map authorization failures through generic authentication-expiry handling.
 ## Valuation And Share Balances
 
 `POST /api/meroShareView/myPortfolio/` accepts `sortBy`, `demat`, `clientCode`,
-`page`, `size`, and `sortAsc`. Its response contains:
+`page`, `size`, and `sortAsc`. `demat` must contain the authenticated profile's
+16-digit demat identifier as a singleton list; an empty list is not an unfiltered
+portfolio request and can return HTTP 404. Its response contains:
 
 - `meroShareMyPortfolio`: rows with `script`, `scriptDesc`, `currentBalance`,
   `lastTransactionPrice`, `previousClosingPrice`,
@@ -66,10 +68,10 @@ detailed-balance value when both sources contain a script; do not reject a compl
 response solely because the valuation endpoint reports a different balance. Replace
 holdings only after both complete responses succeed.
 
-MeroShare returns HTTP 404 for an authenticated account with no collection rows on
-these portfolio-view endpoints. Treat 404 from `myPortfolio`, `myShare`, or
-`myTransaction` as a successful empty dataset; retain normal 404/not-found behavior
-for application-detail requests.
+After a request has supplied its required account filters, MeroShare can return HTTP
+404 for an authenticated account with no collection rows on these portfolio-view
+endpoints. Treat 404 from `myPortfolio`, `myShare`, or `myTransaction` as a successful
+empty dataset; retain normal 404/not-found behavior for application-detail requests.
 
 ## Transactions
 

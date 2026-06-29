@@ -18,24 +18,32 @@ internal class MeroSharePortfolioRemoteSource(
     ): MeroShareRemoteResult<MeroSharePortfolioResponseDto> {
         val clientCode = session.profile.clientCode
             ?: return MeroShareRemoteResult.InvalidResponse
+        val demat = session.profile.demat
+            ?: return MeroShareRemoteResult.InvalidResponse
         return fetchAllMeroSharePages(
+            operation = "myPortfolio",
             fetchPage = { page ->
-                executeMeroShareRequest {
-                    httpClient.post(PORTFOLIO_URL) {
-                        contentType(ContentType.Application.Json)
-                        session.authorize(this)
-                        setBody(
-                            MeroSharePortfolioRequest(
-                                sortBy = SCRIPT_SORT,
-                                demat = emptyList(),
-                                clientCode = clientCode,
-                                page = page,
-                                size = MERO_SHARE_PAGE_SIZE,
-                                sortAsc = true,
-                            ),
-                        )
-                    }
-                }
+                executeMeroShareJsonRequest(
+                    operation = "myPortfolio",
+                    page = page,
+                    request = {
+                        httpClient.post(PORTFOLIO_URL) {
+                            contentType(ContentType.Application.Json)
+                            session.authorize(this)
+                            setBody(
+                                MeroSharePortfolioRequest(
+                                    sortBy = SCRIPT_SORT,
+                                    demat = listOf(demat),
+                                    clientCode = clientCode,
+                                    page = page,
+                                    size = MERO_SHARE_PAGE_SIZE,
+                                    sortAsc = true,
+                                ),
+                            )
+                        }
+                    },
+                    decode = MeroSharePortfolioDecoder::decode,
+                )
             },
             items = MeroSharePortfolioResponseDto::meroShareMyPortfolio,
             totalItems = MeroSharePortfolioResponseDto::totalItems,

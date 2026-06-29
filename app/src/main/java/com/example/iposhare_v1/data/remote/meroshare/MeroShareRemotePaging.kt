@@ -1,13 +1,25 @@
 package com.example.iposhare_v1.data.remote.meroshare
 
+import co.touchlab.kermit.Logger
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 
 internal const val MERO_SHARE_PAGE_SIZE = 200
+private const val MERO_SHARE_REMOTE_LOG_TAG = "MeroShareRemote"
+private val meroShareDiagnosticJson = Json { ignoreUnknownKeys = true }
 
 internal sealed interface MeroShareRemoteResult<out T> {
     data class Success<T>(val value: T) : MeroShareRemoteResult<T>
@@ -45,7 +57,77 @@ internal suspend inline fun <reified T> executeMeroShareRequest(
     }
 }
 
+internal suspend fun <T> executeMeroShareJsonRequest(
+    operation: String,
+    page: Int,
+    request: suspend () -> HttpResponse,
+    decode: (JsonElement) -> T,
+): MeroShareRemoteResult<T> {
+    return try {
+        val response = request()
+        val body = response.bodyAsText()
+        Logger.i(tag = MERO_SHARE_REMOTE_LOG_TAG) {
+            "operation=$operation page=$page status=${response.status.value} " +
+                "contentType=${response.headers[HttpHeaders.ContentType] ?: "missing"} " +
+                "bodyBytes=${body.toByteArray().size}"
+        }
+        when {
+            response.status.value in setOf(401, 403) ->
+                MeroShareRemoteResult.AuthenticationExpired
+            response.status.value == 404 ->
+                MeroShareRemoteResult.NotFound
+            response.status.value !in 200..299 ->
+                MeroShareRemoteResult.HttpFailure
+            else -> decodeMeroShareJson(operation, page, body, decode)
+        }
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: HttpRequestTimeoutException) {
+        MeroShareRemoteResult.NetworkFailure
+    } catch (error: IOException) {
+        MeroShareRemoteResult.NetworkFailure
+    } catch (error: Exception) {
+        Logger.w(tag = MERO_SHARE_REMOTE_LOG_TAG) {
+            "operation=$operation page=$page stage=response exception=${error.javaClass.simpleName}"
+        }
+        MeroShareRemoteResult.InvalidResponse
+    }
+}
+
+private fun <T> decodeMeroShareJson(
+    operation: String,
+    page: Int,
+    body: String,
+    decode: (JsonElement) -> T,
+): MeroShareRemoteResult<T> {
+    val root = try {
+        meroShareDiagnosticJson.parseToJsonElement(body)
+    } catch (error: Exception) {
+        Logger.w(tag = MERO_SHARE_REMOTE_LOG_TAG) {
+            "operation=$operation page=$page stage=json_parse " +
+                "exception=${error.javaClass.simpleName}"
+        }
+        return MeroShareRemoteResult.InvalidResponse
+    }
+    Logger.i(tag = MERO_SHARE_REMOTE_LOG_TAG) {
+        "operation=$operation page=$page stage=json_parse " +
+            "root=${root.jsonStructureDescription()}"
+    }
+    return try {
+        MeroShareRemoteResult.Success(decode(root))
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        Logger.w(tag = MERO_SHARE_REMOTE_LOG_TAG) {
+            "operation=$operation page=$page stage=portfolio_decode " +
+                "exception=${error.javaClass.simpleName}"
+        }
+        MeroShareRemoteResult.InvalidResponse
+    }
+}
+
 internal suspend fun <Page : Any, Item> fetchAllMeroSharePages(
+    operation: String = "paging",
     fetchPage: suspend (page: Int) -> MeroShareRemoteResult<Page>,
     items: (Page) -> List<Item>?,
     totalItems: (Page) -> Int?,
@@ -65,29 +147,82 @@ internal suspend fun <Page : Any, Item> fetchAllMeroSharePages(
             MeroShareRemoteResult.HttpFailure -> return result
             MeroShareRemoteResult.InvalidResponse -> return result
         }
-        val pageItems = items(page) ?: return MeroShareRemoteResult.InvalidResponse
+        val pageItems = items(page) ?: return invalidPagination(
+            operation,
+            pageNumber,
+            "missing_items",
+        )
         val pageTotal = totalItems(page)
             ?.takeIf { total -> total >= 0 }
-            ?: return MeroShareRemoteResult.InvalidResponse
+            ?: return invalidPagination(operation, pageNumber, "invalid_total")
+        Logger.i(tag = MERO_SHARE_REMOTE_LOG_TAG) {
+            "operation=$operation page=$pageNumber decodedRows=${pageItems.size} " +
+                "totalItems=$pageTotal"
+        }
 
         if (expectedTotal == null) {
             expectedTotal = pageTotal
             firstPage = page
         } else if (pageTotal != expectedTotal) {
-            return MeroShareRemoteResult.InvalidResponse
+            return invalidPagination(operation, pageNumber, "total_changed")
         }
 
         allItems += pageItems
         val total = pageTotal
-        if (allItems.size > total) return MeroShareRemoteResult.InvalidResponse
+        if (allItems.size > total) {
+            return invalidPagination(operation, pageNumber, "row_count_exceeds_total")
+        }
         if (allItems.size == total) {
+            Logger.i(tag = MERO_SHARE_REMOTE_LOG_TAG) {
+                "operation=$operation page=$pageNumber pagination=complete " +
+                    "rows=${allItems.size} totalItems=$total"
+            }
             return MeroShareRemoteResult.Success(
-                merge(firstPage ?: return MeroShareRemoteResult.InvalidResponse, allItems),
+                merge(
+                    firstPage
+                        ?: return invalidPagination(operation, pageNumber, "missing_first_page"),
+                    allItems,
+                ),
             )
         }
         if (pageItems.isEmpty() || pageNumber == Int.MAX_VALUE) {
-            return MeroShareRemoteResult.InvalidResponse
+            return invalidPagination(operation, pageNumber, "incomplete_page")
+        }
+        Logger.i(tag = MERO_SHARE_REMOTE_LOG_TAG) {
+            "operation=$operation page=$pageNumber pagination=continue " +
+                "rows=${allItems.size} totalItems=$total"
         }
         pageNumber += 1
+    }
+}
+
+private fun <Page : Any> invalidPagination(
+    operation: String,
+    page: Int,
+    reason: String,
+): MeroShareRemoteResult<Page> {
+    Logger.w(tag = MERO_SHARE_REMOTE_LOG_TAG) {
+        "operation=$operation page=$page pagination=invalid reason=$reason"
+    }
+    return MeroShareRemoteResult.InvalidResponse
+}
+
+private fun JsonElement.jsonStructureDescription(): String = when (this) {
+    is JsonObject -> entries
+        .sortedBy { (key, _) -> key }
+        .joinToString(prefix = "object{", postfix = "}") { (key, value) ->
+            "$key:${value.jsonTypeName()}"
+        }
+    else -> jsonTypeName()
+}
+
+private fun JsonElement.jsonTypeName(): String = when (this) {
+    is JsonObject -> "object"
+    is JsonArray -> "array"
+    JsonNull -> "null"
+    is JsonPrimitive -> when {
+        isString -> "string"
+        booleanOrNull != null -> "boolean"
+        else -> "number"
     }
 }

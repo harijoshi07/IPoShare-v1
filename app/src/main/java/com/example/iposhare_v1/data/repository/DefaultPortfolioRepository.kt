@@ -293,6 +293,10 @@ internal class DefaultPortfolioRepository(
                 return preserveFailure(accountId, PortfolioDataset.Holdings, result, existing)
             }
         }
+        Logger.i(tag = PORTFOLIO_SYNC_LOG_TAG) {
+            "Holdings remote rows portfolio=${portfolio.meroShareMyPortfolio?.size ?: 0} " +
+                "shares=${shares.meroShareDematShare?.size ?: 0}"
+        }
         val completedAt = currentEpochMillis()
         val mapped = PortfolioRemoteMapper.holdings(
             accountId,
@@ -310,7 +314,13 @@ internal class DefaultPortfolioRepository(
                 existing,
             )
         }
+        Logger.i(tag = PORTFOLIO_SYNC_LOG_TAG) {
+            "Holdings mapped rows=${mapped.holdings.size}"
+        }
         holdingDao.replaceHoldings(accountId, mapped.holdings)
+        Logger.i(tag = PORTFOLIO_SYNC_LOG_TAG) {
+            "Holdings cache replaced rows=${mapped.holdings.size}"
+        }
         mapped.valuationSnapshot?.let { syncDao.upsertValuationSnapshot(it) }
         syncDao.deleteValuationSnapshotsBefore(completedAt - SNAPSHOT_RETENTION_MILLIS)
         return recordSuccess(accountId, PortfolioDataset.Holdings, completedAt)
