@@ -217,6 +217,11 @@ Treat HARs as sensitive. Before future HAR analysis, inspect for tokens, cookies
 
 Use HAR files only to understand available endpoints, response fields, data shapes, and product possibilities. Do not copy sensitive values into docs or prototypes.
 
+The updated MeroShare capture confirms authentication, profile lookup, portfolio
+valuation, share balances, transactions, and current/migrated application reports.
+Portfolio remains visibly labeled sample data until those contracts are implemented
+through the atomic sequence in `docs/implementation-plan.md`.
+
 Current prices, daily value change, percentage change, recommendations, and broader insights should be designed only when supported by reliable data sources.
 
 ## Current State

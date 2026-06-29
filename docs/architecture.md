@@ -111,6 +111,17 @@ Networking rules:
   appending a verified missing intermediate before delegating to Android system trust.
   Do not disable hostname verification or trust all certificates.
 
+### MeroShare Portfolio Integration
+
+ADR 0010 records the currently confirmed MeroShare capture boundary. The available
+capture proves request-scoped authentication, profile lookup, portfolio valuation,
+share balances, transactions, and current/migrated application summary and detail
+contracts. Keep all authenticated wire identifiers internal to the data layer and
+follow ADR 0010's pagination, exact-money, merge, and conservative status rules.
+
+Portfolio remains visibly labeled sample data until the confirmed contracts are
+implemented through the atomic Portfolio sequence.
+
 ## Connectivity And Offline-First Data
 
 Expose connectivity through a platform-neutral `ConnectivityMonitor`. The Android implementation may use `ConnectivityManager`, but online means the active network has both internet and validated capabilities.
@@ -217,6 +228,9 @@ Security rules:
 - Applicant create and edit operations must authenticate with MeroShare and retrieve a
   nonblank `ownDetail.name` before writing. Authorization values are request-scoped and
   must never be stored, exposed through domain APIs, or logged.
+- Future portfolio synchronization must authenticate each applicant independently,
+  keep authorization in memory for that sync only, and discard it on completion or
+  failure.
 
 ## KMP And CMP Readiness
 

@@ -193,11 +193,32 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
    saved-applicant observation, and deterministic local filtering/account aggregation.
    Done.
 7. Analyze sanitized MeroShare captures and record only confirmed portfolio endpoints,
-   request fields, response shapes, and session constraints.
-8. Add request-scoped MeroShare authentication, portfolio repository contracts,
-   remote sources, encrypted credential access, and Room snapshot persistence.
-9. Connect real holdings, transactions, applications, refresh, offline, empty, and
-   failure states without adding unsupported market analytics.
+   request fields, response shapes, and session constraints. Done. The initial capture
+   confirmed only authentication/profile/bootstrap behavior; the updated capture adds
+   all Portfolio V1 contracts recorded in ADR 0010.
+8. Update ADR 0010 with the confirmed portfolio contracts, ignore `*.har`, and remove
+   the sensitive capture from the source tree. Done.
+9. Add domain portfolio models, refresh policy/results, and `PortfolioRepository`.
+10. Refactor authentication into a request-scoped internal session provider; reuse it
+    for applicant verification without exposing or persisting secrets.
+11. Implement paginated `myPortfolio`, `myShare`, and `myTransaction` DTOs and remote
+    sources.
+12. Implement current/migrated application summary and source-specific detail remote
+    sources.
+13. Add Room version 5 migration, DAOs, and entities for holdings, transactions,
+    applications, sync metadata, and daily valuation snapshots.
+14. Implement cache-first repository synchronization: sequential applicants,
+    per-dataset replacement, partial-failure preservation, 15-minute stale refresh,
+    manual force refresh, and 90-day daily snapshot retention.
+15. Register repository dependencies and replace synthetic `PortfolioViewModel`
+    generation with cached repository state and per-account sync status.
+16. Connect real Portfolio home and Holdings data, including combined-account
+    aggregation, no-cache/loading/offline/error states, last-sync disclosure, and
+    refresh.
+17. Connect application summaries and visible-card detail loading with placeholders,
+    row-level retry, cached details, account labels, and conservative status mapping.
+18. Connect transaction/application activity, remove synthetic production data and
+    “Sample data” labeling, and update all continuity documentation.
 
 ### Confirmed Result-Check Contracts
 
