@@ -23,14 +23,14 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonPrimitive
 
+private val NepalTimeZone = TimeZone.of("Asia/Kathmandu")
+
 internal data class MappedHoldings(
     val holdings: List<PortfolioHoldingEntity>,
     val valuationSnapshot: PortfolioValuationSnapshotEntity,
 )
 
 internal object PortfolioRemoteMapper {
-    private val nepalTimeZone = TimeZone.of("Asia/Kathmandu")
-
     fun holdings(
         accountId: String,
         portfolio: MeroSharePortfolioResponseDto,
@@ -101,7 +101,7 @@ internal object PortfolioRemoteMapper {
             holdings = entities,
             valuationSnapshot = PortfolioValuationSnapshotEntity(
                 accountId = accountId,
-                nepalDate = recordedAt.toLocalDateTime(nepalTimeZone).date.toString(),
+                nepalDate = recordedAt.toLocalDateTime(NepalTimeZone).date.toString(),
                 recordedAtEpochMillis = capturedAtEpochMillis,
                 previousCloseValueMinor = previousTotal,
                 lastTransactionValueMinor = lastTotal,
@@ -256,10 +256,14 @@ private fun String?.toWholeUnitsOrNull(): Long? {
 
 private fun String?.toInstantOrNull(): Instant? {
     val value = normalizedText() ?: return null
-    return runCatching { Instant.parse(value) }.getOrNull()
-        ?: runCatching { LocalDateTime.parse(value.replace(' ', 'T')).toInstant(nepalTimeZone) }
+    return runCatching<Instant> { Instant.parse(value) }.getOrNull()
+        ?: runCatching<Instant> {
+            LocalDateTime.parse(value.replace(' ', 'T')).toInstant(NepalTimeZone)
+        }
             .getOrNull()
-        ?: runCatching { LocalDate.parse(value).atStartOfDayIn(nepalTimeZone) }.getOrNull()
+        ?: runCatching<Instant> {
+            LocalDate.parse(value).atStartOfDayIn(NepalTimeZone)
+        }.getOrNull()
 }
 
 private fun applicationOutcome(
