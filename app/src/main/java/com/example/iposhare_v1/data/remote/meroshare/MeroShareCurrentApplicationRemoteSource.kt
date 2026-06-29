@@ -29,11 +29,11 @@ internal class MeroShareCurrentApplicationRemoteSource(
                     }
                 }
             },
-            items = MeroShareApplicationSearchResponseDto::object,
+            items = MeroShareApplicationSearchResponseDto::`object`,
             totalItems = MeroShareApplicationSearchResponseDto::totalCount,
             merge = { firstPage, items ->
                 firstPage.copy(
-                    object = items,
+                    `object` = items,
                     totalCount = items.size,
                 )
             },

@@ -28,7 +28,7 @@ internal class MeroShareApplicationDateFilter(
 
 @Serializable
 internal data class MeroShareApplicationSearchResponseDto(
-    val object: List<MeroShareApplicationSummaryDto>? = null,
+    val `object`: List<MeroShareApplicationSummaryDto>? = null,
     val totalCount: Int? = null,
 )
 
