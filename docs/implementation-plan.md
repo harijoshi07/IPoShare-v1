@@ -186,7 +186,7 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
 3. Add the nested Applications screen, tab navigation, Back handling, and bottom-bar
    coordination. Done.
 4. Add the nested Holdings screen, tab navigation, Back handling, and bottom-bar
-   coordination.
+   coordination. Done.
 5. Add Applications and Holdings filter sheets with account/status/sort selection,
    reset/apply/cancel behavior, scrim dismissal, and system Back handling.
 6. Replace prototype state with `PortfolioViewModel`, immutable `PortfolioUiState`,

@@ -93,6 +93,26 @@ private fun sampleConcentration(accountId: String?): List<PortfolioConcentration
 
 private fun sampleHoldings(): List<PortfolioHoldingUiModel> = listOf(
     PortfolioHoldingUiModel(
+        accountId = ACCOUNT_B,
+        symbol = "SAHAS",
+        companyName = "Sahas Urja",
+        balanceUnits = 620,
+        previousClosePrice = "704.50",
+        lastTransactionPrice = "702.00",
+        previousCloseValue = "4,36,790",
+        lastTransactionValue = "4,35,240",
+    ),
+    PortfolioHoldingUiModel(
+        accountId = ACCOUNT_A,
+        symbol = "SKYH",
+        companyName = "Sky Hydro",
+        balanceUnits = 180,
+        previousClosePrice = "421.50",
+        lastTransactionPrice = "420.00",
+        previousCloseValue = "75,870",
+        lastTransactionValue = "75,600",
+    ),
+    PortfolioHoldingUiModel(
         accountId = ACCOUNT_A,
         symbol = "HML",
         companyName = "Himal Micro",
@@ -111,6 +131,16 @@ private fun sampleHoldings(): List<PortfolioHoldingUiModel> = listOf(
         lastTransactionPrice = "360.00",
         previousCloseValue = "54,000",
         lastTransactionValue = "54,000",
+    ),
+    PortfolioHoldingUiModel(
+        accountId = ACCOUNT_B,
+        symbol = "NABIL",
+        companyName = "Nabil Bank",
+        balanceUnits = 90,
+        previousClosePrice = "534.00",
+        lastTransactionPrice = "532.00",
+        previousCloseValue = "48,060",
+        lastTransactionValue = "47,880",
     ),
     PortfolioHoldingUiModel(
         accountId = ACCOUNT_B,

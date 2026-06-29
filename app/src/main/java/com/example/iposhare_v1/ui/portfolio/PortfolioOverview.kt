@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 internal fun PortfolioOverview(
     uiState: PortfolioUiState,
     onApplicationsClick: () -> Unit,
+    onHoldingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -34,6 +35,7 @@ internal fun PortfolioOverview(
         item {
             PortfolioSectionTabs(
                 selected = uiState.selectedHomeSection,
+                onHoldingsClick = onHoldingsClick,
                 onApplicationsClick = onApplicationsClick,
             )
         }

@@ -29,6 +29,16 @@ class TopLevelBackStack<T : NavKey>(startKey: T) {
         updateBackStack()
     }
 
+    fun replaceLast(key: T) {
+        val currentStack = topLevelStacks[topLevelKey] ?: return
+        if (currentStack.size <= 1) {
+            currentStack.add(key)
+        } else {
+            currentStack[currentStack.lastIndex] = key
+        }
+        updateBackStack()
+    }
+
     fun removeLast() {
         if (backStack.size <= 1) return
 

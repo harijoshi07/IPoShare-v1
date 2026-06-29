@@ -25,6 +25,7 @@ import com.example.iposhare_v1.ui.components.AppModalScrimColor
 import com.example.iposhare_v1.ui.dashboard.DashboardScreen
 import com.example.iposhare_v1.ui.issues.IssuesScreen
 import com.example.iposhare_v1.ui.portfolio.PortfolioApplicationsScreen
+import com.example.iposhare_v1.ui.portfolio.PortfolioHoldingsScreen
 import com.example.iposhare_v1.ui.portfolio.PortfolioScreen
 import com.example.iposhare_v1.ui.results.ResultsScreen
 import com.example.iposhare_v1.ui.theme.IpoSharev1Theme
@@ -39,8 +40,10 @@ fun IpoShareApp() {
     var resultsCdscModalActive by remember { mutableStateOf(false) }
     var applicantSetupActive by remember { mutableStateOf(false) }
     var applicantModalActive by remember { mutableStateOf(false) }
-    val portfolioNestedActive =
-        topLevelBackStack.backStack.lastOrNull() is PortfolioApplicationsRoute
+    val portfolioNestedActive = when (topLevelBackStack.backStack.lastOrNull()) {
+        PortfolioApplicationsRoute, PortfolioHoldingsRoute -> true
+        else -> false
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -114,11 +117,25 @@ fun IpoShareApp() {
                                 onApplicationsClick = {
                                     topLevelBackStack.add(PortfolioApplicationsRoute)
                                 },
+                                onHoldingsClick = {
+                                    topLevelBackStack.add(PortfolioHoldingsRoute)
+                                },
                             )
                         }
                         entry<PortfolioApplicationsRoute> {
                             PortfolioApplicationsScreen(
                                 onBack = topLevelBackStack::removeLast,
+                                onHoldingsClick = {
+                                    topLevelBackStack.replaceLast(PortfolioHoldingsRoute)
+                                },
+                            )
+                        }
+                        entry<PortfolioHoldingsRoute> {
+                            PortfolioHoldingsScreen(
+                                onBack = topLevelBackStack::removeLast,
+                                onApplicationsClick = {
+                                    topLevelBackStack.replaceLast(PortfolioApplicationsRoute)
+                                },
                             )
                         }
                         entry<AccountsRoute> {

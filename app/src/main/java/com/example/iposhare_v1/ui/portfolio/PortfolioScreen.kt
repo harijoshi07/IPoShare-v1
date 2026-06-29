@@ -18,6 +18,7 @@ import com.example.iposhare_v1.ui.theme.IpoSharev1Theme
 @Composable
 fun PortfolioScreen(
     onApplicationsClick: () -> Unit,
+    onHoldingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selectedAccountId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -27,6 +28,7 @@ fun PortfolioScreen(
         onRefresh = {},
         onOpenAccounts = {},
         onApplicationsClick = onApplicationsClick,
+        onHoldingsClick = onHoldingsClick,
         modifier = modifier,
     )
 }
@@ -38,6 +40,7 @@ internal fun PortfolioContent(
     onRefresh: () -> Unit,
     onOpenAccounts: () -> Unit,
     onApplicationsClick: () -> Unit,
+    onHoldingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -67,6 +70,7 @@ internal fun PortfolioContent(
                 PortfolioOverview(
                     uiState = uiState,
                     onApplicationsClick = onApplicationsClick,
+                    onHoldingsClick = onHoldingsClick,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -89,6 +93,7 @@ private fun PortfolioHomePreview() {
             onRefresh = {},
             onOpenAccounts = {},
             onApplicationsClick = {},
+            onHoldingsClick = {},
         )
     }
 }
@@ -103,6 +108,7 @@ private fun PortfolioPreLoginPreview() {
             onRefresh = {},
             onOpenAccounts = {},
             onApplicationsClick = {},
+            onHoldingsClick = {},
         )
     }
 }
