@@ -40,6 +40,7 @@ fun IpoShareApp() {
     var resultsCdscModalActive by remember { mutableStateOf(false) }
     var applicantSetupActive by remember { mutableStateOf(false) }
     var applicantModalActive by remember { mutableStateOf(false) }
+    var portfolioFilterSheetActive by remember { mutableStateOf(false) }
     val portfolioNestedActive = when (topLevelBackStack.backStack.lastOrNull()) {
         PortfolioApplicationsRoute, PortfolioHoldingsRoute -> true
         else -> false
@@ -128,6 +129,9 @@ fun IpoShareApp() {
                                 onHoldingsClick = {
                                     topLevelBackStack.replaceLast(PortfolioHoldingsRoute)
                                 },
+                                onFilterSheetActiveChange = { active ->
+                                    portfolioFilterSheetActive = active
+                                },
                             )
                         }
                         entry<PortfolioHoldingsRoute> {
@@ -135,6 +139,9 @@ fun IpoShareApp() {
                                 onBack = topLevelBackStack::removeLast,
                                 onApplicationsClick = {
                                     topLevelBackStack.replaceLast(PortfolioApplicationsRoute)
+                                },
+                                onFilterSheetActiveChange = { active ->
+                                    portfolioFilterSheetActive = active
                                 },
                             )
                         }
@@ -156,7 +163,8 @@ fun IpoShareApp() {
             visible = resultsFilterSheetActive ||
                 resultsCheckSheetActive ||
                 resultsCdscModalActive ||
-                applicantModalActive,
+                applicantModalActive ||
+                portfolioFilterSheetActive,
             color = if (applicantModalActive) {
                 AccountsModalScrimColor
             } else {

@@ -30,8 +30,8 @@
 - `app/src/main/java/com/example/iposhare_v1/ui/portfolio/`: Portfolio state 1
   pre-login shell, static state 2 home with synthetic board data and account switching,
   Navigation 3-backed Applications and Holdings lists with section switching and hidden
-  bottom navigation, plus immutable UI contracts for filters and supported
-  MeroShare-derived values.
+  bottom navigation, local account/status/sort filter sheets with modal system-bar
+  coordination, plus immutable UI contracts for supported MeroShare-derived values.
 - `app/src/main/java/com/example/iposhare_v1/ui/accounts/`: All seven Accounts board
   states with Room-backed applicant observation, immutable ViewModel state, local
   validation, MeroShare verification feedback, a cached searchable DP picker,

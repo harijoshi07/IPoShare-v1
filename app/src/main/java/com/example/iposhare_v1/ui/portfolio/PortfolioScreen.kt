@@ -56,7 +56,7 @@ internal fun PortfolioContent(
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
                 PortfolioTopBar(
-                    subtitle = selectedAccountLabel(uiState),
+                    subtitle = uiState.selectedAccountLabel,
                     iconRes = R.drawable.ic_refresh,
                     iconDescription = "Refresh portfolio",
                     isRefreshing = uiState.isRefreshing,
@@ -77,11 +77,6 @@ internal fun PortfolioContent(
         }
     }
 }
-
-private fun selectedAccountLabel(uiState: PortfolioUiState): String =
-    uiState.selectedAccountId
-        ?.let { selectedId -> uiState.accounts.firstOrNull { it.id == selectedId }?.displayName }
-        ?: "All accounts"
 
 @Preview(showBackground = true)
 @Composable

@@ -19,6 +19,13 @@ internal data class PortfolioUiState(
 ) {
     val isPreLogin: Boolean
         get() = accounts.isEmpty()
+
+    val selectedAccountLabel: String
+        get() = selectedAccountId
+            ?.let { selectedId ->
+                accounts.firstOrNull { account -> account.id == selectedId }?.displayName
+            }
+            ?: "All accounts"
 }
 
 internal data class PortfolioApplicationFilters(

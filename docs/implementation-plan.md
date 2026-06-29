@@ -188,7 +188,7 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
 4. Add the nested Holdings screen, tab navigation, Back handling, and bottom-bar
    coordination. Done.
 5. Add Applications and Holdings filter sheets with account/status/sort selection,
-   reset/apply/cancel behavior, scrim dismissal, and system Back handling.
+   reset/apply/cancel behavior, scrim dismissal, and system Back handling. Done.
 6. Replace prototype state with `PortfolioViewModel`, immutable `PortfolioUiState`,
    saved-applicant observation, and deterministic local filtering/account aggregation.
 7. Analyze sanitized MeroShare captures and record only confirmed portfolio endpoints,
