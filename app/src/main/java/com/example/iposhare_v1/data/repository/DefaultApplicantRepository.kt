@@ -208,7 +208,7 @@ internal class DefaultApplicantRepository(
         id = id,
         name = decrypt(nameCiphertext, nameIv),
         depositoryParticipant = DepositoryParticipant(dpId, dpCode, dpName),
-        username = decrypt(usernameCiphertext, usernameIv),
+        maskedMeroShareId = decrypt(usernameCiphertext, usernameIv).maskUsername(),
         createdAtEpochMillis = createdAtEpochMillis,
         updatedAtEpochMillis = updatedAtEpochMillis,
     )
@@ -223,6 +223,13 @@ private fun ApplicantCredentials.isLocallyValid(): Boolean =
         password.isNotBlank() &&
         crn.isNotBlank() &&
         mpin.matches(Regex("^[0-9]{4}$"))
+
+private fun String.maskUsername(): String = when (length) {
+    0 -> ""
+    1, 2 -> "*".repeat(length)
+    3, 4 -> take(1) + "*".repeat(length - 2) + takeLast(1)
+    else -> take(2) + "*".repeat((length - 4).coerceAtLeast(2)) + takeLast(2)
+}
 
 private fun MeroShareVerificationResult.toMutationResult(): ApplicantMutationResult = when (this) {
     is MeroShareVerificationResult.Verified -> error("Verified is handled by the caller")

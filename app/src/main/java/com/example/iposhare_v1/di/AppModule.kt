@@ -33,6 +33,7 @@ import com.example.iposhare_v1.data.repository.DefaultSavedBoidRepository
 import com.example.iposhare_v1.data.repository.DefaultApplicantRepository
 import com.example.iposhare_v1.data.repository.DefaultDepositoryParticipantRepository
 import com.example.iposhare_v1.data.remote.meroshare.MeroShareCapitalRemoteSource
+import com.example.iposhare_v1.data.remote.meroshare.MeroShareSessionProvider
 import com.example.iposhare_v1.data.remote.meroshare.MeroShareVerificationRemoteSource
 import com.example.iposhare_v1.data.security.AndroidKeystoreApplicantCipher
 import com.example.iposhare_v1.data.security.ApplicantCipher
@@ -76,6 +77,7 @@ val appModule = module {
     single { get<IpoShareDatabase>().applicantDao() }
     single { get<IpoShareDatabase>().depositoryParticipantDao() }
     single { MeroShareCapitalRemoteSource(get()) }
+    single { MeroShareSessionProvider(get()) }
     single { MeroShareVerificationRemoteSource(get()) }
     single { ShareSansarIssueRemoteSource(get()) }
     single { ShareSansarIssueMapper() }

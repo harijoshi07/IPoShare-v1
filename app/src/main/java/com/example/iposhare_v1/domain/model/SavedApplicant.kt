@@ -10,7 +10,7 @@ data class SavedApplicant(
     val id: String,
     val name: String,
     val depositoryParticipant: DepositoryParticipant,
-    val username: String,
+    val maskedMeroShareId: String,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long,
 )

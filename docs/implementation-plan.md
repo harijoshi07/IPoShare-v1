@@ -201,7 +201,7 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
 9. Add domain portfolio models, refresh policy/results, and `PortfolioRepository`.
    Done.
 10. Refactor authentication into a request-scoped internal session provider; reuse it
-    for applicant verification without exposing or persisting secrets.
+    for applicant verification without exposing or persisting secrets. Done.
 11. Implement paginated `myPortfolio`, `myShare`, and `myTransaction` DTOs and remote
     sources.
 12. Implement current/migrated application summary and source-specific detail remote

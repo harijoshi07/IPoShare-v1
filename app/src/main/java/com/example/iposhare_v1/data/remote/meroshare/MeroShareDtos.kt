@@ -3,7 +3,7 @@ package com.example.iposhare_v1.data.remote.meroshare
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class MeroShareAuthRequest(
+internal class MeroShareAuthRequest(
     val clientId: Int,
     val username: String,
     val password: String,
@@ -17,6 +17,10 @@ internal data class MeroShareCapitalDto(
 )
 
 @Serializable
-internal data class MeroShareOwnDetailDto(
+internal class MeroShareOwnDetailDto(
+    val id: Long? = null,
     val name: String? = null,
+    val clientCode: String? = null,
+    val boid: String? = null,
+    val demat: String? = null,
 )

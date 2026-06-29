@@ -61,16 +61,9 @@ internal fun SavedApplicant.toUiModel(): SavedApplicantUiModel {
         initials = initials.ifEmpty { "A" },
         name = name,
         dpName = depositoryParticipant.name,
-        maskedMeroShareId = username.maskUsername(),
+        maskedMeroShareId = maskedMeroShareId,
         badge = "Ready",
         needsUpdate = false,
         mpinValue = "MPIN protected",
     )
-}
-
-private fun String.maskUsername(): String = when (length) {
-    0 -> ""
-    1, 2 -> "*".repeat(length)
-    3, 4 -> take(1) + "*".repeat(length - 2) + takeLast(1)
-    else -> take(2) + "*".repeat((length - 4).coerceAtLeast(2)) + takeLast(2)
 }
