@@ -61,8 +61,15 @@ map authorization failures through generic authentication-expiry handling.
 - `totalItems`.
 
 Merge the two datasets by a normalized `script`. Matches must be unique. Preserve a
-valuation row when no balance-detail row exists. Replace holdings only after both
-complete responses succeed.
+valuation row when no balance-detail row exists. Treat `myShare.currentBalance` as the
+detailed-balance value when both sources contain a script; do not reject a complete
+response solely because the valuation endpoint reports a different balance. Replace
+holdings only after both complete responses succeed.
+
+MeroShare returns HTTP 404 for an authenticated account with no collection rows on
+these portfolio-view endpoints. Treat 404 from `myPortfolio`, `myShare`, or
+`myTransaction` as a successful empty dataset; retain normal 404/not-found behavior
+for application-detail requests.
 
 ## Transactions
 
@@ -75,6 +82,9 @@ complete responses succeed.
 - `totalItems`.
 
 The wire spelling `tranactionQty` is intentional and must remain confined to the DTO.
+An absent, blank, or dash-only credit/debit side represents zero; a nonblank malformed
+quantity still invalidates the complete transaction response. Accept ISO offsets both
+with and without a colon.
 
 ## Current And Migrated Applications
 

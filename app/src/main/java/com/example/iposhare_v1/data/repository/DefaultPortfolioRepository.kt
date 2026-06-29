@@ -1,5 +1,6 @@
 package com.example.iposhare_v1.data.repository
 
+import co.touchlab.kermit.Logger
 import com.example.iposhare_v1.data.local.database.ApplicantDao
 import com.example.iposhare_v1.data.local.database.PortfolioAccountSyncEntity
 import com.example.iposhare_v1.data.local.database.PortfolioApplicationDao
@@ -10,12 +11,15 @@ import com.example.iposhare_v1.data.local.database.PortfolioTransactionDao
 import com.example.iposhare_v1.data.remote.meroshare.MeroShareCurrentApplicationRemoteSource
 import com.example.iposhare_v1.data.remote.meroshare.MeroShareMigratedApplicationRemoteSource
 import com.example.iposhare_v1.data.remote.meroshare.MeroSharePortfolioRemoteSource
+import com.example.iposhare_v1.data.remote.meroshare.MeroSharePortfolioResponseDto
 import com.example.iposhare_v1.data.remote.meroshare.MeroShareRemoteResult
 import com.example.iposhare_v1.data.remote.meroshare.MeroShareSession
 import com.example.iposhare_v1.data.remote.meroshare.MeroShareSessionProvider
 import com.example.iposhare_v1.data.remote.meroshare.MeroShareSessionResult
 import com.example.iposhare_v1.data.remote.meroshare.MeroShareShareRemoteSource
+import com.example.iposhare_v1.data.remote.meroshare.MeroShareShareResponseDto
 import com.example.iposhare_v1.data.remote.meroshare.MeroShareTransactionRemoteSource
+import com.example.iposhare_v1.data.remote.meroshare.MeroShareTransactionResponseDto
 import com.example.iposhare_v1.data.security.ApplicantCipher
 import com.example.iposhare_v1.data.security.EncryptedApplicantValue
 import com.example.iposhare_v1.domain.model.PortfolioAccountId
@@ -42,6 +46,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 
 private const val SNAPSHOT_RETENTION_MILLIS = 90L * 24 * 60 * 60 * 1_000
+private const val PORTFOLIO_SYNC_LOG_TAG = "PortfolioSync"
 
 internal class DefaultPortfolioRepository(
     private val applicantDao: ApplicantDao,
@@ -262,28 +267,51 @@ internal class DefaultPortfolioRepository(
         session: MeroShareSession,
         existing: Map<String, PortfolioDatasetSyncEntity>,
     ): PortfolioDatasetRefreshResult {
-        val portfolio = portfolioSource.fetch(session)
-        if (portfolio !is MeroShareRemoteResult.Success) {
-            return preserveFailure(accountId, PortfolioDataset.Holdings, portfolio, existing)
+        val portfolio = when (val result = portfolioSource.fetch(session)) {
+            is MeroShareRemoteResult.Success -> result.value
+            MeroShareRemoteResult.NotFound -> MeroSharePortfolioResponseDto(
+                meroShareMyPortfolio = emptyList(),
+                totalItems = 0,
+            )
+            else -> {
+                Logger.w(tag = PORTFOLIO_SYNC_LOG_TAG) {
+                    "Holdings portfolio request failed category=${result.toFailure()}"
+                }
+                return preserveFailure(accountId, PortfolioDataset.Holdings, result, existing)
+            }
         }
-        val shares = shareSource.fetch(session)
-        if (shares !is MeroShareRemoteResult.Success) {
-            return preserveFailure(accountId, PortfolioDataset.Holdings, shares, existing)
+        val shares = when (val result = shareSource.fetch(session)) {
+            is MeroShareRemoteResult.Success -> result.value
+            MeroShareRemoteResult.NotFound -> MeroShareShareResponseDto(
+                meroShareDematShare = emptyList(),
+                totalItems = 0,
+            )
+            else -> {
+                Logger.w(tag = PORTFOLIO_SYNC_LOG_TAG) {
+                    "Holdings share request failed category=${result.toFailure()}"
+                }
+                return preserveFailure(accountId, PortfolioDataset.Holdings, result, existing)
+            }
         }
         val completedAt = currentEpochMillis()
         val mapped = PortfolioRemoteMapper.holdings(
             accountId,
-            portfolio.value,
-            shares.value,
+            portfolio,
+            shares,
             completedAt,
-        ) ?: return preserveFailure(
-            accountId,
-            PortfolioDataset.Holdings,
-            MeroShareRemoteResult.InvalidResponse,
-            existing,
-        )
+        ) ?: run {
+            Logger.w(tag = PORTFOLIO_SYNC_LOG_TAG) {
+                "Holdings mapper rejected completed responses"
+            }
+            return preserveFailure(
+                accountId,
+                PortfolioDataset.Holdings,
+                MeroShareRemoteResult.InvalidResponse,
+                existing,
+            )
+        }
         holdingDao.replaceHoldings(accountId, mapped.holdings)
-        syncDao.upsertValuationSnapshot(mapped.valuationSnapshot)
+        mapped.valuationSnapshot?.let { syncDao.upsertValuationSnapshot(it) }
         syncDao.deleteValuationSnapshotsBefore(completedAt - SNAPSHOT_RETENTION_MILLIS)
         return recordSuccess(accountId, PortfolioDataset.Holdings, completedAt)
     }
@@ -293,17 +321,31 @@ internal class DefaultPortfolioRepository(
         session: MeroShareSession,
         existing: Map<String, PortfolioDatasetSyncEntity>,
     ): PortfolioDatasetRefreshResult {
-        val result = transactionSource.fetch(session)
-        if (result !is MeroShareRemoteResult.Success) {
-            return preserveFailure(accountId, PortfolioDataset.Transactions, result, existing)
-        }
-        val mapped = PortfolioRemoteMapper.transactions(accountId, result.value)
-            ?: return preserveFailure(
-                accountId,
-                PortfolioDataset.Transactions,
-                MeroShareRemoteResult.InvalidResponse,
-                existing,
+        val response = when (val result = transactionSource.fetch(session)) {
+            is MeroShareRemoteResult.Success -> result.value
+            MeroShareRemoteResult.NotFound -> MeroShareTransactionResponseDto(
+                transactionView = emptyList(),
+                totalItems = 0,
             )
+            else -> {
+                Logger.w(tag = PORTFOLIO_SYNC_LOG_TAG) {
+                    "Transactions request failed category=${result.toFailure()}"
+                }
+                return preserveFailure(accountId, PortfolioDataset.Transactions, result, existing)
+            }
+        }
+        val mapped = PortfolioRemoteMapper.transactions(accountId, response)
+            ?: run {
+                Logger.w(tag = PORTFOLIO_SYNC_LOG_TAG) {
+                    "Transactions mapper rejected completed response"
+                }
+                return preserveFailure(
+                    accountId,
+                    PortfolioDataset.Transactions,
+                    MeroShareRemoteResult.InvalidResponse,
+                    existing,
+                )
+            }
         val completedAt = currentEpochMillis()
         transactionDao.replaceTransactions(accountId, mapped)
         return recordSuccess(accountId, PortfolioDataset.Transactions, completedAt)

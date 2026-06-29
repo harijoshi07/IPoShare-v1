@@ -138,6 +138,13 @@ come from cached `myTransaction` rows; application events appear only when an
 application detail has a confirmed applied timestamp. The UI does not synthesize
 missing dates or interpret absent cache as zero activity.
 
+Portfolio remote mapping treats `myShare` as authoritative for detailed balance when
+the valuation endpoint differs. Blank credit/debit transaction sides map to zero, but
+nonblank malformed quantities still reject replacement. Remote timestamp parsing
+accepts ISO offsets with or without a colon. Authenticated HTTP 404 responses from the
+three portfolio-view collection endpoints represent successful empty datasets, not
+sync failures.
+
 ## Connectivity And Offline-First Data
 
 Expose connectivity through a platform-neutral `ConnectivityMonitor`. The Android implementation may use `ConnectivityManager`, but online means the active network has both internet and validated capabilities.

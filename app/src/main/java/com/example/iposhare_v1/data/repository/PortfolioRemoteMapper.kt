@@ -27,7 +27,7 @@ private val NepalTimeZone = TimeZone.of("Asia/Kathmandu")
 
 internal data class MappedHoldings(
     val holdings: List<PortfolioHoldingEntity>,
-    val valuationSnapshot: PortfolioValuationSnapshotEntity,
+    val valuationSnapshot: PortfolioValuationSnapshotEntity?,
 )
 
 internal object PortfolioRemoteMapper {
@@ -53,13 +53,6 @@ internal object PortfolioRemoteMapper {
             val companyName = valuation?.scriptDesc.normalizedText()
                 ?: balance?.scriptDesc.normalizedText()
                 ?: return null
-            if (
-                valuation?.currentBalance != null &&
-                balance?.currentBalance != null &&
-                valuation.currentBalance != balance.currentBalance
-            ) {
-                return null
-            }
             val currentUnits = balance?.currentBalance ?: valuation?.currentBalance ?: return null
             if (currentUnits < 0) return null
             PortfolioHoldingEntity(
@@ -91,21 +84,25 @@ internal object PortfolioRemoteMapper {
         val previousTotal = money(
             portfolio.totalValueOfPrevClosingPrice,
             portfolio.totalValueAsOfPreviousClosingPrice,
-        ) ?: entities.sumOfNullable { it.previousCloseValueMinor } ?: return null
+        ) ?: entities.sumOfNullable { it.previousCloseValueMinor }
         val lastTotal = money(
             portfolio.totalValueOfLastTransPrice,
             portfolio.totalValueAsOfLastTransactionPrice,
-        ) ?: entities.sumOfNullable { it.lastTransactionValueMinor } ?: return null
+        ) ?: entities.sumOfNullable { it.lastTransactionValueMinor }
         val recordedAt = Instant.fromEpochMilliseconds(capturedAtEpochMillis)
         return MappedHoldings(
             holdings = entities,
-            valuationSnapshot = PortfolioValuationSnapshotEntity(
-                accountId = accountId,
-                nepalDate = recordedAt.toLocalDateTime(NepalTimeZone).date.toString(),
-                recordedAtEpochMillis = capturedAtEpochMillis,
-                previousCloseValueMinor = previousTotal,
-                lastTransactionValueMinor = lastTotal,
-            ),
+            valuationSnapshot = if (previousTotal != null && lastTotal != null) {
+                PortfolioValuationSnapshotEntity(
+                    accountId = accountId,
+                    nepalDate = recordedAt.toLocalDateTime(NepalTimeZone).date.toString(),
+                    recordedAtEpochMillis = capturedAtEpochMillis,
+                    previousCloseValueMinor = previousTotal,
+                    lastTransactionValueMinor = lastTotal,
+                )
+            } else {
+                null
+            },
         )
     }
 
@@ -121,8 +118,8 @@ internal object PortfolioRemoteMapper {
             val code = row.transCode.normalizedText() ?: return null
             val description = row.historyDesc.normalizedText() ?: return null
             val transactionUnits = row.tranactionQty ?: return null
-            val creditUnits = row.creditQty.toWholeUnitsOrNull() ?: return null
-            val debitUnits = row.debitQty.toWholeUnitsOrNull() ?: return null
+            val creditUnits = row.creditQty.toOptionalWholeUnitsOrNull() ?: return null
+            val debitUnits = row.debitQty.toOptionalWholeUnitsOrNull() ?: return null
             val balance = row.balAfterTrans ?: return null
             if (transactionUnits < 0 || creditUnits < 0 || debitUnits < 0 || balance < 0) {
                 return null
@@ -254,9 +251,19 @@ private fun String?.toWholeUnitsOrNull(): Long? {
     }
 }
 
+private fun String?.toOptionalWholeUnitsOrNull(): Long? {
+    val normalized = this?.trim()
+    if (normalized.isNullOrEmpty() || normalized == "-") return 0L
+    return normalized.toWholeUnitsOrNull()
+}
+
 private fun String?.toInstantOrNull(): Instant? {
     val value = normalizedText() ?: return null
-    return runCatching<Instant> { Instant.parse(value) }.getOrNull()
+    val normalizedOffset = value.replace(
+        Regex("([+-]\\d{2})(\\d{2})$"),
+        "\$1:\$2",
+    )
+    return runCatching<Instant> { Instant.parse(normalizedOffset) }.getOrNull()
         ?: runCatching<Instant> {
             LocalDateTime.parse(value.replace(' ', 'T')).toInstant(NepalTimeZone)
         }
