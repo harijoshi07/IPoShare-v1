@@ -205,7 +205,7 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
 11. Implement paginated `myPortfolio`, `myShare`, and `myTransaction` DTOs and remote
     sources. Done.
 12. Implement current/migrated application summary and source-specific detail remote
-    sources.
+    sources. Done.
 13. Add Room version 5 migration, DAOs, and entities for holdings, transactions,
     applications, sync metadata, and daily valuation snapshots.
 14. Implement cache-first repository synchronization: sequential applicants,

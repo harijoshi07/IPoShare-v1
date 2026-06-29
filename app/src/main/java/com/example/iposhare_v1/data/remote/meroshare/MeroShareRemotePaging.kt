@@ -12,6 +12,7 @@ internal const val MERO_SHARE_PAGE_SIZE = 200
 internal sealed interface MeroShareRemoteResult<out T> {
     data class Success<T>(val value: T) : MeroShareRemoteResult<T>
     data object AuthenticationExpired : MeroShareRemoteResult<Nothing>
+    data object NotFound : MeroShareRemoteResult<Nothing>
     data object NetworkFailure : MeroShareRemoteResult<Nothing>
     data object HttpFailure : MeroShareRemoteResult<Nothing>
     data object InvalidResponse : MeroShareRemoteResult<Nothing>
@@ -25,6 +26,8 @@ internal suspend inline fun <reified T> executeMeroShareRequest(
         when {
             response.status.value in setOf(401, 403) ->
                 MeroShareRemoteResult.AuthenticationExpired
+            response.status.value == 404 ->
+                MeroShareRemoteResult.NotFound
             response.status.value !in 200..299 ->
                 MeroShareRemoteResult.HttpFailure
             else -> MeroShareRemoteResult.Success(response.body())
@@ -57,6 +60,7 @@ internal suspend fun <Page : Any, Item> fetchAllMeroSharePages(
         val page = when (val result = fetchPage(pageNumber)) {
             is MeroShareRemoteResult.Success -> result.value
             MeroShareRemoteResult.AuthenticationExpired -> return result
+            MeroShareRemoteResult.NotFound -> return result
             MeroShareRemoteResult.NetworkFailure -> return result
             MeroShareRemoteResult.HttpFailure -> return result
             MeroShareRemoteResult.InvalidResponse -> return result
