@@ -128,10 +128,20 @@ disclosure, cached rows remain visible during partial/offline failures, and vali
 connectivity gates forced refresh.
 
 Portfolio application summaries render from the current and migrated Room caches.
-Composed application cards request detail through `PortfolioViewModel`; cached detail
-is used first, missing detail renders placeholders, and failures remain row-local with
-explicit retry. Positive received quantity is the only allotment upgrade; rejection,
-pending, and unknown states retain the conservative repository mapping.
+While Applications is composed, `PortfolioViewModel` owns one cancellable progressive
+detail queue. Visible cards receive priority and remaining records continue
+newest-first. The repository authenticates once for each one-account batch of at most
+20 IDs, limits detail work to two concurrent requests, and writes every success to
+Room immediately. Navigation cancels the queue; reopening reconstructs work from the
+cache. Automatic transient retries replace row-level retry controls, and account
+authentication failures are surfaced at screen level.
+
+Cached terminal details are permanent. Pending detail may refresh after 15 minutes
+while its issue is active or within 30 days after closing; older pending detail
+refreshes only with manual Portfolio refresh. Unknown detail refreshes when the
+summary status changes or with manual refresh. Room stores the summary status used
+for each detail fetch so this policy survives process death. Positive received
+quantity remains the only allotment upgrade.
 
 Portfolio activity uses a rolling 33-day Nepal-calendar window. Transaction events
 come from cached `myTransaction` rows; application events appear only when an

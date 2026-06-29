@@ -6,6 +6,9 @@ import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
 import kotlinx.serialization.SerializationException
@@ -26,7 +29,10 @@ internal sealed interface MeroShareRemoteResult<out T> {
     data object AuthenticationExpired : MeroShareRemoteResult<Nothing>
     data object NotFound : MeroShareRemoteResult<Nothing>
     data object NetworkFailure : MeroShareRemoteResult<Nothing>
-    data object HttpFailure : MeroShareRemoteResult<Nothing>
+    data class HttpFailure(
+        val statusCode: Int,
+        val retryAfterMillis: Long?,
+    ) : MeroShareRemoteResult<Nothing>
     data object InvalidResponse : MeroShareRemoteResult<Nothing>
 }
 
@@ -41,7 +47,7 @@ internal suspend inline fun <reified T> executeMeroShareRequest(
             response.status.value == 404 ->
                 MeroShareRemoteResult.NotFound
             response.status.value !in 200..299 ->
-                MeroShareRemoteResult.HttpFailure
+                response.toHttpFailure()
             else -> MeroShareRemoteResult.Success(response.body())
         }
     } catch (error: CancellationException) {
@@ -77,7 +83,7 @@ internal suspend fun <T> executeMeroShareJsonRequest(
             response.status.value == 404 ->
                 MeroShareRemoteResult.NotFound
             response.status.value !in 200..299 ->
-                MeroShareRemoteResult.HttpFailure
+                response.toHttpFailure()
             else -> decodeMeroShareJson(operation, page, body, decode)
         }
     } catch (error: CancellationException) {
@@ -144,7 +150,7 @@ internal suspend fun <Page : Any, Item> fetchAllMeroSharePages(
             MeroShareRemoteResult.AuthenticationExpired -> return result
             MeroShareRemoteResult.NotFound -> return result
             MeroShareRemoteResult.NetworkFailure -> return result
-            MeroShareRemoteResult.HttpFailure -> return result
+            is MeroShareRemoteResult.HttpFailure -> return result
             MeroShareRemoteResult.InvalidResponse -> return result
         }
         val pageItems = items(page) ?: return invalidPagination(
@@ -194,6 +200,28 @@ internal suspend fun <Page : Any, Item> fetchAllMeroSharePages(
         }
         pageNumber += 1
     }
+}
+
+@PublishedApi
+internal fun HttpResponse.toHttpFailure(): MeroShareRemoteResult.HttpFailure =
+    MeroShareRemoteResult.HttpFailure(
+        statusCode = status.value,
+        retryAfterMillis = headers[HttpHeaders.RetryAfter].toRetryAfterMillis(),
+    )
+
+private fun String?.toRetryAfterMillis(nowMillis: Long = System.currentTimeMillis()): Long? {
+    val value = this?.trim()?.takeIf(String::isNotEmpty) ?: return null
+    value.toLongOrNull()?.let { seconds ->
+        return seconds.coerceAtLeast(0).coerceAtMost(Long.MAX_VALUE / 1_000) * 1_000
+    }
+    val formatter = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US).apply {
+        isLenient = false
+        timeZone = TimeZone.getTimeZone("GMT")
+    }
+    return runCatching { formatter.parse(value)?.time }
+        .getOrNull()
+        ?.minus(nowMillis)
+        ?.coerceAtLeast(0)
 }
 
 private fun <Page : Any> invalidPagination(

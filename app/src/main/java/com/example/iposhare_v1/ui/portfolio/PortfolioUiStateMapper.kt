@@ -116,7 +116,11 @@ internal fun toPortfolioUiState(
         filters = applicationFilters,
         detailLoads = local.applicationDetailLoads,
         isRefreshRequested = local.isRefreshRequested,
-        refreshErrorOverride = local.refreshErrorOverride,
+        refreshErrorOverride = if (local.applicationDetailAuthenticationFailed) {
+            PortfolioRefreshError.AuthenticationFailed
+        } else {
+            local.refreshErrorOverride
+        },
         isOnline = isOnline,
     )
     val activityPresentation = portfolioActivityPresentation(
@@ -155,6 +159,7 @@ internal fun toPortfolioUiState(
         topHoldingsConcentrationBasisPoints = homeHoldings.topFiveBasisPoints(),
         holdings = homeUiHoldings,
         applications = applicationPresentation.homeApplications,
+        applicationDetailQueueItems = applicationPresentation.allApplications,
         filteredHoldings = filteredUiHoldings,
         filteredApplications = applicationPresentation.filteredApplications,
         applicationOutcomes = applicationPresentation.outcomes,

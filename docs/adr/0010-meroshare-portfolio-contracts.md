@@ -107,8 +107,25 @@ branch labels, stage/status descriptions, remarks/reasons, issue close date, and
 optional received quantity. Some current details also expose account type, company
 share, and demat fields; these sensitive identifiers stay inside the data layer.
 
-Load application summaries during synchronization. Fetch and cache detail on demand
-for visible cards rather than expanding every summary during refresh.
+Load application summaries during synchronization. Fetch detail through a progressive
+queue only while Applications is open. A repository detail batch contains one account
+and at most 20 IDs, authenticates once, runs at most two detail requests concurrently,
+and persists each successful response immediately. Visible cards move ahead of
+remaining newest-first work; leaving the screen cancels unfinished work.
+
+Retry timeout, connectivity, HTTP 429, and HTTP 5xx failures for four immediate
+attempts with 500 ms, 1.5 s, and 4 s backoff plus jitter, honoring `Retry-After`.
+Requeue exhausted transient failures after 1, 5, and 15 minutes while the screen
+remains open. Reauthenticate once after detail HTTP 401/403 and resume only unfinished
+IDs. Do not repeatedly retry 404, malformed responses, or other non-transient 4xx
+responses. Log only aggregate timing, counts, and failure categories.
+
+Store the summary status used for each cached detail. Never refetch terminal
+`Allotted` or `Rejected` detail. Refresh `Pending` after 15 minutes while active or
+within 30 days after issue close, and afterward only on manual Portfolio refresh.
+Refresh `Unknown` when its summary status changes or on manual refresh. Summary
+replacement preserves detail for retained applications; the existing foreign key
+still removes detail when an application disappears.
 
 ## Pagination And Mapping
 
@@ -130,6 +147,7 @@ for visible cards rather than expanding every summary during refresh.
   and cache-first repository implementation in separate atomic steps.
 - Portfolio production state now renders the confirmed cached contracts; static
   records remain limited to Compose previews.
-- Token refresh and logout remain unconfirmed. An expired or rejected session fails
-  that applicant's refresh without deleting previously cached data.
+- Token refresh and logout remain unconfirmed. One fresh authentication is attempted
+  after a detail authorization failure; a rejected account is reported without
+  deleting previously cached data.
 - New captures require the same sensitive-data scan and must never be committed.

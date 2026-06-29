@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +26,6 @@ import com.example.iposhare_v1.ui.theme.IpoWarning
 @Composable
 internal fun PortfolioApplicationCard(
     application: PortfolioApplicationUiModel,
-    onRetryDetail: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -75,23 +73,24 @@ internal fun PortfolioApplicationCard(
                             value = application.allottedUnits?.toString() ?: "-",
                         )
                     }
-                    PortfolioApplicationDetailState.NotRequested,
+                    PortfolioApplicationDetailState.Queued -> {
+                        PortfolioApplicationDetail("Applied units", "Queued…")
+                        PortfolioApplicationDetail("Allotted units", "Queued…")
+                    }
                     PortfolioApplicationDetailState.Loading -> {
                         PortfolioApplicationDetail("Applied units", "Loading…")
                         PortfolioApplicationDetail("Allotted units", "Loading…")
                     }
-                    PortfolioApplicationDetailState.Failed -> {
+                    PortfolioApplicationDetailState.Retrying -> {
+                        PortfolioApplicationDetail("Applied units", "Retrying…")
+                        PortfolioApplicationDetail("Allotted units", "Retrying…")
+                    }
+                    PortfolioApplicationDetailState.Unavailable -> {
                         Text(
                             text = "Application details are unavailable.",
                             style = PortfolioBodyStyle,
                             color = MaterialTheme.colorScheme.error,
                         )
-                        TextButton(
-                            onClick = onRetryDetail,
-                            modifier = Modifier.align(Alignment.End),
-                        ) {
-                            Text("Retry")
-                        }
                     }
                 }
                 PortfolioApplicationDetail("Status", application.statusDetail)

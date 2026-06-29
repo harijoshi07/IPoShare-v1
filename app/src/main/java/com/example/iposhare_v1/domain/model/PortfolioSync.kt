@@ -71,14 +71,24 @@ enum class PortfolioDatasetRefreshOutcome {
     SkippedFresh,
 }
 
-sealed interface PortfolioApplicationDetailResult {
-    data class Loaded(
-        val detail: PortfolioApplicationDetail,
-    ) : PortfolioApplicationDetailResult
+enum class PortfolioApplicationDetailSyncPolicy {
+    Progressive,
+    ManualRefresh,
+}
 
-    data object NotFound : PortfolioApplicationDetailResult
+data class PortfolioApplicationDetailSyncResult(
+    val outcomes: List<PortfolioApplicationDetailSyncEntry>,
+)
 
-    data class Failed(
-        val failure: PortfolioSyncFailure,
-    ) : PortfolioApplicationDetailResult
+data class PortfolioApplicationDetailSyncEntry(
+    val id: PortfolioApplicationId,
+    val outcome: PortfolioApplicationDetailSyncOutcome,
+)
+
+sealed interface PortfolioApplicationDetailSyncOutcome {
+    data object Cached : PortfolioApplicationDetailSyncOutcome
+    data object Loaded : PortfolioApplicationDetailSyncOutcome
+    data object TransientFailure : PortfolioApplicationDetailSyncOutcome
+    data object AuthenticationFailure : PortfolioApplicationDetailSyncOutcome
+    data object Unavailable : PortfolioApplicationDetailSyncOutcome
 }

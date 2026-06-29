@@ -4,6 +4,8 @@ import co.touchlab.kermit.Logger
 import com.example.iposhare_v1.data.local.database.ApplicantDao
 import com.example.iposhare_v1.data.local.database.PortfolioAccountSyncEntity
 import com.example.iposhare_v1.data.local.database.PortfolioApplicationDao
+import com.example.iposhare_v1.data.local.database.PortfolioApplicationDetailEntity
+import com.example.iposhare_v1.data.local.database.PortfolioApplicationEntity
 import com.example.iposhare_v1.data.local.database.PortfolioDatasetSyncEntity
 import com.example.iposhare_v1.data.local.database.PortfolioHoldingDao
 import com.example.iposhare_v1.data.local.database.PortfolioSyncDao
@@ -25,8 +27,12 @@ import com.example.iposhare_v1.data.security.EncryptedApplicantValue
 import com.example.iposhare_v1.domain.model.PortfolioAccountId
 import com.example.iposhare_v1.domain.model.PortfolioAccountRefreshOutcome
 import com.example.iposhare_v1.domain.model.PortfolioAccountRefreshResult
-import com.example.iposhare_v1.domain.model.PortfolioApplicationDetailResult
+import com.example.iposhare_v1.domain.model.PortfolioApplicationDetailSyncEntry
+import com.example.iposhare_v1.domain.model.PortfolioApplicationDetailSyncOutcome
+import com.example.iposhare_v1.domain.model.PortfolioApplicationDetailSyncPolicy
+import com.example.iposhare_v1.domain.model.PortfolioApplicationDetailSyncResult
 import com.example.iposhare_v1.domain.model.PortfolioApplicationId
+import com.example.iposhare_v1.domain.model.PortfolioApplicationOutcome
 import com.example.iposhare_v1.domain.model.PortfolioApplicationSource
 import com.example.iposhare_v1.domain.model.PortfolioDataset
 import com.example.iposhare_v1.domain.model.PortfolioDatasetRefreshOutcome
@@ -37,16 +43,29 @@ import com.example.iposhare_v1.domain.model.PortfolioSnapshot
 import com.example.iposhare_v1.domain.model.PortfolioSyncFailure
 import com.example.iposhare_v1.domain.repository.PortfolioRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.supervisorScope
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.random.Random
 import kotlin.time.Clock
 
 private const val SNAPSHOT_RETENTION_MILLIS = 90L * 24 * 60 * 60 * 1_000
+private const val APPLICATION_DETAIL_STALE_MILLIS = 15L * 60 * 1_000
+private const val APPLICATION_DETAIL_ACTIVE_WINDOW_MILLIS = 30L * 24 * 60 * 60 * 1_000
+private const val APPLICATION_DETAIL_BATCH_SIZE = 20
+private const val APPLICATION_DETAIL_CONCURRENCY = 2
 private const val PORTFOLIO_SYNC_LOG_TAG = "PortfolioSync"
+private val APPLICATION_DETAIL_RETRY_DELAYS_MILLIS = longArrayOf(500, 1_500, 4_000)
 
 internal class DefaultPortfolioRepository(
     private val applicantDao: ApplicantDao,
@@ -100,57 +119,220 @@ internal class DefaultPortfolioRepository(
         )
     }
 
-    override suspend fun loadApplicationDetail(
-        applicationId: PortfolioApplicationId,
-        forceRefresh: Boolean,
-    ): PortfolioApplicationDetailResult {
-        val accountId = applicationId.accountId.value
-        val source = applicationId.source.name
-        val cached = applicationDao.getDetail(accountId, source, applicationId.remoteId)
-        if (cached != null && !forceRefresh) {
-            return PortfolioApplicationDetailResult.Loaded(cached.toDomain(applicationId))
-        }
-        if (applicationDao.getSummary(accountId, source, applicationId.remoteId) == null) {
-            return PortfolioApplicationDetailResult.NotFound
-        }
-        val credentials = credentials(accountId)
-            ?: return PortfolioApplicationDetailResult.Failed(
-                PortfolioSyncFailure.CredentialsUnavailable,
-            )
-        return try {
-            when (
-                val result = sessionProvider.withSession(
-                    credentials.clientId,
-                    credentials.username,
-                    credentials.password,
-                ) { session ->
-                    when (applicationId.source) {
-                        PortfolioApplicationSource.Current ->
-                            currentApplicationSource.fetchDetail(session, applicationId.remoteId)
-                        PortfolioApplicationSource.Migrated ->
-                            migratedApplicationSource.fetchDetail(session, applicationId.remoteId)
-                    }
+    override suspend fun syncApplicationDetails(
+        ids: List<PortfolioApplicationId>,
+        policy: PortfolioApplicationDetailSyncPolicy,
+    ): PortfolioApplicationDetailSyncResult {
+        val uniqueIds = ids.distinct()
+        require(uniqueIds.size <= APPLICATION_DETAIL_BATCH_SIZE)
+        val accountId = uniqueIds.firstOrNull()?.accountId?.value
+            ?: return PortfolioApplicationDetailSyncResult(emptyList())
+        require(uniqueIds.all { it.accountId.value == accountId })
+
+        val startedAt = currentEpochMillis()
+        val outcomes = linkedMapOf<PortfolioApplicationId, PortfolioApplicationDetailSyncOutcome>()
+        val candidates = uniqueIds.mapNotNull { id ->
+            val summary = applicationDao.getSummary(accountId, id.source.name, id.remoteId)
+            if (summary == null) {
+                outcomes[id] = PortfolioApplicationDetailSyncOutcome.Unavailable
+                null
+            } else {
+                val detail = applicationDao.getDetail(accountId, id.source.name, id.remoteId)
+                if (!detail.requiresRefresh(summary, policy, currentEpochMillis())) {
+                    outcomes[id] = PortfolioApplicationDetailSyncOutcome.Cached
+                    null
+                } else {
+                    ApplicationDetailCandidate(id, summary.statusName)
                 }
+            }
+        }
+        if (candidates.isNotEmpty()) {
+            val credentials = credentials(accountId)
+            if (credentials == null) {
+                candidates.forEach {
+                    outcomes[it.id] = PortfolioApplicationDetailSyncOutcome.AuthenticationFailure
+                }
+            } else {
+                val firstPass = fetchApplicationDetailBatch(credentials, candidates)
+                outcomes.putAll(firstPass.outcomes.filterValues {
+                    it != PortfolioApplicationDetailSyncOutcome.AuthenticationFailure
+                })
+                val expired = candidates.filter { candidate ->
+                    firstPass.shouldReauthenticate &&
+                        firstPass.outcomes[candidate.id] ==
+                        PortfolioApplicationDetailSyncOutcome.AuthenticationFailure
+                }
+                if (expired.isNotEmpty()) {
+                    outcomes.putAll(fetchApplicationDetailBatch(credentials, expired).outcomes)
+                } else {
+                    outcomes.putAll(firstPass.outcomes)
+                }
+            }
+        }
+        val ordered = uniqueIds.map { id ->
+            PortfolioApplicationDetailSyncEntry(
+                id = id,
+                outcome = outcomes[id] ?: PortfolioApplicationDetailSyncOutcome.Unavailable,
+            )
+        }
+        Logger.i(tag = PORTFOLIO_SYNC_LOG_TAG) {
+            val counts = ordered.groupingBy { it.outcome::class.simpleName ?: "Unknown" }
+                .eachCount()
+                .entries
+                .sortedBy { it.key }
+                .joinToString { "${it.key}=${it.value}" }
+            "Application detail batch count=${ordered.size} durationMs=" +
+                "${currentEpochMillis() - startedAt} outcomes=[$counts]"
+        }
+        return PortfolioApplicationDetailSyncResult(ordered)
+    }
+
+    private suspend fun fetchApplicationDetailBatch(
+        credentials: PortfolioCredentials,
+        candidates: List<ApplicationDetailCandidate>,
+    ): ApplicationDetailBatchResult {
+        return try {
+            var attempt = 0
+            var sessionResult = runApplicationDetailSession(credentials, candidates)
+            while (
+                sessionResult == MeroShareSessionResult.NetworkFailure &&
+                attempt < APPLICATION_DETAIL_RETRY_DELAYS_MILLIS.size
             ) {
-                is MeroShareSessionResult.Success -> cacheApplicationDetail(
-                    applicationId,
-                    result.value,
+                delay(detailRetryDelay(attempt, null))
+                attempt += 1
+                sessionResult = runApplicationDetailSession(credentials, candidates)
+            }
+            when (sessionResult) {
+                is MeroShareSessionResult.Success -> ApplicationDetailBatchResult(
+                    outcomes = sessionResult.value,
+                    shouldReauthenticate = sessionResult.value.values.any {
+                        it == PortfolioApplicationDetailSyncOutcome.AuthenticationFailure
+                    },
                 )
                 MeroShareSessionResult.InvalidCredentials,
-                MeroShareSessionResult.AccountBlocked ->
-                    PortfolioApplicationDetailResult.Failed(
-                        PortfolioSyncFailure.AuthenticationExpired,
-                    )
-                MeroShareSessionResult.NetworkFailure ->
-                    PortfolioApplicationDetailResult.Failed(PortfolioSyncFailure.Network)
-                MeroShareSessionResult.InvalidResponse ->
-                    PortfolioApplicationDetailResult.Failed(PortfolioSyncFailure.InvalidResponse)
+                MeroShareSessionResult.AccountBlocked -> ApplicationDetailBatchResult(
+                    outcomes = candidates.associate {
+                        it.id to PortfolioApplicationDetailSyncOutcome.AuthenticationFailure
+                    },
+                    shouldReauthenticate = false,
+                )
+                MeroShareSessionResult.NetworkFailure -> ApplicationDetailBatchResult(
+                    outcomes = candidates.associate {
+                        it.id to PortfolioApplicationDetailSyncOutcome.TransientFailure
+                    },
+                    shouldReauthenticate = false,
+                )
+                MeroShareSessionResult.InvalidResponse -> ApplicationDetailBatchResult(
+                    outcomes = candidates.associate {
+                        it.id to PortfolioApplicationDetailSyncOutcome.Unavailable
+                    },
+                    shouldReauthenticate = false,
+                )
             }
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            PortfolioApplicationDetailResult.Failed(PortfolioSyncFailure.Unknown)
+            ApplicationDetailBatchResult(
+                outcomes = candidates.associate {
+                    it.id to PortfolioApplicationDetailSyncOutcome.Unavailable
+                },
+                shouldReauthenticate = false,
+            )
         }
+    }
+
+    private suspend fun runApplicationDetailSession(
+        credentials: PortfolioCredentials,
+        candidates: List<ApplicationDetailCandidate>,
+    ): MeroShareSessionResult<Map<PortfolioApplicationId, PortfolioApplicationDetailSyncOutcome>> =
+        sessionProvider.withSession(
+            credentials.clientId,
+            credentials.username,
+            credentials.password,
+        ) { session ->
+            val semaphore = Semaphore(APPLICATION_DETAIL_CONCURRENCY)
+            val authenticationExpired = AtomicBoolean(false)
+            supervisorScope {
+                candidates.map { candidate ->
+                    async {
+                        semaphore.withPermit {
+                            val outcome = if (authenticationExpired.get()) {
+                                PortfolioApplicationDetailSyncOutcome.AuthenticationFailure
+                            } else {
+                                try {
+                                    fetchApplicationDetail(session, candidate)
+                                } catch (error: CancellationException) {
+                                    throw error
+                                } catch (_: Exception) {
+                                    PortfolioApplicationDetailSyncOutcome.Unavailable
+                                }
+                            }
+                            if (
+                                outcome ==
+                                PortfolioApplicationDetailSyncOutcome.AuthenticationFailure
+                            ) {
+                                authenticationExpired.set(true)
+                            }
+                            candidate.id to outcome
+                        }
+                    }
+                }.awaitAll().toMap()
+            }
+        }
+
+    private suspend fun fetchApplicationDetail(
+        session: MeroShareSession,
+        candidate: ApplicationDetailCandidate,
+    ): PortfolioApplicationDetailSyncOutcome {
+        repeat(APPLICATION_DETAIL_RETRY_DELAYS_MILLIS.size + 1) { attempt ->
+            val result = when (candidate.id.source) {
+                PortfolioApplicationSource.Current ->
+                    currentApplicationSource.fetchDetail(session, candidate.id.remoteId)
+                PortfolioApplicationSource.Migrated ->
+                    migratedApplicationSource.fetchDetail(session, candidate.id.remoteId)
+            }
+            when (result) {
+                is MeroShareRemoteResult.Success -> {
+                    val entity = PortfolioRemoteMapper.applicationDetail(
+                        accountId = candidate.id.accountId.value,
+                        source = candidate.id.source,
+                        remoteId = candidate.id.remoteId,
+                        summaryStatusAtFetch = candidate.summaryStatus,
+                        response = result.value,
+                        cachedAtEpochMillis = currentEpochMillis(),
+                    ) ?: return PortfolioApplicationDetailSyncOutcome.Unavailable
+                    applicationDao.upsertDetail(entity)
+                    return PortfolioApplicationDetailSyncOutcome.Loaded
+                }
+                MeroShareRemoteResult.AuthenticationExpired ->
+                    return PortfolioApplicationDetailSyncOutcome.AuthenticationFailure
+                MeroShareRemoteResult.NotFound,
+                MeroShareRemoteResult.InvalidResponse ->
+                    return PortfolioApplicationDetailSyncOutcome.Unavailable
+                MeroShareRemoteResult.NetworkFailure -> {
+                    if (attempt == APPLICATION_DETAIL_RETRY_DELAYS_MILLIS.size) {
+                        return PortfolioApplicationDetailSyncOutcome.TransientFailure
+                    }
+                    delay(detailRetryDelay(attempt, null))
+                }
+                is MeroShareRemoteResult.HttpFailure -> {
+                    if (result.statusCode != 429 && result.statusCode !in 500..599) {
+                        return PortfolioApplicationDetailSyncOutcome.Unavailable
+                    }
+                    if (attempt == APPLICATION_DETAIL_RETRY_DELAYS_MILLIS.size) {
+                        return PortfolioApplicationDetailSyncOutcome.TransientFailure
+                    }
+                    delay(detailRetryDelay(attempt, result.retryAfterMillis))
+                }
+            }
+        }
+        return PortfolioApplicationDetailSyncOutcome.TransientFailure
+    }
+
+    private fun detailRetryDelay(attempt: Int, retryAfterMillis: Long?): Long {
+        val configured = APPLICATION_DETAIL_RETRY_DELAYS_MILLIS[attempt]
+        val base = maxOf(configured, retryAfterMillis ?: 0)
+        return base + Random.nextLong(50, 251)
     }
 
     private suspend fun refreshAccount(
@@ -566,26 +748,6 @@ internal class DefaultPortfolioRepository(
         }
     }
 
-    private suspend fun cacheApplicationDetail(
-        id: PortfolioApplicationId,
-        result: MeroShareRemoteResult<com.example.iposhare_v1.data.remote.meroshare.MeroShareApplicationDetailDto>,
-    ): PortfolioApplicationDetailResult = when (result) {
-        is MeroShareRemoteResult.Success -> {
-            val entity = PortfolioRemoteMapper.applicationDetail(
-                id.accountId.value,
-                id.source,
-                id.remoteId,
-                result.value,
-                currentEpochMillis(),
-            ) ?: return PortfolioApplicationDetailResult.Failed(
-                PortfolioSyncFailure.InvalidResponse,
-            )
-            applicationDao.upsertDetail(entity)
-            PortfolioApplicationDetailResult.Loaded(entity.toDomain(id))
-        }
-        MeroShareRemoteResult.NotFound -> PortfolioApplicationDetailResult.NotFound
-        else -> PortfolioApplicationDetailResult.Failed(result.toFailure())
-    }
 }
 
 private data class PortfolioCredentials(
@@ -593,6 +755,43 @@ private data class PortfolioCredentials(
     val username: String,
     val password: String,
 )
+
+private data class ApplicationDetailCandidate(
+    val id: PortfolioApplicationId,
+    val summaryStatus: String,
+)
+
+private data class ApplicationDetailBatchResult(
+    val outcomes: Map<PortfolioApplicationId, PortfolioApplicationDetailSyncOutcome>,
+    val shouldReauthenticate: Boolean,
+)
+
+private fun PortfolioApplicationDetailEntity?.requiresRefresh(
+    summary: PortfolioApplicationEntity,
+    policy: PortfolioApplicationDetailSyncPolicy,
+    now: Long,
+): Boolean {
+    this ?: return true
+    val detailOutcome = runCatching { PortfolioApplicationOutcome.valueOf(outcome) }
+        .getOrDefault(PortfolioApplicationOutcome.Unknown)
+    return when (detailOutcome) {
+        PortfolioApplicationOutcome.Allotted,
+        PortfolioApplicationOutcome.Rejected -> false
+        PortfolioApplicationOutcome.Pending -> {
+            if (policy == PortfolioApplicationDetailSyncPolicy.ManualRefresh) {
+                true
+            } else {
+                val withinActiveWindow = issueClosedAtEpochMillis == null ||
+                    now <= issueClosedAtEpochMillis + APPLICATION_DETAIL_ACTIVE_WINDOW_MILLIS
+                val age = now - cachedAtEpochMillis
+                withinActiveWindow && age >= APPLICATION_DETAIL_STALE_MILLIS
+            }
+        }
+        PortfolioApplicationOutcome.Unknown ->
+            policy == PortfolioApplicationDetailSyncPolicy.ManualRefresh ||
+                summary.statusName != summaryStatusAtFetch
+    }
+}
 
 private fun PortfolioDatasetSyncEntity?.isFresh(
     policy: PortfolioRefreshPolicy,
@@ -612,7 +811,7 @@ private fun MeroShareRemoteResult<*>.toFailure(): PortfolioSyncFailure = when (t
     is MeroShareRemoteResult.Success -> error("Success does not represent a failure")
     MeroShareRemoteResult.AuthenticationExpired -> PortfolioSyncFailure.AuthenticationExpired
     MeroShareRemoteResult.NetworkFailure,
-    MeroShareRemoteResult.HttpFailure -> PortfolioSyncFailure.Network
+    is MeroShareRemoteResult.HttpFailure -> PortfolioSyncFailure.Network
     MeroShareRemoteResult.NotFound,
     MeroShareRemoteResult.InvalidResponse -> PortfolioSyncFailure.InvalidResponse
 }

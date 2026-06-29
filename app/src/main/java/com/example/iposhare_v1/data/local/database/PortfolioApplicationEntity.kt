@@ -84,4 +84,6 @@ internal data class PortfolioApplicationDetailEntity(
     val outcome: String,
     @ColumnInfo(name = "cached_at_epoch_millis")
     val cachedAtEpochMillis: Long,
+    @ColumnInfo(name = "summary_status_at_fetch")
+    val summaryStatusAtFetch: String,
 )

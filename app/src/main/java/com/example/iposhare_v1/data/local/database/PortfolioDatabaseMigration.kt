@@ -178,3 +178,14 @@ internal val MIGRATION_4_5 = object : Migration(4, 5) {
         )
     }
 }
+
+internal val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            """
+            ALTER TABLE `portfolio_application_details`
+            ADD COLUMN `summary_status_at_fetch` TEXT NOT NULL DEFAULT ''
+            """.trimIndent(),
+        )
+    }
+}

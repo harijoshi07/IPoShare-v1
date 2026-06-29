@@ -5,9 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.iposhare_v1.domain.connectivity.ConnectivityMonitor
 import com.example.iposhare_v1.domain.model.PortfolioAccountId
 import com.example.iposhare_v1.domain.model.PortfolioAccountRefreshOutcome
-import com.example.iposhare_v1.domain.model.PortfolioApplicationDetailResult
-import com.example.iposhare_v1.domain.model.PortfolioApplicationId
-import com.example.iposhare_v1.domain.model.PortfolioApplicationSource
 import com.example.iposhare_v1.domain.model.PortfolioRefreshPolicy
 import com.example.iposhare_v1.domain.model.PortfolioSyncFailure
 import com.example.iposhare_v1.domain.model.SavedApplicant
@@ -43,7 +40,8 @@ internal class PortfolioViewModel(
     private val effectChannel = Channel<PortfolioEffect>(Channel.BUFFERED)
     val effects = effectChannel.receiveAsFlow()
     private var refreshJob: Job? = null
-    private val applicationDetailJobs = mutableMapOf<PortfolioApplicationUiId, Job>()
+    private var applicationDetailQueueJob: Job? = null
+    private var applicationsOpen = false
     private var forcedRefreshPending = false
     private val applicantLoad = applicantRepository.observeApplicants()
         .map<List<SavedApplicant>, ApplicantLoad> { ApplicantLoad.Loaded(it) }
@@ -73,6 +71,20 @@ internal class PortfolioViewModel(
         started = SharingStarted.Eagerly,
         initialValue = PortfolioUiState(),
     )
+    private val applicationDetailQueue by lazy {
+        PortfolioApplicationDetailQueue(
+            repository = portfolioRepository,
+            connectivityMonitor = connectivityMonitor,
+            applications = { uiState.value.applicationDetailQueueItems },
+            currentEpochMillis = currentEpochMillis,
+            updateState = ::updateApplicationDetailStates,
+            onAuthenticationFailure = {
+                localState.update {
+                    it.copy(applicationDetailAuthenticationFailed = true)
+                }
+            },
+        )
+    }
 
     init {
         viewModelScope.launch {
@@ -87,6 +99,7 @@ internal class PortfolioViewModel(
             ) { accountIds, isOnline -> accountIds to isOnline }
                 .distinctUntilChanged()
                 .collect { (accountIds, isOnline) ->
+                    applicationDetailQueue.wake()
                     if (accountIds.isNotEmpty() && isOnline) {
                         requestRefresh(
                             accountIds = accountIds,
@@ -94,6 +107,13 @@ internal class PortfolioViewModel(
                             showFailureFeedback = false,
                         )
                     }
+                }
+        }
+        viewModelScope.launch {
+            uiState.map { state -> state.applicationDetailQueueItems.map { it.id } }
+                .distinctUntilChanged()
+                .collect {
+                    if (applicationsOpen) applicationDetailQueue.wake()
                 }
         }
     }
@@ -156,6 +176,7 @@ internal class PortfolioViewModel(
                 activeSheet = null,
             )
         }
+        applicationDetailQueue.wake()
     }
 
     fun openHoldingFilters() {
@@ -200,67 +221,45 @@ internal class PortfolioViewModel(
     }
 
     fun onApplicationVisible(id: PortfolioApplicationUiId) {
-        val application = uiState.value.filteredApplications.firstOrNull { it.id == id }
-            ?: return
-        if (application.detailState != PortfolioApplicationDetailState.NotRequested) return
-        loadApplicationDetail(id, forceRefresh = false)
+        applicationDetailQueue.prioritize(id)
     }
 
-    fun retryApplicationDetail(id: PortfolioApplicationUiId) {
-        loadApplicationDetail(id, forceRefresh = true)
-    }
-
-    private fun loadApplicationDetail(
-        id: PortfolioApplicationUiId,
-        forceRefresh: Boolean,
-    ) {
-        if (applicationDetailJobs[id]?.isActive == true) return
-        if (!connectivityMonitor.hasValidatedInternet()) {
-            localState.update {
-                it.copy(
-                    applicationDetailLoads = it.applicationDetailLoads +
-                        (id to PortfolioApplicationDetailState.Failed),
-                )
+    fun setApplicationsOpen(open: Boolean) {
+        if (applicationsOpen == open) return
+        applicationsOpen = open
+        if (open) {
+            applicationDetailQueueJob = viewModelScope.launch {
+                applicationDetailQueue.run()
             }
-            return
+        } else {
+            applicationDetailQueueJob?.cancel()
+            applicationDetailQueueJob = null
+            applicationDetailQueue.reset()
+            localState.update { it.copy(applicationDetailLoads = emptyMap()) }
         }
-        localState.update {
-            it.copy(
-                applicationDetailLoads = it.applicationDetailLoads +
-                    (id to PortfolioApplicationDetailState.Loading),
+    }
+
+    private fun updateApplicationDetailStates(
+        ids: Collection<PortfolioApplicationUiId>,
+        state: PortfolioApplicationDetailState,
+    ) {
+        if (ids.isEmpty()) return
+        localState.update { current ->
+            current.copy(
+                applicationDetailLoads = current.applicationDetailLoads +
+                    ids.associateWith { state },
             )
         }
-        applicationDetailJobs[id] = viewModelScope.launch {
-            try {
-                val result = portfolioRepository.loadApplicationDetail(
-                    applicationId = PortfolioApplicationId(
-                        accountId = PortfolioAccountId(id.accountId),
-                        source = PortfolioApplicationSource.valueOf(id.source.name),
-                        remoteId = id.remoteId,
-                    ),
-                    forceRefresh = forceRefresh,
-                )
-                if (result !is PortfolioApplicationDetailResult.Loaded) {
-                    localState.update {
-                        it.copy(
-                            applicationDetailLoads = it.applicationDetailLoads +
-                                (id to PortfolioApplicationDetailState.Failed),
-                        )
-                    }
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                localState.update {
-                    it.copy(
-                        applicationDetailLoads = it.applicationDetailLoads +
-                            (id to PortfolioApplicationDetailState.Failed),
-                    )
-                }
-            } finally {
-                applicationDetailJobs.remove(id)
-            }
+    }
+
+    private fun rescanApplicationDetails(manual: Boolean) {
+        if (applicationsOpen) {
+            applicationDetailQueue.requestRescan(manual)
         }
+    }
+
+    private fun onPortfolioRefreshCompleted(policy: PortfolioRefreshPolicy) {
+        rescanApplicationDetails(manual = policy is PortfolioRefreshPolicy.Force)
     }
 
     private fun requestRefresh(
@@ -274,10 +273,15 @@ internal class PortfolioViewModel(
         }
         refreshJob = viewModelScope.launch {
             localState.update {
-                it.copy(isRefreshRequested = true, refreshErrorOverride = null)
+                it.copy(
+                    isRefreshRequested = true,
+                    refreshErrorOverride = null,
+                    applicationDetailAuthenticationFailed = false,
+                )
             }
             try {
                 val result = portfolioRepository.refresh(accountIds, policy)
+                onPortfolioRefreshCompleted(policy)
                 val failures = result.accounts.flatMap { it.datasets }.mapNotNull { it.failure }
                 val hasFailure = result.accounts.any {
                     it.outcome == PortfolioAccountRefreshOutcome.Failed ||
@@ -338,6 +342,7 @@ internal data class PortfolioLocalState(
     val activeSheet: PortfolioSheet? = null,
     val isRefreshRequested: Boolean = false,
     val refreshErrorOverride: PortfolioRefreshError? = null,
+    val applicationDetailAuthenticationFailed: Boolean = false,
     val applicationDetailLoads: Map<
         PortfolioApplicationUiId,
         PortfolioApplicationDetailState,

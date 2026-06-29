@@ -174,10 +174,11 @@ internal data class PortfolioApplicationUiId(
 )
 
 internal enum class PortfolioApplicationDetailState {
-    NotRequested,
+    Queued,
     Loading,
+    Retrying,
     Loaded,
-    Failed,
+    Unavailable,
 }
 
 internal data class PortfolioActivityDayUiModel(

@@ -21,7 +21,7 @@ internal const val IPO_SHARE_DATABASE_NAME = "ipo_share.db"
         PortfolioDatasetSyncEntity::class,
         PortfolioValuationSnapshotEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 internal abstract class IpoShareDatabase : RoomDatabase() {

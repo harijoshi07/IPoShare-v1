@@ -10,6 +10,7 @@ import com.example.iposhare_v1.data.local.database.MIGRATION_1_2
 import com.example.iposhare_v1.data.local.database.MIGRATION_2_3
 import com.example.iposhare_v1.data.local.database.MIGRATION_3_4
 import com.example.iposhare_v1.data.local.database.MIGRATION_4_5
+import com.example.iposhare_v1.data.local.database.MIGRATION_5_6
 import com.example.iposhare_v1.data.mapper.ShareSansarIssueMapper
 import com.example.iposhare_v1.data.network.createHttpClient
 import com.example.iposhare_v1.data.remote.globalime.GLOBAL_IME_RESULT_PROVIDER_REGISTRATION
@@ -77,7 +78,13 @@ val appModule = module {
             IpoShareDatabase::class.java,
             IPO_SHARE_DATABASE_NAME,
         )
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(
+                MIGRATION_1_2,
+                MIGRATION_2_3,
+                MIGRATION_3_4,
+                MIGRATION_4_5,
+                MIGRATION_5_6,
+            )
             .build()
     }
     single { get<IpoShareDatabase>().publicIssueDao() }

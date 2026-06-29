@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -40,6 +41,10 @@ fun PortfolioApplicationsScreen(
     val filterSheetVisible = uiState.activeSheet == PortfolioSheet.ApplicationFilters
     val snackbarHostState = remember { SnackbarHostState() }
 
+    DisposableEffect(viewModel) {
+        viewModel.setApplicationsOpen(true)
+        onDispose { viewModel.setApplicationsOpen(false) }
+    }
     LaunchedEffect(viewModel, snackbarHostState) {
         viewModel.effects.collect { effect ->
             when (effect) {
@@ -66,7 +71,6 @@ fun PortfolioApplicationsScreen(
             onResetFilters = viewModel::resetApplicationFilterDraft,
             onApplyFilters = viewModel::applyApplicationFilters,
             onApplicationVisible = viewModel::onApplicationVisible,
-            onRetryDetail = viewModel::retryApplicationDetail,
             onRefresh = viewModel::refresh,
             modifier = Modifier.fillMaxSize(),
         )
@@ -92,7 +96,6 @@ private fun PortfolioApplicationsContent(
     onResetFilters: () -> Unit,
     onApplyFilters: () -> Unit,
     onApplicationVisible: (PortfolioApplicationUiId) -> Unit,
-    onRetryDetail: (PortfolioApplicationUiId) -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -147,18 +150,10 @@ private fun PortfolioApplicationsContent(
                                     "${application.id.source}:${application.id.remoteId}"
                             },
                         ) { application ->
-                            LaunchedEffect(application.id, application.detailState) {
-                                if (
-                                    application.detailState ==
-                                    PortfolioApplicationDetailState.NotRequested
-                                ) {
-                                    onApplicationVisible(application.id)
-                                }
+                            LaunchedEffect(application.id) {
+                                onApplicationVisible(application.id)
                             }
-                            PortfolioApplicationCard(
-                                application = application,
-                                onRetryDetail = { onRetryDetail(application.id) },
-                            )
+                            PortfolioApplicationCard(application = application)
                         }
                     }
                 } else {
@@ -224,7 +219,6 @@ private fun PortfolioApplicationsPreview() {
             onResetFilters = {},
             onApplyFilters = {},
             onApplicationVisible = {},
-            onRetryDetail = {},
             onRefresh = {},
         )
     }

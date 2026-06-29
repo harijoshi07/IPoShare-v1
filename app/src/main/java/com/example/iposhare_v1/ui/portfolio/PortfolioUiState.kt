@@ -12,6 +12,7 @@ internal data class PortfolioUiState(
     val applicationOutcomes: PortfolioApplicationOutcomeSummary? = null,
     val holdings: List<PortfolioHoldingUiModel> = emptyList(),
     val applications: List<PortfolioApplicationUiModel> = emptyList(),
+    val applicationDetailQueueItems: List<PortfolioApplicationUiModel> = emptyList(),
     val filteredHoldings: List<PortfolioHoldingUiModel> = emptyList(),
     val filteredApplications: List<PortfolioApplicationUiModel> = emptyList(),
     val holdingSummary: PortfolioSummaryUiModel? = null,

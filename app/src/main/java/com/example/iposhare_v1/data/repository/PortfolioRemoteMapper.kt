@@ -180,6 +180,7 @@ internal object PortfolioRemoteMapper {
         accountId: String,
         source: PortfolioApplicationSource,
         remoteId: Long,
+        summaryStatusAtFetch: String,
         response: MeroShareApplicationDetailDto,
         cachedAtEpochMillis: Long,
     ): PortfolioApplicationDetailEntity? {
@@ -209,6 +210,7 @@ internal object PortfolioRemoteMapper {
             reason = (response.reasonOrRemark ?: response.reason).normalizedOptional(),
             outcome = outcome.name,
             cachedAtEpochMillis = cachedAtEpochMillis,
+            summaryStatusAtFetch = summaryStatusAtFetch,
         )
     }
 }

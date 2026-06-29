@@ -225,6 +225,11 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
 19. Align the nested Applications and Holdings screens with the finalized Portfolio
     HTML boards, including tabs, cards, summary movement, table structure, spacing,
     shapes, and typography while retaining only confirmed portfolio data. Done.
+20. Replace per-card application-detail authentication/jobs with a Room-first,
+    lifecycle-bound progressive queue: one account and at most 20 IDs per session,
+    two concurrent detail requests, visible-card priority, bounded automatic retry
+    and reauthentication, durable per-detail writes, status-aware freshness, Room
+    version 6 migration, and screen-level authentication failure. Done.
 
 ### Confirmed Result-Check Contracts
 

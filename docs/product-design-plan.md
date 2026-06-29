@@ -191,10 +191,11 @@ activity lists recent application summaries below its calendar grid.
 The Compose home and Holdings screens now render repository-backed MeroShare values,
 including combined-account aggregation, account filtering, oldest-relevant last-sync
 disclosure, pull/toolbar refresh, and cache-preserving offline or partial-failure
-states. Synthetic records are preview-only. Applications and activity are connected
-incrementally: current/migrated application summaries and visible-card cached detail
-loading are now connected, while transaction/application activity remains the final
-atomic implementation step.
+states. Synthetic records are preview-only. Applications render cached summaries
+immediately, then fill missing or stale detail progressively while the nested screen
+is open. Visible cards move ahead of background rows; queued, loading, retrying, and
+unavailable states remain inline without manual row retry. Successful detail remains
+available offline, while account authentication failure is disclosed at screen level.
 
 ### Accounts
 

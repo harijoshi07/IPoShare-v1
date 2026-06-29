@@ -9,6 +9,7 @@ import kotlinx.datetime.toLocalDateTime
 private val NepalTimeZone = TimeZone.of("Asia/Kathmandu")
 
 internal data class PortfolioApplicationPresentation(
+    val allApplications: List<PortfolioApplicationUiModel>,
     val homeApplications: List<PortfolioApplicationUiModel>,
     val filteredApplications: List<PortfolioApplicationUiModel>,
     val outcomes: PortfolioApplicationOutcomeSummary?,
@@ -72,6 +73,7 @@ internal fun portfolioApplicationPresentation(
         else -> PortfolioCacheState.Loading
     }
     return PortfolioApplicationPresentation(
+        allApplications = allApplications,
         homeApplications = homeApplications,
         filteredApplications = filteredApplications,
         outcomes = homeApplications.toCachedOutcomeSummary(),
@@ -91,7 +93,7 @@ private fun PortfolioCachedApplicationUiModel.toUiModel(
     val detailState = if (cachedDetail != null) {
         PortfolioApplicationDetailState.Loaded
     } else {
-        detailLoads[uiId] ?: PortfolioApplicationDetailState.NotRequested
+        detailLoads[uiId] ?: PortfolioApplicationDetailState.Queued
     }
     return PortfolioApplicationUiModel(
         id = uiId,

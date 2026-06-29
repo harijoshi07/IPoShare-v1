@@ -108,6 +108,6 @@ internal fun MeroShareRemoteResult<MeroShareApplicationDetailDto>.requireApplica
     MeroShareRemoteResult.AuthenticationExpired -> this
     MeroShareRemoteResult.NotFound -> this
     MeroShareRemoteResult.NetworkFailure -> this
-    MeroShareRemoteResult.HttpFailure -> this
+    is MeroShareRemoteResult.HttpFailure -> this
     MeroShareRemoteResult.InvalidResponse -> this
 }

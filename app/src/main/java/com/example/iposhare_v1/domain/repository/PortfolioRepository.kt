@@ -1,7 +1,8 @@
 package com.example.iposhare_v1.domain.repository
 
 import com.example.iposhare_v1.domain.model.PortfolioAccountId
-import com.example.iposhare_v1.domain.model.PortfolioApplicationDetailResult
+import com.example.iposhare_v1.domain.model.PortfolioApplicationDetailSyncPolicy
+import com.example.iposhare_v1.domain.model.PortfolioApplicationDetailSyncResult
 import com.example.iposhare_v1.domain.model.PortfolioApplicationId
 import com.example.iposhare_v1.domain.model.PortfolioRefreshPolicy
 import com.example.iposhare_v1.domain.model.PortfolioRefreshResult
@@ -16,8 +17,8 @@ interface PortfolioRepository {
         policy: PortfolioRefreshPolicy,
     ): PortfolioRefreshResult
 
-    suspend fun loadApplicationDetail(
-        applicationId: PortfolioApplicationId,
-        forceRefresh: Boolean = false,
-    ): PortfolioApplicationDetailResult
+    suspend fun syncApplicationDetails(
+        ids: List<PortfolioApplicationId>,
+        policy: PortfolioApplicationDetailSyncPolicy,
+    ): PortfolioApplicationDetailSyncResult
 }
