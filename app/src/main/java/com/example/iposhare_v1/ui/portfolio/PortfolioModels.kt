@@ -66,6 +66,7 @@ internal data class PortfolioCachedApplicationDetailUiModel(
     val statusDescription: String?,
     val remarks: String?,
     val reason: String?,
+    val outcome: PortfolioCachedApplicationOutcomeUiModel,
 )
 
 internal enum class PortfolioApplicationSourceUiModel {
@@ -124,6 +125,7 @@ internal data class PortfolioApplicationOutcomeSummary(
     val pendingCount: Int,
     val allottedCount: Int,
     val rejectedCount: Int,
+    val unknownCount: Int = 0,
 )
 
 internal data class PortfolioHoldingUiModel(
@@ -138,15 +140,32 @@ internal data class PortfolioHoldingUiModel(
 )
 
 internal data class PortfolioApplicationUiModel(
+    val id: PortfolioApplicationUiId,
     val accountId: String,
+    val accountLabel: String,
     val companyName: String,
     val symbol: String,
     val audience: String,
-    val appliedUnits: Long,
+    val appliedUnits: Long?,
     val allottedUnits: Long?,
+    val amount: String?,
     val statusDetail: String,
     val outcome: PortfolioApplicationOutcome,
+    val detailState: PortfolioApplicationDetailState,
 )
+
+internal data class PortfolioApplicationUiId(
+    val accountId: String,
+    val source: PortfolioApplicationSourceUiModel,
+    val remoteId: Long,
+)
+
+internal enum class PortfolioApplicationDetailState {
+    NotRequested,
+    Loading,
+    Loaded,
+    Failed,
+}
 
 internal data class PortfolioActivityDayUiModel(
     val id: String,
@@ -160,6 +179,7 @@ internal enum class PortfolioApplicationOutcome {
     Pending,
     Allotted,
     Rejected,
+    Unknown,
 }
 
 internal enum class PortfolioActivityIntensity {

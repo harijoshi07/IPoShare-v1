@@ -104,9 +104,11 @@ internal fun PortfolioActivityCard(
 
 private val PortfolioApplicationUiModel.timelineDetail: String
     get() = when (outcome) {
-        PortfolioApplicationOutcome.Pending -> "$appliedUnits units • $statusDetail"
-        PortfolioApplicationOutcome.Allotted -> "$appliedUnits applied • $allottedUnits received"
+        PortfolioApplicationOutcome.Pending -> "${appliedUnits ?: "—"} units • $statusDetail"
+        PortfolioApplicationOutcome.Allotted ->
+            "${appliedUnits ?: "—"} applied • ${allottedUnits ?: "—"} received"
         PortfolioApplicationOutcome.Rejected -> "Report detail has reason"
+        PortfolioApplicationOutcome.Unknown -> statusDetail
     }
 
 private val PortfolioApplicationOutcome.label: String
@@ -117,6 +119,7 @@ private val PortfolioApplicationOutcome.color: Color
         PortfolioApplicationOutcome.Pending -> IpoWarning
         PortfolioApplicationOutcome.Allotted -> IpoSuccess
         PortfolioApplicationOutcome.Rejected -> PortfolioRejectedColor
+        PortfolioApplicationOutcome.Unknown -> Color(0xFF6E685F)
     }
 
 private val PortfolioActivityIntensity.color: Color

@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.iposhare_v1.domain.connectivity.ConnectivityMonitor
 import com.example.iposhare_v1.domain.model.PortfolioAccountId
 import com.example.iposhare_v1.domain.model.PortfolioAccountRefreshOutcome
+import com.example.iposhare_v1.domain.model.PortfolioApplicationDetailResult
+import com.example.iposhare_v1.domain.model.PortfolioApplicationId
+import com.example.iposhare_v1.domain.model.PortfolioApplicationSource
 import com.example.iposhare_v1.domain.model.PortfolioRefreshPolicy
 import com.example.iposhare_v1.domain.model.PortfolioSyncFailure
 import com.example.iposhare_v1.domain.model.SavedApplicant
@@ -36,6 +39,7 @@ internal class PortfolioViewModel(
     private val effectChannel = Channel<PortfolioEffect>(Channel.BUFFERED)
     val effects = effectChannel.receiveAsFlow()
     private var refreshJob: Job? = null
+    private val applicationDetailJobs = mutableMapOf<PortfolioApplicationUiId, Job>()
     private var forcedRefreshPending = false
     private val applicantLoad = applicantRepository.observeApplicants()
         .map<List<SavedApplicant>, ApplicantLoad> { ApplicantLoad.Loaded(it) }
@@ -190,6 +194,70 @@ internal class PortfolioViewModel(
         localState.update { it.copy(activeSheet = null) }
     }
 
+    fun onApplicationVisible(id: PortfolioApplicationUiId) {
+        val application = uiState.value.filteredApplications.firstOrNull { it.id == id }
+            ?: return
+        if (application.detailState != PortfolioApplicationDetailState.NotRequested) return
+        loadApplicationDetail(id, forceRefresh = false)
+    }
+
+    fun retryApplicationDetail(id: PortfolioApplicationUiId) {
+        loadApplicationDetail(id, forceRefresh = true)
+    }
+
+    private fun loadApplicationDetail(
+        id: PortfolioApplicationUiId,
+        forceRefresh: Boolean,
+    ) {
+        if (applicationDetailJobs[id]?.isActive == true) return
+        if (!connectivityMonitor.hasValidatedInternet()) {
+            localState.update {
+                it.copy(
+                    applicationDetailLoads = it.applicationDetailLoads +
+                        (id to PortfolioApplicationDetailState.Failed),
+                )
+            }
+            return
+        }
+        localState.update {
+            it.copy(
+                applicationDetailLoads = it.applicationDetailLoads +
+                    (id to PortfolioApplicationDetailState.Loading),
+            )
+        }
+        applicationDetailJobs[id] = viewModelScope.launch {
+            try {
+                val result = portfolioRepository.loadApplicationDetail(
+                    applicationId = PortfolioApplicationId(
+                        accountId = PortfolioAccountId(id.accountId),
+                        source = PortfolioApplicationSource.valueOf(id.source.name),
+                        remoteId = id.remoteId,
+                    ),
+                    forceRefresh = forceRefresh,
+                )
+                if (result !is PortfolioApplicationDetailResult.Loaded) {
+                    localState.update {
+                        it.copy(
+                            applicationDetailLoads = it.applicationDetailLoads +
+                                (id to PortfolioApplicationDetailState.Failed),
+                        )
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                localState.update {
+                    it.copy(
+                        applicationDetailLoads = it.applicationDetailLoads +
+                            (id to PortfolioApplicationDetailState.Failed),
+                    )
+                }
+            } finally {
+                applicationDetailJobs.remove(id)
+            }
+        }
+    }
+
     private fun requestRefresh(
         accountIds: List<PortfolioAccountId>,
         policy: PortfolioRefreshPolicy,
@@ -265,6 +333,10 @@ internal data class PortfolioLocalState(
     val activeSheet: PortfolioSheet? = null,
     val isRefreshRequested: Boolean = false,
     val refreshErrorOverride: PortfolioRefreshError? = null,
+    val applicationDetailLoads: Map<
+        PortfolioApplicationUiId,
+        PortfolioApplicationDetailState,
+    > = emptyMap(),
 )
 
 private const val REFRESH_OFFLINE_MESSAGE =

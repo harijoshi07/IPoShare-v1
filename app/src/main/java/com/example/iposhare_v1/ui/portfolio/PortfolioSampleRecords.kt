@@ -68,34 +68,58 @@ internal fun sampleHoldingTemplates(): List<PortfolioHoldingUiModel> = listOf(
 
 internal fun sampleApplicationTemplates(): List<PortfolioApplicationUiModel> = listOf(
     PortfolioApplicationUiModel(
+        id = PortfolioApplicationUiId(
+            TEMPLATE_ACCOUNT_A,
+            PortfolioApplicationSourceUiModel.Current,
+            1,
+        ),
         accountId = TEMPLATE_ACCOUNT_A,
+        accountLabel = "Applicant A",
         companyName = "Green Valley FPO",
         symbol = "GVFPO",
         audience = "General Public",
         appliedUnits = 20,
         allottedUnits = null,
+        amount = "Rs 2,000.00",
         statusDetail = "Bank verified",
         outcome = PortfolioApplicationOutcome.Pending,
+        detailState = PortfolioApplicationDetailState.Loaded,
     ),
     PortfolioApplicationUiModel(
+        id = PortfolioApplicationUiId(
+            TEMPLATE_ACCOUNT_B,
+            PortfolioApplicationSourceUiModel.Migrated,
+            2,
+        ),
         accountId = TEMPLATE_ACCOUNT_B,
+        accountLabel = "Applicant B",
         companyName = "Himal Power IPO",
         symbol = "HPO",
         audience = "Local",
         appliedUnits = 10,
         allottedUnits = 10,
+        amount = "Rs 1,000.00",
         statusDetail = "Completed",
         outcome = PortfolioApplicationOutcome.Allotted,
+        detailState = PortfolioApplicationDetailState.Loaded,
     ),
     PortfolioApplicationUiModel(
+        id = PortfolioApplicationUiId(
+            TEMPLATE_ACCOUNT_A,
+            PortfolioApplicationSourceUiModel.Current,
+            3,
+        ),
         accountId = TEMPLATE_ACCOUNT_A,
+        accountLabel = "Applicant A",
         companyName = "Naya Laghubitta IPO",
         symbol = "NLIPO",
         audience = "General Public",
         appliedUnits = 10,
         allottedUnits = 0,
+        amount = "Rs 1,000.00",
         statusDetail = "Insufficient balance",
         outcome = PortfolioApplicationOutcome.Rejected,
+        detailState = PortfolioApplicationDetailState.Loaded,
     ),
 )
 

@@ -22,6 +22,10 @@ internal fun PortfolioCacheStateContent(
     state: PortfolioCacheState,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    loadingMessage: String = "Loading your MeroShare portfolio…",
+    emptyMessage: String = "No holdings are available for this account.",
+    offlineMessage: String = "You’re offline and no saved portfolio is available yet.",
+    errorMessage: String = "Couldn’t sync this portfolio. Your saved account remains unchanged.",
 ) {
     Box(
         modifier = modifier
@@ -38,12 +42,10 @@ internal fun PortfolioCacheStateContent(
             }
             Text(
                 text = when (state) {
-                    PortfolioCacheState.Loading -> "Loading your MeroShare portfolio…"
-                    PortfolioCacheState.Empty -> "No holdings are available for this account."
-                    PortfolioCacheState.Offline ->
-                        "You’re offline and no saved portfolio is available yet."
-                    PortfolioCacheState.Error ->
-                        "Couldn’t sync this portfolio. Your saved account remains unchanged."
+                    PortfolioCacheState.Loading -> loadingMessage
+                    PortfolioCacheState.Empty -> emptyMessage
+                    PortfolioCacheState.Offline -> offlineMessage
+                    PortfolioCacheState.Error -> errorMessage
                     PortfolioCacheState.Available -> ""
                 },
                 style = PortfolioBodyStyle,

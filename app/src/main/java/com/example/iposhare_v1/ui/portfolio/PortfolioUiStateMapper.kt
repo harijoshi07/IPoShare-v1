@@ -41,6 +41,7 @@ internal fun toPortfolioUiState(
 
     val accountIds = accounts.map { it.id }.toSet()
     val selectedAccountId = local.selectedAccountId?.takeIf { it in accountIds }
+    val applicationFilters = local.applicationFilters.validated(accountIds)
     val cachedAccounts = applicants.map { applicant ->
         accountData[applicant.id].toCachedAccount(applicant.id)
     }
@@ -109,6 +110,16 @@ internal fun toPortfolioUiState(
     val lastTransactionTotal = selectedCache.sumMoney { it.lastTransactionValueMinor }
     val homeUiHoldings = homeHoldings.map { it.toUiModel() }
     val filteredUiHoldings = filteredHoldingRecords.map { it.toUiModel() }
+    val applicationPresentation = portfolioApplicationPresentation(
+        cachedAccounts = cachedAccounts,
+        accounts = accounts,
+        selectedHomeAccountId = selectedAccountId,
+        filters = applicationFilters,
+        detailLoads = local.applicationDetailLoads,
+        isRefreshRequested = local.isRefreshRequested,
+        refreshErrorOverride = local.refreshErrorOverride,
+        isOnline = isOnline,
+    )
     return PortfolioUiState(
         isApplicantDataReady = true,
         accounts = accounts,
@@ -127,7 +138,10 @@ internal fun toPortfolioUiState(
         concentration = homeHoldings.toConcentration(),
         topHoldingsConcentrationBasisPoints = homeHoldings.topFiveBasisPoints(),
         holdings = homeUiHoldings,
+        applications = applicationPresentation.homeApplications,
         filteredHoldings = filteredUiHoldings,
+        filteredApplications = applicationPresentation.filteredApplications,
+        applicationOutcomes = applicationPresentation.outcomes,
         holdingSummary = if (hasFilteredHoldingsCache) {
             PortfolioSummaryUiModel(
                 previousCloseValue = filteredHoldingRecords
@@ -142,7 +156,7 @@ internal fun toPortfolioUiState(
         } else {
             null
         },
-        applicationFilters = local.applicationFilters.validated(accountIds),
+        applicationFilters = applicationFilters,
         holdingFilters = local.holdingFilters.validated(accountIds),
         applicationFilterDraft = local.applicationFilterDraft.validated(accountIds),
         holdingFilterDraft = local.holdingFilterDraft.validated(accountIds),
@@ -150,11 +164,14 @@ internal fun toPortfolioUiState(
         isRefreshing = isRefreshing,
         refreshError = refreshError,
         holdingRefreshError = holdingRefreshError,
+        applicationRefreshError = applicationPresentation.refreshError,
         cacheState = cacheState,
         holdingCacheState = holdingCacheState,
+        applicationCacheState = applicationPresentation.cacheState,
         isOnline = isOnline,
         lastSyncLabel = holdingsCacheTimes.minOrNull()?.toLastSyncLabel(),
         holdingLastSyncLabel = filteredHoldingsCacheTimes.minOrNull()?.toLastSyncLabel(),
+        applicationLastSyncLabel = applicationPresentation.lastSyncLabel,
         isSampleData = false,
     )
 }

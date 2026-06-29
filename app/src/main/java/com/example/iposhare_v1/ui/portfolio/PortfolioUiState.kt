@@ -24,11 +24,14 @@ internal data class PortfolioUiState(
     val isRefreshing: Boolean = false,
     val refreshError: PortfolioRefreshError? = null,
     val holdingRefreshError: PortfolioRefreshError? = null,
+    val applicationRefreshError: PortfolioRefreshError? = null,
     val cacheState: PortfolioCacheState = PortfolioCacheState.Loading,
     val holdingCacheState: PortfolioCacheState = PortfolioCacheState.Loading,
+    val applicationCacheState: PortfolioCacheState = PortfolioCacheState.Loading,
     val isOnline: Boolean = false,
     val lastSyncLabel: String? = null,
     val holdingLastSyncLabel: String? = null,
+    val applicationLastSyncLabel: String? = null,
     val isSampleData: Boolean = true,
 ) {
     val isPreLogin: Boolean
@@ -53,6 +56,13 @@ internal data class PortfolioUiState(
             "Sample data • $accountLabel"
         } else {
             "$accountLabel • ${holdingLastSyncLabel ?: "Not synced"}"
+        }
+
+    fun applicationDataSubtitle(accountLabel: String): String =
+        if (isSampleData) {
+            "Sample data • $accountLabel"
+        } else {
+            "$accountLabel • ${applicationLastSyncLabel ?: "Not synced"}"
         }
 }
 

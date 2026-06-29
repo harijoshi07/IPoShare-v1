@@ -26,7 +26,12 @@ internal fun PortfolioOutcomeCard(
     outcomes: PortfolioApplicationOutcomeSummary,
     modifier: Modifier = Modifier,
 ) {
-    val total = (outcomes.pendingCount + outcomes.allottedCount + outcomes.rejectedCount)
+    val total = (
+        outcomes.pendingCount +
+            outcomes.allottedCount +
+            outcomes.rejectedCount +
+            outcomes.unknownCount
+        )
         .coerceAtLeast(1)
     PortfolioPanel(modifier = modifier) {
         PortfolioPanelHeader(title = "Application outcomes", action = "Apps")
@@ -44,6 +49,11 @@ internal fun PortfolioOutcomeCard(
             OutcomeSegment(outcomes.pendingCount, total, IpoWarning)
             OutcomeSegment(outcomes.allottedCount, total, IpoSuccess)
             OutcomeSegment(outcomes.rejectedCount, total, PortfolioRejectedColor)
+            OutcomeSegment(
+                outcomes.unknownCount,
+                total,
+                MaterialTheme.colorScheme.outline,
+            )
         }
         Row(
             modifier = Modifier
@@ -54,6 +64,7 @@ internal fun PortfolioOutcomeCard(
             OutcomeCount(outcomes.pendingCount, "Pending")
             OutcomeCount(outcomes.allottedCount, "Allotted")
             OutcomeCount(outcomes.rejectedCount, "Rejected")
+            OutcomeCount(outcomes.unknownCount, "Unknown")
         }
     }
 }

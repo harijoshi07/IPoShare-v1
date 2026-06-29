@@ -35,7 +35,13 @@ internal fun portfolioSampleState(
     val allApplications = accounts.flatMapIndexed { index, account ->
         sampleApplicationTemplates()
             .filter { it.accountId == templateAccountId(index) }
-            .map { application -> application.copy(accountId = account.id) }
+            .map { application ->
+                application.copy(
+                    id = application.id.copy(accountId = account.id),
+                    accountId = account.id,
+                    accountLabel = account.displayName,
+                )
+            }
     }
     val holdings = allHoldings.filterForAccount(normalizedSelectedId) { it.accountId }
     val applications = allApplications.filterForAccount(normalizedSelectedId) { it.accountId }
@@ -69,6 +75,7 @@ internal fun portfolioSampleState(
         ),
         cacheState = PortfolioCacheState.Available,
         holdingCacheState = PortfolioCacheState.Available,
+        applicationCacheState = PortfolioCacheState.Available,
         isOnline = true,
     )
 }
@@ -92,6 +99,7 @@ internal fun List<PortfolioApplicationUiModel>.toOutcomeSummary() =
         pendingCount = count { it.outcome == PortfolioApplicationOutcome.Pending },
         allottedCount = count { it.outcome == PortfolioApplicationOutcome.Allotted },
         rejectedCount = count { it.outcome == PortfolioApplicationOutcome.Rejected },
+        unknownCount = count { it.outcome == PortfolioApplicationOutcome.Unknown },
     )
 
 private fun List<PortfolioHoldingUiModel>.toConcentration(): List<PortfolioConcentrationUiModel> {

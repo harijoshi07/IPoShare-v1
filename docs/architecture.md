@@ -127,6 +127,12 @@ missing values. Holdings-dataset timestamps drive cache availability and last-sy
 disclosure, cached rows remain visible during partial/offline failures, and validated
 connectivity gates forced refresh.
 
+Portfolio application summaries render from the current and migrated Room caches.
+Composed application cards request detail through `PortfolioViewModel`; cached detail
+is used first, missing detail renders placeholders, and failures remain row-local with
+explicit retry. Positive received quantity is the only allotment upgrade; rejection,
+pending, and unknown states retain the conservative repository mapping.
+
 ## Connectivity And Offline-First Data
 
 Expose connectivity through a platform-neutral `ConnectivityMonitor`. The Android implementation may use `ConnectivityManager`, but online means the active network has both internet and validated capabilities.

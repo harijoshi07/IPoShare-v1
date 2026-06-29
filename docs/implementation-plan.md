@@ -219,6 +219,7 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
     refresh. Done.
 17. Connect application summaries and visible-card detail loading with placeholders,
     row-level retry, cached details, account labels, and conservative status mapping.
+    Done.
 18. Connect transaction/application activity, remove synthetic production data and
     “Sample data” labeling, and update all continuity documentation.
 

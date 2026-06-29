@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +22,7 @@ import com.example.iposhare_v1.ui.theme.IpoWarning
 @Composable
 internal fun PortfolioApplicationCard(
     application: PortfolioApplicationUiModel,
+    onRetryDetail: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -43,15 +45,51 @@ internal fun PortfolioApplicationCard(
                         style = PortfolioBodyStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Text(
+                        text = "${application.accountLabel} • ${application.id.source.label}",
+                        modifier = Modifier.padding(top = 2.dp),
+                        style = PortfolioSmallStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 PortfolioApplicationBadge(outcome = application.outcome)
             }
             Column(modifier = Modifier.padding(top = 10.dp)) {
-                PortfolioApplicationDetail("Applied units", application.appliedUnits.toString())
-                PortfolioApplicationDetail(
-                    label = "Allotted units",
-                    value = application.allottedUnits?.toString() ?: "—",
-                )
+                when (application.detailState) {
+                    PortfolioApplicationDetailState.Loaded -> {
+                        PortfolioApplicationDetail(
+                            "Applied units",
+                            application.appliedUnits?.toString() ?: "—",
+                        )
+                        PortfolioApplicationDetail(
+                            label = "Allotted units",
+                            value = application.allottedUnits?.toString() ?: "—",
+                        )
+                        PortfolioApplicationDetail(
+                            label = "Amount",
+                            value = application.amount ?: "—",
+                        )
+                    }
+                    PortfolioApplicationDetailState.NotRequested,
+                    PortfolioApplicationDetailState.Loading -> {
+                        PortfolioApplicationDetail("Applied units", "Loading…")
+                        PortfolioApplicationDetail("Allotted units", "Loading…")
+                        PortfolioApplicationDetail("Amount", "Loading…")
+                    }
+                    PortfolioApplicationDetailState.Failed -> {
+                        Text(
+                            text = "Application details are unavailable.",
+                            style = PortfolioBodyStyle,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        TextButton(
+                            onClick = onRetryDetail,
+                            modifier = Modifier.align(Alignment.End),
+                        ) {
+                            Text("Retry")
+                        }
+                    }
+                }
                 PortfolioApplicationDetail("Status", application.statusDetail)
             }
         }
@@ -103,4 +141,11 @@ private val PortfolioApplicationOutcome.color: Color
         PortfolioApplicationOutcome.Pending -> IpoWarning
         PortfolioApplicationOutcome.Allotted -> IpoSuccess
         PortfolioApplicationOutcome.Rejected -> PortfolioRejectedColor
+        PortfolioApplicationOutcome.Unknown -> Color(0xFF6E685F)
+    }
+
+private val PortfolioApplicationSourceUiModel.label: String
+    get() = when (this) {
+        PortfolioApplicationSourceUiModel.Current -> "Current report"
+        PortfolioApplicationSourceUiModel.Migrated -> "Migrated report"
     }

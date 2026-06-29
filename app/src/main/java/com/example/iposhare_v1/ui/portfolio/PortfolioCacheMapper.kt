@@ -66,6 +66,9 @@ internal fun AccountPortfolio?.toCachedAccount(
                         statusDescription = detail.statusDescription,
                         remarks = detail.remarks,
                         reason = detail.reason,
+                        outcome = PortfolioCachedApplicationOutcomeUiModel.valueOf(
+                            detail.outcome.name,
+                        ),
                     )
                 },
             )

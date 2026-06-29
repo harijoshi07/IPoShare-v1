@@ -185,7 +185,9 @@ The Compose home and Holdings screens now render repository-backed MeroShare val
 including combined-account aggregation, account filtering, oldest-relevant last-sync
 disclosure, pull/toolbar refresh, and cache-preserving offline or partial-failure
 states. Synthetic records are preview-only. Applications and activity are connected
-in their remaining atomic steps.
+incrementally: current/migrated application summaries and visible-card cached detail
+loading are now connected, while transaction/application activity remains the final
+atomic implementation step.
 
 ### Accounts
 
