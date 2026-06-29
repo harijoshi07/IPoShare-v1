@@ -29,6 +29,7 @@ internal val PortfolioRejectedColor = Color(0xFF9B3A32)
 internal fun PortfolioOutcomeCard(
     totalReports: Int,
     outcomes: PortfolioApplicationOutcomeSummary,
+    onApplicationsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val items = listOf(
@@ -39,7 +40,11 @@ internal fun PortfolioOutcomeCard(
     ).filter { item -> item.count > 0 }
     val total = items.sumOf(OutcomeItem::count).coerceAtLeast(1)
     PortfolioPanel(modifier = modifier) {
-        PortfolioPanelHeader(title = "Application outcomes", action = "Apps")
+        PortfolioPanelHeader(
+            title = "Application outcomes",
+            action = "Apps",
+            onActionClick = onApplicationsClick,
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()

@@ -34,10 +34,15 @@ private val ChartColors = listOf(
 internal fun PortfolioConcentrationCard(
     items: List<PortfolioConcentrationUiModel>,
     topHoldingsBasisPoints: Int,
+    onHoldingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     PortfolioPanel(modifier = modifier) {
-        PortfolioPanelHeader(title = "Value concentration", action = "Holdings")
+        PortfolioPanelHeader(
+            title = "Value concentration",
+            action = "Holdings",
+            onActionClick = onHoldingsClick,
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()

@@ -450,6 +450,14 @@
       font-weight: 900;
     }
 
+    .section-head button.action {
+      border: 0;
+      padding: 2px 4px;
+      background: transparent;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
     .metric-grid {
       display: grid;
       grid-template-columns: 1.16fr 1fr 1fr;
@@ -457,7 +465,7 @@
     }
 
     .metric {
-      min-height: 76px;
+      height: 94px;
       padding: 11px;
       border-radius: 16px;
       background: var(--surface);
@@ -469,17 +477,6 @@
       background: var(--primary);
       border-color: transparent;
       color: #fff;
-    }
-
-    .metric-link {
-      font: inherit;
-      text-align: left;
-      color: inherit;
-      cursor: pointer;
-    }
-
-    .metric-link span {
-      color: var(--primary);
     }
 
     .metric span,
@@ -1419,7 +1416,7 @@
       <article class="screen">
         <div class="label">
           <strong>2. Portfolio home</strong>
-          <span>Summary metrics link to nested Holdings and Applications; the overview continues with concentration, outcomes, timeline, and recent activity.</span>
+          <span>Equal-height summary metrics are informational; Holdings and Apps panel actions open the nested screens.</span>
         </div>
         <div class="phone">
           <div class="status-bar">
@@ -1449,11 +1446,11 @@
           <section class="content with-switcher scroll">
             <div class="metric-grid">
               <div class="metric primary"><span>Prev close value</span><strong>Rs 4.82L</strong><small>Last trans Rs 4.71L</small></div>
-              <button class="metric metric-link" aria-label="Open holdings"><span>Holdings</span><strong>18</strong><small>scripts</small></button>
-              <button class="metric metric-link" aria-label="Open applications"><span>Apps</span><strong>11</strong><small>reports</small></button>
+              <div class="metric"><span>Holdings</span><strong>18</strong><small>scripts</small></div>
+              <div class="metric"><span>Apps</span><strong>11</strong><small>reports</small></div>
             </div>
             <article class="panel">
-              <div class="section-head"><p class="section-title">Value concentration</p><span class="action">Holdings</span></div>
+              <div class="section-head"><p class="section-title">Value concentration</p><button class="action">Holdings</button></div>
               <div class="donut-wrap">
                 <svg class="chart-svg" viewBox="0 0 140 140" role="img" aria-label="Top holdings concentration donut">
                   <circle cx="70" cy="70" r="48" fill="none" stroke="#e7ded2" stroke-width="18"></circle>
@@ -1472,7 +1469,7 @@
               </div>
             </article>
             <article class="panel">
-              <div class="section-head"><p class="section-title">Application outcomes</p><span class="action">Apps</span></div>
+              <div class="section-head"><p class="section-title">Application outcomes</p><button class="action">Apps</button></div>
               <div class="row" style="margin-bottom:10px">
                 <div><h3 class="row-title">Outcome summary</h3><p class="meta">11 reports across active and migrated sources</p></div>
                 <span class="badge neutral">All</span>
@@ -1504,6 +1501,9 @@
                 <span class="heat"></span><span class="heat l1"></span><span class="heat"></span><span class="heat l2"></span><span class="heat l3"></span><span class="heat"></span><span class="heat l1"></span><span class="heat"></span><span class="heat l2"></span><span class="heat l4"></span><span class="heat l1"></span>
               </div>
               <div class="legend-row"><span class="dot"></span><span>Selected day</span><strong>2 transactions &bull; 1 application</strong></div>
+              <p class="section-title">Recent applications</p>
+              <div class="row"><div><h3 class="row-title">Green Valley FPO</h3><p class="meta">Bank verified</p></div><span class="badge warn">Pending</span></div>
+              <div class="row"><div><h3 class="row-title">Himal Power IPO</h3><p class="meta">Allotment confirmed</p></div><span class="badge ok">Allotted</span></div>
             </article>
           </section>
           <nav class="nav" aria-label="Primary navigation">

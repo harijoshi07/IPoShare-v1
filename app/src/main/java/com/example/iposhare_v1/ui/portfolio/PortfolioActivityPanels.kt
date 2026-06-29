@@ -103,6 +103,7 @@ private fun TimelineOutcomeBadge(
 internal fun PortfolioActivityCard(
     days: List<PortfolioActivityDayUiModel>,
     events: List<PortfolioActivityEventUiModel>,
+    applications: List<PortfolioApplicationUiModel>,
     rangeLabel: String,
     modifier: Modifier = Modifier,
 ) {
@@ -128,20 +129,35 @@ internal fun PortfolioActivityCard(
                 }
             }
         }
-        if (events.isEmpty()) {
+    }
+}
+
+@Composable
+private fun PortfolioRecentApplicationRow(
+    application: PortfolioApplicationUiModel,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .background(application.outcome.color, CircleShape),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(application.companyName, style = PortfolioHeadlineStyle)
             Text(
-                text = "No confirmed activity in this period",
-                modifier = Modifier.padding(top = 10.dp),
-                style = PortfolioSmallStyle,
+                text = application.statusDetail,
+                style = PortfolioBodyStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        } else {
-            Column(modifier = Modifier.padding(top = 10.dp)) {
-                events.forEach { event ->
-                    PortfolioActivityEventRow(event)
-                }
-            }
         }
+        TimelineOutcomeBadge(outcome = application.outcome)
     }
 }
 
