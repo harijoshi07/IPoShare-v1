@@ -7,6 +7,7 @@ internal data class PortfolioUiState(
     val selectedHomeSection: PortfolioHomeSection = PortfolioHomeSection.Overview,
     val summary: PortfolioSummaryUiModel? = null,
     val concentration: List<PortfolioConcentrationUiModel> = emptyList(),
+    val topHoldingsConcentrationBasisPoints: Int = 0,
     val applicationOutcomes: PortfolioApplicationOutcomeSummary? = null,
     val holdings: List<PortfolioHoldingUiModel> = emptyList(),
     val applications: List<PortfolioApplicationUiModel> = emptyList(),

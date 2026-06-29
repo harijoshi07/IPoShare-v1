@@ -20,10 +20,10 @@ Follow `docs/architecture.md` for locked library and architecture choices.
 - Add a Navigation 3 top-level shell with five destinations: Dashboard, Issues, Results, Portfolio, Accounts. Done for the first shell slice with serializable top-level route keys, separate top-level stacks, and short placeholder screens.
 - Next foundation checkpoint: continue translating the static HTML boards into Compose
   screen shells. Dashboard and Issues are catalog-backed, Results states 1-17 are
-  implemented, Accounts states 1-7 are repository-backed, and Portfolio state 1
-  remains static.
+  implemented, Accounts states 1-7 are repository-backed, and Portfolio states 1-2
+  are static.
 - Dashboard's pre-login shell now reads the shared Room public-issue catalog through
-  `DashboardViewModel`; Portfolio remains a static first-state shell.
+  `DashboardViewModel`; Portfolio remains a static prototype.
 - Add Koin setup when the first ViewModel/repository dependency is introduced.
 - Create simple UI model types for each destination before wiring repositories.
 - Keep the first implementation local/fake-data driven so screen structure can be validated quickly.
@@ -182,6 +182,7 @@ Implement the finalized Portfolio boards in exactly one numbered step per agent 
    holdings, applications, activity, filters, and nested destinations. Done.
 2. Preserve the pre-login state and implement the static Portfolio home with synthetic
    board data, account switching, summary metrics, overview sections, and refresh UI.
+   Done.
 3. Add the nested Applications screen, tab navigation, Back handling, and bottom-bar
    coordination.
 4. Add the nested Holdings screen, tab navigation, Back handling, and bottom-bar

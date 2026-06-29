@@ -1,0 +1,128 @@
+package com.example.iposhare_v1.ui.portfolio
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.example.iposhare_v1.ui.theme.IpoSuccess
+import com.example.iposhare_v1.ui.theme.IpoWarning
+
+@Composable
+internal fun PortfolioTimelineCard(
+    applications: List<PortfolioApplicationUiModel>,
+    modifier: Modifier = Modifier,
+) {
+    PortfolioPanel(modifier = modifier) {
+        PortfolioPanelHeader(title = "Application timeline", action = "Apps")
+        Column(modifier = Modifier.padding(top = 4.dp)) {
+            applications.forEach { application ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .background(application.outcome.color, CircleShape),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(application.companyName, style = PortfolioHeadlineStyle)
+                        Text(
+                            text = application.timelineDetail,
+                            style = PortfolioBodyStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        text = application.outcome.label,
+                        style = PortfolioPillStyle,
+                        color = application.outcome.color,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PortfolioActivityCard(
+    days: List<PortfolioActivityDayUiModel>,
+    modifier: Modifier = Modifier,
+) {
+    PortfolioPanel(modifier = modifier) {
+        PortfolioPanelHeader(title = "Recent activity", action = "May")
+        Column(
+            modifier = Modifier.padding(top = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            days.chunked(11).forEach { week ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    week.forEach { day ->
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(1f)
+                                .background(day.intensity.color, RoundedCornerShape(3.dp)),
+                        )
+                    }
+                }
+            }
+        }
+        val selectedDay = days.firstOrNull {
+            it.transactionCount > 0 || it.applicationCount > 0
+        }
+        Text(
+            text = selectedDay?.let {
+                "${it.transactionCount} transactions • ${it.applicationCount} application"
+            } ?: "No recent activity",
+            modifier = Modifier.padding(top = 10.dp),
+            style = PortfolioSmallStyle,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private val PortfolioApplicationUiModel.timelineDetail: String
+    get() = when (outcome) {
+        PortfolioApplicationOutcome.Pending -> "$appliedUnits units • $statusDetail"
+        PortfolioApplicationOutcome.Allotted -> "$appliedUnits applied • $allottedUnits received"
+        PortfolioApplicationOutcome.Rejected -> "Report detail has reason"
+    }
+
+private val PortfolioApplicationOutcome.label: String
+    get() = name
+
+private val PortfolioApplicationOutcome.color: Color
+    get() = when (this) {
+        PortfolioApplicationOutcome.Pending -> IpoWarning
+        PortfolioApplicationOutcome.Allotted -> IpoSuccess
+        PortfolioApplicationOutcome.Rejected -> PortfolioRejectedColor
+    }
+
+private val PortfolioActivityIntensity.color: Color
+    get() = when (this) {
+        PortfolioActivityIntensity.None -> Color(0xFFE9E2D8)
+        PortfolioActivityIntensity.Low -> Color(0xFFBFD9D4)
+        PortfolioActivityIntensity.Medium -> Color(0xFF70AAA1)
+        PortfolioActivityIntensity.High -> Color(0xFF006B5E)
+    }
