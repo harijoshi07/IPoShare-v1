@@ -21,7 +21,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 
-private const val PAGE_SIZE = 20
+private const val PAGE_SIZE = 50
 
 internal class DefaultPublicIssueRepository(
     private val dao: PublicIssueDao,
@@ -69,8 +69,7 @@ internal class DefaultPublicIssueRepository(
             }
 
             val remoteIssues = fetchAllIssues()
-            val mappedIssues = mapAllIssues(remoteIssues)
-            ensureUniqueProviderIds(mappedIssues)
+            val mappedIssues = mapAllIssues(remoteIssues).distinctBy(PublicIssue::providerId)
             val refreshedAtEpochMillis = currentEpochMillis()
             dao.replaceIssues(
                 issues = mappedIssues.map(PublicIssue::toEntity),
@@ -146,12 +145,6 @@ internal class DefaultPublicIssueRepository(
                 }
             }
         }
-
-    private fun ensureUniqueProviderIds(issues: List<PublicIssue>) {
-        if (issues.map(PublicIssue::providerId).distinct().size != issues.size) {
-            throw PublicIssueRefreshException.IncompleteResponse()
-        }
-    }
 }
 
 internal sealed class PublicIssueRefreshException(
