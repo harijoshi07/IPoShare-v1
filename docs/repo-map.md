@@ -6,6 +6,7 @@
 - `AGENTS.md`: required first-read guidance for future coding and design agents.
 - `docs/product-design-plan.md`: long-form product and design continuity plan.
 - `docs/architecture.md`: app-wide architecture, library, state, security, and KMP/CMP boundary rules.
+- `docs/audit-report.md`: comprehensive audit report of codebase state, completed features, remaining work, and file health.
 - `docs/implementation-plan.md`: staged Android/Compose implementation plan.
 - `docs/repo-map.md`: this file.
 - `docs/adr/`: architecture decision records for locked technical choices, including
